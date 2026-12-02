@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SoftStarterFaults, SoftStarterParams, SoftStarterReadouts } from '../types/softStarter';
-import { Zap, Activity, ZoomIn, ZoomOut, RotateCcw, Cpu, Gauge, Compass } from 'lucide-react';
+import { Zap, Activity, ZoomIn, ZoomOut, RotateCcw, Compass } from 'lucide-react';
 import { SimulationControlHUD } from './shared/SimulationControlHUD';
 import { audioAcoustics } from '../engine/AudioAcoustics';
 

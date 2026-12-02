@@ -18,14 +18,14 @@ interface SoftStarterControlsAndSOPProps {
 
 export const SoftStarterControlsAndSOP: React.FC<SoftStarterControlsAndSOPProps> = ({
   params,
-  readouts,
+  readouts: _readouts,
   faults,
-  isRunning,
-  isTrip,
+  isRunning: _isRunning,
+  isTrip: _isTrip,
   learningLevel = 'BEGINNER',
   onUpdateParams,
-  onStart,
-  onStop,
+  onStart: _onStart,
+  onStop: _onStop,
   onTriggerFault,
 }) => {
   const initialV = params.initialVoltagePct ?? 40;

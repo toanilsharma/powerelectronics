@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { MathLatex, MathText } from './MathLatex';
+import { MathLatex } from './MathLatex';
 import {
   CheckCircle2,
   Zap,
@@ -11,13 +11,10 @@ import {
   Cpu,
   Award,
   Info,
-  Layers,
   Sparkles,
   ArrowRight,
   RotateCcw,
-  ShieldCheck,
   BarChart2,
-  Bell,
   TrendingUp,
   ArrowLeft,
   Repeat,
@@ -30,7 +27,6 @@ import {
 } from 'lucide-react';
 import { AlarmsAndAlertsModal } from './AlarmsAndAlertsModal';
 import { AlarmEntry } from '../types/batteryCharger';
-import { CommonFooter } from './CommonFooter';
 import { DiodeReverseRecoveryLab } from './DiodeReverseRecoveryLab';
 import { GateDriveMillerPlateauLab } from './GateDriveMillerPlateauLab';
 import { SCRRegenerativeLatchLab } from './SCRRegenerativeLatchLab';
@@ -66,7 +62,6 @@ import { PWMCarrierModulationLab } from './PWMCarrierModulationLab';
 import { GridTiedInverterPllLab } from './GridTiedInverterPllLab';
 import { PWMVisualStage } from './PWMVisualStage';
 import { calculatePWMPhysics } from '../engine/PWMPhysicsEngine';
-import { audioAcoustics } from '../engine/AudioAcoustics';
 
 export type FoundationTopic = 'diode' | 'rectifiers' | 'transistor' | 'scr' | 'controlled' | 'pwm';
 
@@ -297,8 +292,6 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
   const [commutationLc, setCommutationLc] = useState<number>(1.5); // Transformer Leakage Inductance L_c in mH
   const [batteryEbat, setBatteryEbat] = useState<number>(48); // Battery Back-EMF in Volts for RLE
   const [ctrlLoadCurrent, setCtrlLoadCurrent] = useState<number>(20); // DC Load Current Idc in A
-  const [showHarmonicSpectrum, setShowHarmonicSpectrum] = useState<boolean>(true);
-  const [showPhasorDiagram, setShowPhasorDiagram] = useState<boolean>(true);
   const [controlledSubView, setControlledSubView] = useState<
     | 'ccm_dcm_boundary'
     | 'semi_vs_full'
@@ -7692,7 +7685,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                   </g>
 
                   {transistorSubView === 'junction' ? (
-                    <g transform="translate(0, 15)">
+                    <g transform="translate(10, 28) scale(0.95)">
                       {/* --- 1. BJT PHYSICAL SEMICONDUCTOR JUNCTION DIAGRAM --- */}
                       {transistorType === 'bjt' && (
                         <g>
@@ -8382,10 +8375,10 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       const vLoad = isConduction ? (vSupply - vSwitch).toFixed(2) : '0.00';
 
                       return (
-                        <g transform="translate(0, 0)">
+                        <g transform="translate(8, 26) scale(0.96)">
                           {/* 1. SCHEMATIC HEADER BANNER */}
                           <text x="250" y="20" textAnchor="middle" fill="#d2a8ff" fontSize="11" fontFamily="monospace" fontWeight="bold">
-                            EDUCATIONAL IEC 60617 / IEC 61082-1 SCHEMATIC — 12V DC SWITCHING CIRCUIT
+                            EDUCATIONAL IEC 60617 / IEC 61082-1 SCHEMATIC — {busVoltage}V DC SWITCHING CIRCUIT
                           </text>
 
                           <text x="250" y="35" textAnchor="middle" fill={isGateFault ? '#f85149' : isConduction ? '#3fb950' : '#8b949e'} fontSize="10" fontFamily="monospace" fontWeight="bold">
@@ -9022,25 +9015,26 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
 
               {activeTopic === 'controlled' && (
                 <g>
-                  <text x="250" y="25" textAnchor="middle" fill="#3fb950" fontSize="12.5" fontFamily="monospace" fontWeight="bold">
+                  <text x="250" y="20" textAnchor="middle" fill="#3fb950" fontSize="12" fontFamily="monospace" fontWeight="bold">
                     {ctrlRectType === '1ph_half'
                       ? '1-PHASE HALF-WAVE CONTROLLED SCR RECTIFIER'
                       : ctrlRectType === '1ph_full'
                       ? '1-PHASE FULL-BRIDGE (4-SCR) CONTROLLED RECTIFIER'
-                      : '3-PHASE 6-PULSE SCR BRIDGE RECTIFIER & VECTOR PHASOR'}
+                      : '3-PHASE 6-PULSE SCR BRIDGE RECTIFIER (GRAETZ)'}
                   </text>
 
                   {/* Active Firing SCR Leg Calculation (phase-shifted by firingAngle alpha) */}
                   {(() => {
                     const alphaOffset = firingAngle / 60;
                     const seqIndex = ((Math.floor((time * 2 - alphaOffset) % 6)) + 6) % 6;
+                    // Real 3-Phase Graetz Bridge legs: Leg 0 = T1/T4 (L1), Leg 1 = T3/T6 (L2), Leg 2 = T5/T2 (L3)
                     const seqPairs = [
-                      { pair: 'T1 - T6', vline: 'Vab (L1 - L2)', top: 0, bot: 2 },
-                      { pair: 'T1 - T2', vline: 'Vac (L1 - L3)', top: 0, bot: 0 },
-                      { pair: 'T3 - T2', vline: 'Vbc (L2 - L3)', top: 1, bot: 0 },
-                      { pair: 'T3 - T4', vline: 'Vba (L2 - L1)', top: 1, bot: 1 },
-                      { pair: 'T5 - T4', vline: 'Vca (L3 - L1)', top: 2, bot: 1 },
-                      { pair: 'T5 - T6', vline: 'Vcb (L3 - L2)', top: 2, bot: 2 },
+                      { pair: 'T1 + T6', vline: 'Vab (L1 → L2)', top: 0, bot: 1 },
+                      { pair: 'T1 + T2', vline: 'Vac (L1 → L3)', top: 0, bot: 2 },
+                      { pair: 'T3 + T2', vline: 'Vbc (L2 → L3)', top: 1, bot: 2 },
+                      { pair: 'T3 + T4', vline: 'Vba (L2 → L1)', top: 1, bot: 0 },
+                      { pair: 'T5 + T4', vline: 'Vca (L3 → L1)', top: 2, bot: 0 },
+                      { pair: 'T5 + T6', vline: 'Vcb (L3 → L2)', top: 2, bot: 1 },
                     ];
                     const activeSeq = seqPairs[seqIndex];
                     const vdcEst = ctrlRectType === '3ph_6pulse'
@@ -9049,217 +9043,296 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       ? ((2 * Math.SQRT2 * 230 / Math.PI) * (ctrlHasFwd ? (1 + Math.cos((firingAngle * Math.PI) / 180)) / 2 : Math.cos((firingAngle * Math.PI) / 180)))
                       : ((Math.SQRT2 * 230 / (2 * Math.PI)) * (1 + Math.cos((firingAngle * Math.PI) / 180)));
 
-                    return (
-                      <g>
-                        {/* ABC 3-Phase Vector Phasor Diagram (Left) */}
-                        <g transform="translate(60, 140)">
-                          <circle cx="0" cy="0" r="32" fill="#161b22" stroke="#30363d" strokeWidth="1.5" />
-                          <circle cx="0" cy="0" r="2" fill="#ffffff" />
-                          
-                          {/* Phase A (Red, 0 deg = UP) */}
-                          <line x1="0" y1="0" x2="0" y2="-28" stroke="#f85149" strokeWidth="2.5" />
-                          <text x="0" y="-32" textAnchor="middle" fill="#f85149" fontSize="9" fontFamily="monospace" fontWeight="bold">Va</text>
+                    const theta1Ph = (time * 3.5) % (2 * Math.PI);
+                    const deg1Ph = (theta1Ph * 180) / Math.PI;
+                    const is1PhPos = deg1Ph < 180;
+                    const is1PhHalfOn = is1PhPos && deg1Ph >= firingAngle;
+                    const is1PhFullPosOn = is1PhPos && deg1Ph >= firingAngle;
+                    const is1PhFullNegOn = !is1PhPos && (deg1Ph - 180) >= firingAngle;
 
-                          {/* Phase B (Blue, -120 deg = DOWN LEFT) */}
-                          <line x1="0" y1="0" x2="-24" y2="14" stroke="#58a6ff" strokeWidth="2.5" />
-                          <text x="-28" y="22" textAnchor="middle" fill="#58a6ff" fontSize="9" fontFamily="monospace" fontWeight="bold">Vb</text>
+                    // Helper to render an IEC 60617 Thyristor (SCR) pointing UPWARD (Anode bottom, Cathode top)
+                    const renderScrVertical = (cx: number, cy: number, label: string, active: boolean) => (
+                      <g transform={`translate(${cx}, ${cy})`}>
+                        <polygon
+                          points="-11,11 11,11 0,-11"
+                          fill={active ? '#238636' : '#161b22'}
+                          stroke={active ? '#3fb950' : '#484f58'}
+                          strokeWidth="2.2"
+                          filter={active ? 'url(#glow-green)' : undefined}
+                        />
+                        <line x1="-11" y1="-11" x2="11" y2="-11" stroke={active ? '#3fb950' : '#484f58'} strokeWidth="2.5" />
+                        {/* Gate Trigger Pin */}
+                        <line x1="-6" y1="6" x2="-17" y2="14" stroke={active ? '#f85149' : '#e3b341'} strokeWidth="2" />
+                        <text x="-19" y="17" textAnchor="end" fill={active ? '#f85149' : '#8b949e'} fontSize="7" fontFamily="monospace" fontWeight="bold">G</text>
+                        <text x="14" y="4" textAnchor="start" fill={active ? '#ffffff' : '#8b949e'} fontSize="9.5" fontFamily="monospace" fontWeight="bold">{label}</text>
+                      </g>
+                    );
 
-                          {/* Phase C (Yellow, +120 deg = DOWN RIGHT) */}
-                          <line x1="0" y1="0" x2="24" y2="14" stroke="#e3b341" strokeWidth="2.5" />
-                          <text x="28" y="22" textAnchor="middle" fill="#e3b341" fontSize="9" fontFamily="monospace" fontWeight="bold">Vc</text>
-
-                          {/* Rotating Conduction Vector */}
-                          <line
-                            x1="0"
-                            y1="0"
-                            x2={28 * Math.cos((time * 2) - Math.PI / 2)}
-                            y2={28 * Math.sin((time * 2) - Math.PI / 2)}
-                            stroke="#3fb950"
-                            strokeWidth="3"
-                          />
-                          <text x="0" y="44" textAnchor="middle" fill="#3fb950" fontSize="9" fontFamily="monospace" fontWeight="bold">ABC PHASOR</text>
-                        </g>
-
-                        {/* 3-Phase AC Input Wires (Va=Red, Vb=Blue, Vc=Yellow) to SCR Legs */}
-                        <path d="M 100 82.5 L 200 82.5" stroke="#f85149" strokeWidth="2.5" fill="none" />
-                        <path d="M 100 105 L 285 105" stroke="#58a6ff" strokeWidth="2.5" fill="none" />
-                        <path d="M 100 127.5 L 370 127.5" stroke="#e3b341" strokeWidth="2.5" fill="none" />
-                        <circle cx="200" cy="82.5" r="3.5" fill="#f85149" />
-                        <circle cx="285" cy="105" r="3.5" fill="#58a6ff" />
-                        <circle cx="370" cy="127.5" r="3.5" fill="#e3b341" />
-
-                        {/* Top DC+ Bus Rail (Y=50, X=170 to X=440) */}
-                        <line x1="170" y1="50" x2="440" y2="50" stroke="#3fb950" strokeWidth="2.5" />
-                        <text x="160" y="54" textAnchor="end" fill="#3fb950" fontSize="9.5" fontFamily="monospace" fontWeight="bold">DC+</text>
-                        <circle cx="200" cy="50" r="3.5" fill="#3fb950" />
-                        <circle cx="285" cy="50" r="3.5" fill="#3fb950" />
-                        <circle cx="370" cy="50" r="3.5" fill="#3fb950" />
-                        <circle cx="440" cy="50" r="3.5" fill="#3fb950" />
-
-                        {/* Bottom DC- Bus Rail (Y=200, X=170 to X=440) */}
-                        <line x1="170" y1="200" x2="440" y2="200" stroke="#3fb950" strokeWidth="2.5" />
-                        <text x="160" y="204" textAnchor="end" fill="#f85149" fontSize="9.5" fontFamily="monospace" fontWeight="bold">DC−</text>
-                        <circle cx="200" cy="200" r="3.5" fill="#3fb950" />
-                        <circle cx="285" cy="200" r="3.5" fill="#3fb950" />
-                        <circle cx="370" cy="200" r="3.5" fill="#3fb950" />
-                        <circle cx="440" cy="200" r="3.5" fill="#3fb950" />
-
-                        {/* Freewheeling Diode D_fw across DC Bus (when ctrlHasFwd is ON) */}
-                        {ctrlHasFwd && (
-                          <g transform="translate(405, 125)">
-                            <line x1="0" y1="-75" x2="0" y2="-14" stroke="#38bdf8" strokeWidth="2" />
-                            <line x1="0" y1="14" x2="0" y2="75" stroke="#38bdf8" strokeWidth="2" />
-                            <polygon points="-10,12 10,12 0,-12" fill="#0d1117" stroke="#38bdf8" strokeWidth="2" />
-                            <line x1="-10" y1="-12" x2="10" y2="-12" stroke="#38bdf8" strokeWidth="2.5" />
-                            <text x="-14" y="4" textAnchor="end" fill="#38bdf8" fontSize="8.5" fontFamily="monospace" fontWeight="bold">D_fw</text>
-                          </g>
-                        )}
-
-                        {/* Load (R / RL / RLE) between DC+ and DC- Rails at X=440 */}
-                        <g transform="translate(440, 125)">
-                          <line x1="0" y1="-75" x2="0" y2="-28" stroke="#3fb950" strokeWidth="2.5" />
-                          <rect x="-12" y="-28" width="24" height="34" fill="#161b22" stroke="#e3b341" strokeWidth="2" rx="3" />
-                          {(ctrlLoadType === 'rl' || ctrlLoadType === 'rle') && (
-                            <path d="M 0 6 C 8 6, 8 14, 0 14 C 8 14, 8 22, 0 22 C 8 22, 8 30, 0 30" fill="none" stroke="#38bdf8" strokeWidth="2.2" />
-                          )}
-                          {ctrlLoadType === 'rle' && (
-                            <g transform="translate(0, 42)">
-                              <line x1="-10" y1="-4" x2="10" y2="-4" stroke="#f59e0b" strokeWidth="2.5" />
-                              <line x1="-5" y1="2" x2="5" y2="2" stroke="#f59e0b" strokeWidth="2" />
-                            </g>
-                          )}
-                          <line x1="0" y1={ctrlLoadType === 'rle' ? 46 : ctrlLoadType === 'rl' ? 30 : 6} x2="0" y2="75" stroke="#3fb950" strokeWidth="2.5" />
-                          <text x="16" y="-8" fill="#e3b341" fontSize="9.5" fontFamily="monospace" fontWeight="bold">
-                            {ctrlLoadType.toUpperCase()} Load
-                          </text>
-                          <text x="16" y="6" fill="#38bdf8" fontSize="9" fontFamily="monospace" fontWeight="bold">
-                            Idc={ctrlLoadCurrent}A
-                          </text>
-                          <text x="16" y="20" fill="#3fb950" fontSize="9" fontFamily="monospace">Vdc={vdcEst.toFixed(1)}V</text>
-                        </g>
-
-                        {/* 6 SCRs Grid (Center) */}
-                        <g transform="translate(170, 60)">
-                          {[0, 1, 2].map((col) => {
-                            const isTopActive = activeSeq.top === col;
-                            const isBotActive = activeSeq.bot === col;
+                    const renderParticles = (loopPts: { x1: number; y1: number; x2: number; y2: number }[], speed = 1.4, active = true) => {
+                      const segments = currentVectorMode === 'electron'
+                        ? [...loopPts].reverse().map(s => ({ x1: s.x2, y1: s.y2, x2: s.x1, y2: s.y1 }))
+                        : loopPts;
+                      let totalLength = 0;
+                      const segLengths = segments.map((s) => {
+                        const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+                        totalLength += len;
+                        return len;
+                      });
+                      const count = 9;
+                      const color = currentVectorMode === 'electron' ? '#38bdf8' : '#3fb950';
+                      return (
+                        <g opacity={active ? 0.95 : 0.2}>
+                          {Array.from({ length: count }).map((_, i) => {
+                            const pNorm = ((time * (active ? speed : 0) + i / count) % 1 + 1) % 1;
+                            let targetDist = pNorm * totalLength;
+                            let curX = segments[0].x1;
+                            let curY = segments[0].y1;
+                            for (let j = 0; j < segments.length; j++) {
+                              const segLen = segLengths[j];
+                              if (targetDist <= segLen) {
+                                const frac = segLen > 0 ? targetDist / segLen : 0;
+                                curX = segments[j].x1 + frac * (segments[j].x2 - segments[j].x1);
+                                curY = segments[j].y1 + frac * (segments[j].y2 - segments[j].y1);
+                                break;
+                              }
+                              targetDist -= segLen;
+                            }
                             return (
-                              <g key={col} transform={`translate(${col * 85}, 0)`}>
-                                {/* Top SCR vertical connection to Top DC+ Rail */}
-                                <line x1="30" y1="-10" x2="30" y2="0" stroke={isTopActive ? '#3fb950' : '#30363d'} strokeWidth="2" />
-                                {/* Top SCR */}
-                                <rect
-                                  x="0"
-                                  y="0"
-                                  width="60"
-                                  height="45"
-                                  fill={isTopActive ? '#238636' : '#161b22'}
-                                  stroke={isTopActive ? '#3fb950' : '#30363d'}
-                                  strokeWidth={isTopActive ? '3' : '1.5'}
-                                  rx="5"
-                                />
-                                <text x="30" y="26" textAnchor="middle" fill={isTopActive ? '#ffffff' : '#8b949e'} fontSize="11" fontFamily="monospace" fontWeight="bold">
-                                  T{col + 1}
-                                </text>
-
-                                {/* Bottom SCR */}
-                                <rect
-                                  x="0"
-                                  y="90"
-                                  width="60"
-                                  height="45"
-                                  fill={isBotActive ? '#238636' : '#161b22'}
-                                  stroke={isBotActive ? '#3fb950' : '#30363d'}
-                                  strokeWidth={isBotActive ? '3' : '1.5'}
-                                  rx="5"
-                                />
-                                <text x="30" y="116" textAnchor="middle" fill={isBotActive ? '#ffffff' : '#8b949e'} fontSize="11" fontFamily="monospace" fontWeight="bold">
-                                  T{col + 4}
-                                </text>
-                                {/* Bottom SCR vertical connection to Bottom DC- Rail */}
-                                <line x1="30" y1="135" x2="30" y2="140" stroke={isBotActive ? '#3fb950' : '#30363d'} strokeWidth="2" />
+                              <g key={i} transform={`translate(${curX}, ${curY})`}>
+                                <circle cx="0" cy="0" r="3.2" fill={color} filter={active ? 'url(#glow-green)' : undefined} />
+                                {currentVectorMode === 'electron' && (
+                                  <text x="0" y="2.2" textAnchor="middle" fill="#040812" fontSize="4.8" fontWeight="black">e⁻</text>
+                                )}
                               </g>
                             );
                           })}
                         </g>
+                      );
+                    };
+
+                    const renderLoadAndFwd = (loadX: number, topY: number, botY: number) => (
+                      <g>
+                        {/* Freewheeling Diode D_fw cleanly placed at loadX - 42 */}
+                        {ctrlHasFwd && (
+                          <g transform={`translate(${loadX - 42}, ${(topY + botY) / 2})`}>
+                            <line x1="0" y1={topY - (topY + botY) / 2} x2="0" y2="-11" stroke="#38bdf8" strokeWidth="2" />
+                            <line x1="0" y1="11" x2="0" y2={botY - (topY + botY) / 2} stroke="#38bdf8" strokeWidth="2" />
+                            <circle cx="0" cy={topY - (topY + botY) / 2} r="3" fill="#38bdf8" />
+                            <circle cx="0" cy={botY - (topY + botY) / 2} r="3" fill="#38bdf8" />
+                            <polygon points="-9,10 9,10 0,-10" fill="#0d1117" stroke="#38bdf8" strokeWidth="2" />
+                            <line x1="-9" y1="-10" x2="9" y2="-10" stroke="#38bdf8" strokeWidth="2.5" />
+                            <text x="-12" y="3" textAnchor="end" fill="#38bdf8" fontSize="8" fontFamily="monospace" fontWeight="bold">D_fw</text>
+                          </g>
+                        )}
+                        {/* Load (R / RL / RLE) */}
+                        <g transform={`translate(${loadX}, ${(topY + botY) / 2})`}>
+                          <line x1="0" y1={topY - (topY + botY) / 2} x2="0" y2="-28" stroke="#3fb950" strokeWidth="2.5" />
+                          <rect x="-11" y="-28" width="22" height="32" fill="#161b22" stroke="#e3b341" strokeWidth="2" rx="3" />
+                          {(ctrlLoadType === 'rl' || ctrlLoadType === 'rle') && (
+                            <path d="M 0 4 C 8 4, 8 12, 0 12 C 8 12, 8 20, 0 20 C 8 20, 8 28, 0 28" fill="none" stroke="#38bdf8" strokeWidth="2.2" />
+                          )}
+                          {ctrlLoadType === 'rle' && (
+                            <g transform="translate(0, 38)">
+                              <line x1="-10" y1="-4" x2="10" y2="-4" stroke="#f59e0b" strokeWidth="2.5" />
+                              <line x1="-5" y1="2" x2="5" y2="2" stroke="#f59e0b" strokeWidth="2" />
+                            </g>
+                          )}
+                          <line x1="0" y1={ctrlLoadType === 'rle' ? 42 : ctrlLoadType === 'rl' ? 28 : 4} x2="0" y2={botY - (topY + botY) / 2} stroke="#3fb950" strokeWidth="2.5" />
+                          <text x="15" y="-10" fill="#e3b341" fontSize="9" fontFamily="monospace" fontWeight="bold">{ctrlLoadType.toUpperCase()} Load</text>
+                          <text x="15" y="4" fill="#38bdf8" fontSize="8.5" fontFamily="monospace" fontWeight="bold">Idc={ctrlLoadCurrent}A</text>
+                          <text x="15" y="18" fill="#3fb950" fontSize="8.5" fontFamily="monospace">Vdc={vdcEst.toFixed(1)}V</text>
+                        </g>
+                      </g>
+                    );
+
+                    if (ctrlRectType === '1ph_half') {
+                      const loop1Ph = [
+                        { x1: 70, y1: 105, x2: 70, y2: 52 },
+                        { x1: 70, y1: 52, x2: 430, y2: 52 },
+                        { x1: 430, y1: 52, x2: 430, y2: 198 },
+                        { x1: 430, y1: 198, x2: 70, y2: 198 },
+                        { x1: 70, y1: 198, x2: 70, y2: 145 },
+                      ];
+                      return (
+                        <g>
+                          <g transform="translate(70, 125)">
+                            <circle cx="0" cy="0" r="20" fill="#161b22" stroke="#58a6ff" strokeWidth="2.5" />
+                            <path d="M -8 0 Q -4 -8 0 0 T 8 0" fill="none" stroke="#58a6ff" strokeWidth="2" />
+                            <text x="-26" y="-12" fill={is1PhPos ? '#3fb950' : '#f59e0b'} fontSize="10" fontFamily="monospace" fontWeight="bold">{is1PhPos ? '+' : '−'}</text>
+                            <text x="-26" y="18" fill={is1PhPos ? '#f59e0b' : '#3fb950'} fontSize="10" fontFamily="monospace" fontWeight="bold">{is1PhPos ? '−' : '+'}</text>
+                            <text x="0" y="34" textAnchor="middle" fill="#58a6ff" fontSize="9.5" fontFamily="monospace" fontWeight="bold">230V AC</text>
+                          </g>
+                          <path d="M 70 105 L 70 52 L 210 52" stroke={is1PhHalfOn ? '#3fb950' : '#58a6ff'} strokeWidth="2.5" fill="none" />
+                          <path d="M 240 52 L 430 52" stroke={is1PhHalfOn ? '#3fb950' : '#484f58'} strokeWidth="2.5" fill="none" />
+                          <path d="M 430 198 L 70 198 L 70 145" stroke={is1PhHalfOn ? '#3fb950' : '#484f58'} strokeWidth="2.5" fill="none" />
+                          <g transform="translate(225, 52) rotate(90)">
+                            {renderScrVertical(0, 0, 'T1', is1PhHalfOn)}
+                          </g>
+                          {renderLoadAndFwd(430, 52, 198)}
+                          {renderParticles(loop1Ph, 1.3, is1PhHalfOn)}
+                          <g transform="translate(140, 220)">
+                            <rect x="0" y="0" width="280" height="36" fill="#0d1117" stroke="#3fb950" strokeWidth="1.5" rx="6" />
+                            <text x="140" y="15" textAnchor="middle" fill="#3fb950" fontSize="10" fontFamily="monospace" fontWeight="bold">
+                              {is1PhHalfOn ? `T1 CONDUCTING (θ=${deg1Ph.toFixed(0)}° ≥ α=${firingAngle}°)` : is1PhPos ? `FWD BLOCKING (θ=${deg1Ph.toFixed(0)}° < α=${firingAngle}°)` : 'REVERSE BLOCKING (Negative Half-Cycle)'}
+                            </text>
+                            <text x="140" y="28" textAnchor="middle" fill="#8b949e" fontSize="8.5" fontFamily="monospace">Firing Angle α = {firingAngle}° • Vdc = {vdcEst.toFixed(1)}V</text>
+                          </g>
+                        </g>
+                      );
+                    }
+
+                    if (ctrlRectType === '1ph_full') {
+                      const activePair1Ph = is1PhFullPosOn ? 'T1 + T2' : is1PhFullNegOn ? 'T3 + T4' : 'BLOCKING';
+                      const loopFullPos = [
+                        { x1: 70, y1: 100, x2: 205, y2: 100 },
+                        { x1: 205, y1: 100, x2: 205, y2: 50 },
+                        { x1: 205, y1: 50, x2: 430, y2: 50 },
+                        { x1: 430, y1: 50, x2: 430, y2: 200 },
+                        { x1: 430, y1: 200, x2: 295, y2: 200 },
+                        { x1: 295, y1: 200, x2: 295, y2: 145 },
+                        { x1: 295, y1: 145, x2: 70, y2: 145 },
+                      ];
+                      const loopFullNeg = [
+                        { x1: 70, y1: 145, x2: 295, y2: 145 },
+                        { x1: 295, y1: 145, x2: 295, y2: 50 },
+                        { x1: 295, y1: 50, x2: 430, y2: 50 },
+                        { x1: 430, y1: 50, x2: 430, y2: 200 },
+                        { x1: 430, y1: 200, x2: 205, y2: 200 },
+                        { x1: 205, y1: 200, x2: 205, y2: 100 },
+                        { x1: 205, y1: 100, x2: 70, y2: 100 },
+                      ];
+                      return (
+                        <g>
+                          <g transform="translate(70, 122.5)">
+                            <circle cx="0" cy="0" r="20" fill="#161b22" stroke="#58a6ff" strokeWidth="2.5" />
+                            <path d="M -8 0 Q -4 -8 0 0 T 8 0" fill="none" stroke="#58a6ff" strokeWidth="2" />
+                            <text x="0" y="34" textAnchor="middle" fill="#58a6ff" fontSize="9.5" fontFamily="monospace" fontWeight="bold">230V AC</text>
+                          </g>
+                          {/* AC Lines to Leg A (x=205, y=100) and Leg B (x=295, y=145) */}
+                          <path d="M 70 102 L 70 100 L 205 100" stroke="#f85149" strokeWidth="2.5" fill="none" />
+                          <path d="M 70 142 L 70 145 L 295 145" stroke="#58a6ff" strokeWidth="2.5" fill="none" />
+                          <circle cx="205" cy="100" r="3.5" fill="#f85149" />
+                          <circle cx="295" cy="145" r="3.5" fill="#58a6ff" />
+                          {/* Continuous Vertical Bridge Legs */}
+                          <line x1="205" y1="50" x2="205" y2="200" stroke={is1PhFullPosOn || is1PhFullNegOn ? '#3fb950' : '#484f58'} strokeWidth="2.5" />
+                          <line x1="295" y1="50" x2="295" y2="200" stroke={is1PhFullPosOn || is1PhFullNegOn ? '#3fb950' : '#484f58'} strokeWidth="2.5" />
+                          {/* DC+ and DC- Rails */}
+                          <line x1="205" y1="50" x2="430" y2="50" stroke="#3fb950" strokeWidth="2.5" />
+                          <text x="195" y="54" textAnchor="end" fill="#3fb950" fontSize="9" fontFamily="monospace" fontWeight="bold">DC+</text>
+                          <line x1="205" y1="200" x2="430" y2="200" stroke="#3fb950" strokeWidth="2.5" />
+                          <text x="195" y="204" textAnchor="end" fill="#f85149" fontSize="9" fontFamily="monospace" fontWeight="bold">DC−</text>
+                          {renderScrVertical(205, 75, 'T1', is1PhFullPosOn)}
+                          {renderScrVertical(205, 175, 'T4', is1PhFullNegOn)}
+                          {renderScrVertical(295, 75, 'T3', is1PhFullNegOn)}
+                          {renderScrVertical(295, 175, 'T2', is1PhFullPosOn)}
+                          {renderLoadAndFwd(430, 50, 200)}
+                          {renderParticles(is1PhFullNegOn ? loopFullNeg : loopFullPos, 1.4, is1PhFullPosOn || is1PhFullNegOn)}
+                          <g transform="translate(140, 220)">
+                            <rect x="0" y="0" width="280" height="36" fill="#0d1117" stroke="#3fb950" strokeWidth="1.5" rx="6" />
+                            <text x="140" y="15" textAnchor="middle" fill="#3fb950" fontSize="10" fontFamily="monospace" fontWeight="bold">
+                              Active Pair: {activePair1Ph} • α = {firingAngle}°
+                            </text>
+                            <text x="140" y="28" textAnchor="middle" fill="#8b949e" fontSize="8.5" fontFamily="monospace">Full-Bridge H-Topology • Vdc = {vdcEst.toFixed(1)}V</text>
+                          </g>
+                        </g>
+                      );
+                    }
+
+                    // 3-PHASE 6-PULSE GRAETZ BRIDGE (Continuous Vertical Legs + Real SCR Symbols)
+                    const legXs = [195, 275, 355];
+                    const tapYs = [110, 125, 140];
+                    const topNames = ['T1', 'T3', 'T5'];
+                    const botNames = ['T4', 'T6', 'T2'];
+                    const legX = legXs[activeSeq.top];
+                    const botX = legXs[activeSeq.bot];
+                    const topInY = tapYs[activeSeq.top];
+                    const botInY = tapYs[activeSeq.bot];
+                    const sixPulseLoop = [
+                      { x1: 68, y1: topInY, x2: legX, y2: topInY },
+                      { x1: legX, y1: topInY, x2: legX, y2: 50 },
+                      { x1: legX, y1: 50, x2: 440, y2: 50 },
+                      { x1: 440, y1: 50, x2: 440, y2: 200 },
+                      { x1: 440, y1: 200, x2: botX, y2: 200 },
+                      { x1: botX, y1: 200, x2: botX, y2: botInY },
+                      { x1: botX, y1: botInY, x2: 68, y2: botInY },
+                    ];
+
+                    return (
+                      <g>
+                        {/* 3-Phase AC Source Terminal Block (L1, L2, L3) Connected Directly to Bridge */}
+                        <g>
+                          <rect x="24" y="96" width="44" height="58" fill="#161b22" stroke="#58a6ff" strokeWidth="1.8" rx="5" />
+                          <text x="46" y="91" textAnchor="middle" fill="#58a6ff" fontSize="8" fontFamily="monospace" fontWeight="bold">3-PH AC</text>
+                          <text x="38" y="113" fill="#f85149" fontSize="8.5" fontFamily="monospace" fontWeight="bold">L1</text>
+                          <text x="38" y="128" fill="#58a6ff" fontSize="8.5" fontFamily="monospace" fontWeight="bold">L2</text>
+                          <text x="38" y="143" fill="#e3b341" fontSize="8.5" fontFamily="monospace" fontWeight="bold">L3</text>
+                          <circle cx="68" cy="110" r="3" fill="#f85149" />
+                          <circle cx="68" cy="125" r="3" fill="#58a6ff" />
+                          <circle cx="68" cy="140" r="3" fill="#e3b341" />
+                        </g>
+
+                        {/* Compact ABC Vector Phasor in Dedicated Bottom-Left Box */}
+                        <g transform="translate(58, 222)">
+                          <circle cx="0" cy="0" r="24" fill="#161b22" stroke="#30363d" strokeWidth="1.2" />
+                          <line x1="0" y1="0" x2="0" y2="-20" stroke="#f85149" strokeWidth="2" />
+                          <line x1="0" y1="0" x2="-17" y2="10" stroke="#58a6ff" strokeWidth="2" />
+                          <line x1="0" y1="0" x2="17" y2="10" stroke="#e3b341" strokeWidth="2" />
+                          <line
+                            x1="0"
+                            y1="0"
+                            x2={20 * Math.cos((time * 2) - Math.PI / 2)}
+                            y2={20 * Math.sin((time * 2) - Math.PI / 2)}
+                            stroke="#3fb950"
+                            strokeWidth="2.5"
+                          />
+                          <text x="0" y="34" textAnchor="middle" fill="#3fb950" fontSize="8" fontFamily="monospace" fontWeight="bold">ABC PHASOR</text>
+                        </g>
+
+                        {/* Solid 3-Phase AC Input Conductors to Exact Leg Midpoints */}
+                        <path d="M 68 110 L 195 110" stroke="#f85149" strokeWidth="2.2" fill="none" />
+                        <path d="M 68 125 L 275 125" stroke="#58a6ff" strokeWidth="2.2" fill="none" />
+                        <path d="M 68 140 L 355 140" stroke="#e3b341" strokeWidth="2.2" fill="none" />
+
+                        {/* Top DC+ Bus Rail (Y=50) & Bottom DC- Bus Rail (Y=200) */}
+                        <line x1="195" y1="50" x2="440" y2="50" stroke="#3fb950" strokeWidth="2.5" />
+                        <text x="186" y="54" textAnchor="end" fill="#3fb950" fontSize="9.5" fontFamily="monospace" fontWeight="bold">DC+</text>
+                        <line x1="195" y1="200" x2="440" y2="200" stroke="#3fb950" strokeWidth="2.5" />
+                        <text x="186" y="204" textAnchor="end" fill="#f85149" fontSize="9.5" fontFamily="monospace" fontWeight="bold">DC−</text>
+
+                        {/* 3 Continuous Vertical Bridge Legs with IEC 60617 SCR Symbols */}
+                        {[0, 1, 2].map((col) => {
+                          const lx = legXs[col];
+                          const midY = tapYs[col];
+                          const isTopActive = activeSeq.top === col;
+                          const isBotActive = activeSeq.bot === col;
+                          const tapColor = col === 0 ? '#f85149' : col === 1 ? '#58a6ff' : '#e3b341';
+                          return (
+                            <g key={col}>
+                              {/* Continuous Top & Bottom Vertical Conductors */}
+                              <line x1={lx} y1="50" x2={lx} y2={midY} stroke={isTopActive ? '#3fb950' : '#484f58'} strokeWidth="2.5" />
+                              <line x1={lx} y1={midY} x2={lx} y2="200" stroke={isBotActive ? '#3fb950' : '#484f58'} strokeWidth="2.5" />
+                              <circle cx={lx} cy="50" r="3.5" fill="#3fb950" />
+                              <circle cx={lx} cy="200" r="3.5" fill="#3fb950" />
+                              <circle cx={lx} cy={midY} r="4" fill={tapColor} stroke="#0d1117" strokeWidth="1.5" />
+                              {renderScrVertical(lx, 78, topNames[col], isTopActive)}
+                              {renderScrVertical(lx, 172, botNames[col], isBotActive)}
+                            </g>
+                          );
+                        })}
+
+                        {renderLoadAndFwd(440, 50, 200)}
+                        {renderParticles(sixPulseLoop, 1.5, true)}
 
                         {/* Dynamic Active Leg & Conduction Vector Badge */}
                         <g transform="translate(140, 220)">
-                          <rect x="0" y="0" width="280" height="42" fill="#0d1117" stroke="#3fb950" strokeWidth="1.5" rx="6" />
-                          <text x="140" y="18" textAnchor="middle" fill="#3fb950" fontSize="11" fontFamily="monospace" fontWeight="bold">
+                          <rect x="0" y="0" width="280" height="40" fill="#0d1117" stroke="#3fb950" strokeWidth="1.5" rx="6" />
+                          <text x="140" y="16" textAnchor="middle" fill="#3fb950" fontSize="10.5" fontFamily="monospace" fontWeight="bold">
                             Active Pair: {activeSeq.pair} ({activeSeq.vline})
                           </text>
-                          <text x="140" y="32" textAnchor="middle" fill="#8b949e" fontSize="9" fontFamily="monospace">
+                          <text x="140" y="30" textAnchor="middle" fill="#8b949e" fontSize="8.5" fontFamily="monospace">
                             Firing Angle α = {firingAngle}° ({((firingAngle / 180) * 10).toFixed(2)} ms delay)
                           </text>
                         </g>
-
-                        {/* Animated Current Flow Dots with Vector Mode Support (Conventional vs Electron Journey) */}
-                        {(() => {
-                          const legXs = [200, 285, 370];
-                          const legX = legXs[activeSeq.top];
-                          const botX = legXs[activeSeq.bot];
-                          const topInY = [82.5, 105, 127.5][activeSeq.top];
-                          const botInY = [82.5, 105, 127.5][activeSeq.bot];
-
-                          // Complete closed bridge loop: AC phase input -> Top SCR -> DC+ Rail -> Load -> DC- Rail -> Bottom SCR -> AC Return
-                          const sixPulseLoop = [
-                            { x1: 100, y1: topInY, x2: legX, y2: topInY },
-                            { x1: legX, y1: topInY, x2: legX, y2: 50 },
-                            { x1: legX, y1: 50, x2: 440, y2: 50 },
-                            { x1: 440, y1: 50, x2: 440, y2: 200 },
-                            { x1: 440, y1: 200, x2: botX, y2: 200 },
-                            { x1: botX, y1: 200, x2: botX, y2: botInY },
-                            { x1: botX, y1: botInY, x2: 100, y2: botInY },
-                          ];
-
-                          const segments = currentVectorMode === 'electron'
-                            ? [...sixPulseLoop].reverse().map(s => ({ x1: s.x2, y1: s.y2, x2: s.x1, y2: s.y1 }))
-                            : sixPulseLoop;
-
-                          let totalLength = 0;
-                          const segLengths = segments.map((s) => {
-                            const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
-                            totalLength += len;
-                            return len;
-                          });
-
-                          const count = 9;
-                          const color = currentVectorMode === 'electron' ? '#38bdf8' : '#3fb950';
-
-                          return (
-                            <g>
-                              {Array.from({ length: count }).map((_, i) => {
-                                const pNorm = ((time * 1.5 + i / count) % 1 + 1) % 1;
-                                let targetDist = pNorm * totalLength;
-                                let curX = segments[0].x1;
-                                let curY = segments[0].y1;
-
-                                for (let j = 0; j < segments.length; j++) {
-                                  const segLen = segLengths[j];
-                                  if (targetDist <= segLen) {
-                                    const frac = segLen > 0 ? targetDist / segLen : 0;
-                                    curX = segments[j].x1 + frac * (segments[j].x2 - segments[j].x1);
-                                    curY = segments[j].y1 + frac * (segments[j].y2 - segments[j].y1);
-                                    break;
-                                  }
-                                  targetDist -= segLen;
-                                }
-
-                                return (
-                                  <g key={i} transform={`translate(${curX}, ${curY})`}>
-                                    <circle cx="0" cy="0" r="3.5" fill={color} filter="url(#glow-green)" />
-                                    {currentVectorMode === 'electron' && (
-                                      <text x="0" y="2.5" textAnchor="middle" fill="#040812" fontSize="5" fontWeight="black">
-                                        e⁻
-                                      </text>
-                                    )}
-                                  </g>
-                                );
-                              })}
-                            </g>
-                          );
-                        })()}
                       </g>
                     );
                   })()}

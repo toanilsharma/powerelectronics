@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Zap, ShieldCheck, Activity, Cpu, Sliders, Play, Pause, Compass } from 'lucide-react';
+import { Zap, Activity, Play, Pause, Compass } from 'lucide-react';
 
 export interface ActiveHarmonicFilterSLDProps {
   selectedLoadType: string;
@@ -35,12 +35,12 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
   capacitanceuF = 225,
   frequencyHz = 50,
   activeCompliance,
-  isCompliant,
+  isCompliant: _isCompliant,
 }) => {
   const [animOffset, setAnimOffset] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
-  const [selectedNode, setSelectedNode] = useState<string | null>('PCC');
+  const [_selectedNode, setSelectedNode] = useState<string | null>('PCC');
   // Vector Direction Mode: 'conventional' (+ to -) vs 'electron' (- to +, e-)
   const [vectorMode, setVectorMode] = useState<'conventional' | 'electron'>('conventional');
 

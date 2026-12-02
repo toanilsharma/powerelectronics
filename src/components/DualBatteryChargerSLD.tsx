@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DualBatteryChargerReadouts, DualBatteryChargerState, DualChargerFaults } from '../types/dualBatteryCharger';
 import { computeFloatingDCEarthPhysics } from '../utils/floatingDcPhysics';
-import { Info, Zap, Shield, Activity, RefreshCw, AlertTriangle, CheckCircle, Sliders, Compass } from 'lucide-react';
+import { Compass } from 'lucide-react';
 import { SimulationControlHUD } from './shared/SimulationControlHUD';
 import { audioAcoustics } from '../engine/AudioAcoustics';
 
@@ -124,7 +124,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
   state,
   readouts,
   faults,
-  targetHighlightKey,
+  targetHighlightKey: _targetHighlightKey,
   onToggleBreaker: propOnToggleBreaker,
   onToggleModeA,
   onToggleModeB,
@@ -207,7 +207,6 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
   const isAcBOn = state.acSupplyBOnline;
   const isChgAOn = isAcAOn && state.mccbChargerA && readouts.activeModulesA > 0 && state.blockingDiodeAHealthy;
   const isChgBOn = isAcBOn && state.mccbChargerB && readouts.activeModulesB > 0 && state.blockingDiodeBHealthy;
-  const isTieOn = state.mcbTieA && state.mccbBusTie && state.mcbTieB;
   const isBat1On = state.mccbBattery1_125A && state.mccbBattery1_160A && !state.shuntTrip1Tripped;
   const isBat2On = state.mccbBattery2_125A && state.mccbBattery2_160A && !state.shuntTrip2Tripped;
 

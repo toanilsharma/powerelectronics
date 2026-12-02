@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BatteryChargerSLD } from './BatteryChargerSLD';
 import { BatteryChargerWaveforms } from './BatteryChargerWaveforms';
 import { DualBatteryChargerContainer } from './DualBatteryChargerContainer';
@@ -31,7 +31,6 @@ import {
   X,
   BookOpen,
   TrendingUp,
-  TrendingDown,
   Minus,
   RefreshCw,
   Power,
@@ -39,12 +38,9 @@ import {
   AlertTriangle,
   Sparkles,
   ArrowRight,
-  Check,
   Target,
-  Award,
   CheckSquare,
-  Compass,
-  FileText
+  Compass
 } from 'lucide-react';
 
 interface SingleChargerSimulatorHMIProps {
@@ -102,10 +98,10 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
   setTeachingView,
   chargerSubTab,
   setChargerSubTab,
-  alarmLog,
-  onClearAlarms,
-  onNavigateToOverview,
-  onOpenHelp,
+  alarmLog: _alarmLog,
+  onClearAlarms: _onClearAlarms,
+  onNavigateToOverview: _onNavigateToOverview,
+  onOpenHelp: _onOpenHelp,
   simSpeed = 1,
 }) => {
   // Mobile active tab view: 'controls' | 'sld' | 'waveforms' | 'coach' | 'telemetry' (REC 20)
@@ -384,7 +380,6 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
   const iec60146Color = iec60146Pass ? 'text-emerald-400 bg-emerald-950/60 border-emerald-500/50' : 'text-amber-400 bg-amber-950/60 border-amber-500/50';
 
   const activeFaultsCount = Object.values(activeFaults || {}).filter(Boolean).length;
-  const isAnyFault = activeFaultsCount > 0 || firingAngle > 90;
 
   let chargingStateLabel = 'FLOAT (122.6V)';
   let chargingColorClass = 'text-emerald-400 bg-emerald-950/60 border-emerald-500/40';
