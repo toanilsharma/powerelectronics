@@ -17,6 +17,7 @@ interface SoftStarterSLDProps {
   onToggleDischargeValve: () => void;
   flashTargetComponent?: string | null;
   onTriggerFault?: (key: keyof SoftStarterFaults) => void;
+  simSpeed?: number;
 }
 
 interface ComponentInfo {
@@ -47,6 +48,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
   onToggleDischargeValve,
   flashTargetComponent,
   onTriggerFault,
+  simSpeed = 1,
 }) => {
   const [hovered, setHovered] = useState<string | null>(null);
   const [flashTarget, setFlashTarget] = useState<string | null>(null);
@@ -67,15 +69,16 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
     let animId: number;
     let lastT = performance.now();
     const tick = (now: number) => {
-      const dt = now - lastT;
+      const dt = Math.min(50, Math.max(0, now - lastT));
       lastT = now;
-      setSimTimeUs((prev) => prev + dt * 1000 * timeDilation);
-      setAnimFrame((prev) => prev + (dt * 0.06 * timeDilation));
+      const effectiveDilation = timeDilation * simSpeed;
+      setSimTimeUs((prev) => prev + dt * 1000 * effectiveDilation);
+      setAnimFrame((prev) => prev + (dt * 0.06 * effectiveDilation));
       animId = requestAnimationFrame(tick);
     };
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [isSimPaused, isRunning, timeDilation]);
+  }, [isSimPaused, isRunning, timeDilation, simSpeed]);
 
   // Zoom & Pan State for SLD Canvas
   const [zoomScale, setZoomScale] = useState<number>(1);

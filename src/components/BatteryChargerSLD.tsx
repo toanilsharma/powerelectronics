@@ -22,6 +22,7 @@ interface BatteryChargerSLDProps {
   hasLcFilter?: boolean;
   tutorialStep?: number | null;
   onSetTutorialStep?: (step: number | null) => void;
+  simSpeed?: number;
 }
 
 interface ComponentInfo {
@@ -127,6 +128,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
   hasLcFilter = true,
   tutorialStep: propTutorialStep,
   onSetTutorialStep,
+  simSpeed = 1,
 }) => {
   const [internalQ1, setInternalQ1] = useState<boolean>(true);
   const [internalQ2, setInternalQ2] = useState<boolean>(true);
@@ -177,17 +179,18 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
       if (!isPaused && isRunning) {
         // 50Hz electrical cycle = 20ms per cycle = 360 deg in 20,000 us
+        const effectiveDilation = timeDilation * simSpeed;
         const cyclePeriodMs = 20;
-        const degIncrement = (dt / cyclePeriodMs) * 360 * timeDilation;
+        const degIncrement = (dt / cyclePeriodMs) * 360 * effectiveDilation;
         setAnimFrame((prev) => (prev + degIncrement) % 360);
-        setSimTimeUs((prev) => prev + dt * 1000 * timeDilation);
+        setSimTimeUs((prev) => prev + dt * 1000 * effectiveDilation);
 
         if (propSoc === undefined) {
           setInternalSoc((prev) => {
             if (q1Closed && q2Closed) {
-              return Math.min(100, prev + 0.02 * timeDilation);
+              return Math.min(100, prev + 0.02 * effectiveDilation);
             } else if (!q1Closed && q2Closed && q3Closed && q3IsolatorClosed) {
-              return Math.max(20, prev - 0.04 * timeDilation);
+              return Math.max(20, prev - 0.04 * effectiveDilation);
             }
             return prev;
           });
@@ -197,7 +200,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
     };
     timer = requestAnimationFrame(update);
     return () => cancelAnimationFrame(timer);
-  }, [isRunning, isPaused, timeDilation, propSoc, q1Closed, q2Closed, q3Closed, q3IsolatorClosed]);
+  }, [isRunning, isPaused, timeDilation, simSpeed, propSoc, q1Closed, q2Closed, q3Closed, q3IsolatorClosed]);
 
   const handleStepForward = () => {
     setAnimFrame((prev) => (prev + 1.8) % 360); // 1.8 deg = 100 µs

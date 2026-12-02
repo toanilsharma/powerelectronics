@@ -35,6 +35,7 @@ interface BatteryChargerWaveformsProps {
   activeFaults?: ActiveFaults;
   hasLcFilter?: boolean;
   compact?: boolean;
+  simSpeed?: number;
 }
 
 interface EventLogEntry {
@@ -57,6 +58,7 @@ export const BatteryChargerWaveforms: React.FC<BatteryChargerWaveformsProps> = (
   activeFaults,
   hasLcFilter = true,
   compact = false,
+  simSpeed = 1,
 }) => {
   // Oscilloscope Canvas References
   const canvasOscRef = useRef<HTMLCanvasElement | null>(null);
@@ -308,9 +310,12 @@ export const BatteryChargerWaveforms: React.FC<BatteryChargerWaveformsProps> = (
   useEffect(() => {
     let animId: number;
 
-    const render = () => {
+    let lastFrameTime = performance.now();
+    const render = (now: number = performance.now()) => {
+      const dt = Math.min(50, Math.max(0, now - lastFrameTime));
+      lastFrameTime = now;
       if (isRunning && !isFrozen) {
-        animTimeRef.current += 0.35;
+        animTimeRef.current += (dt / 16.67) * 0.35 * simSpeed;
       }
 
       const targetFade = q1Closed ? 1 : 0;
@@ -789,7 +794,7 @@ export const BatteryChargerWaveforms: React.FC<BatteryChargerWaveformsProps> = (
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [isRunning, isFrozen, q1Closed, q2Closed, voltageIn, loadPct, firingAngle, sourceInductanceMh, soc, timebaseMs, voltsPerDiv, signalMode, channels, activeTab, activeFaults, hasLcFilter, panOffset]);
+  }, [isRunning, isFrozen, q1Closed, q2Closed, voltageIn, loadPct, firingAngle, sourceInductanceMh, soc, timebaseMs, voltsPerDiv, signalMode, channels, activeTab, activeFaults, hasLcFilter, panOffset, simSpeed]);
 
   // Toolbar Handlers
   const handleAutoScale = () => {

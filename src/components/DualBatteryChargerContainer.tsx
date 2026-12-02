@@ -46,12 +46,14 @@ interface DualBatteryChargerContainerProps {
   voltageIn: number; // AC input voltage from main slider (nom 415V)
   isRunning: boolean;
   onBlackoutChange?: (isBlackout: boolean) => void;
+  simSpeed?: number;
 }
 
 export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerProps> = ({
   voltageIn,
   isRunning,
   onBlackoutChange,
+  simSpeed = 1,
 }) => {
   // WORKBENCH & PANEL COLLAPSE STATES
   const [leftPanelCollapsed, setLeftPanelCollapsed] = useState<boolean>(false);
@@ -357,18 +359,18 @@ export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerPr
           let nextSoc1 = prev.soc1;
           let nextSoc2 = prev.soc2;
 
-          if (readouts.iBatt1 > 0.5) nextSoc1 = Math.min(100, nextSoc1 + 0.05);
-          else if (readouts.iBatt1 < -0.5) nextSoc1 = Math.max(0, nextSoc1 - 0.1);
+          if (readouts.iBatt1 > 0.5) nextSoc1 = Math.min(100, nextSoc1 + 0.05 * simSpeed);
+          else if (readouts.iBatt1 < -0.5) nextSoc1 = Math.max(0, nextSoc1 - 0.1 * simSpeed);
 
-          if (readouts.iBatt2 > 0.5) nextSoc2 = Math.min(100, nextSoc2 + 0.05);
-          else if (readouts.iBatt2 < -0.5) nextSoc2 = Math.max(0, nextSoc2 - 0.1);
+          if (readouts.iBatt2 > 0.5) nextSoc2 = Math.min(100, nextSoc2 + 0.05 * simSpeed);
+          else if (readouts.iBatt2 < -0.5) nextSoc2 = Math.max(0, nextSoc2 - 0.1 * simSpeed);
 
           return { ...prev, soc1: nextSoc1, soc2: nextSoc2 };
         });
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [isRunning, readouts.iBatt1, readouts.iBatt2]);
+  }, [isRunning, readouts.iBatt1, readouts.iBatt2, simSpeed]);
 
   // REAL-TIME BLACKOUT ALARM MONITORING ENGINE
   useEffect(() => {
@@ -722,6 +724,7 @@ export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerPr
                 onTripShunt2={() => setState((prev) => ({ ...prev, shuntTrip2Tripped: !prev.shuntTrip2Tripped }))}
                 onSetLoad1={(kw) => setState((prev) => ({ ...prev, loadKw1: kw }))}
                 onSetLoad2={(kw) => setState((prev) => ({ ...prev, loadKw2: kw }))}
+                simSpeed={simSpeed}
               />
             </div>
           </div>
@@ -782,6 +785,7 @@ export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerPr
                 onTripShunt2={() => setState((prev) => ({ ...prev, shuntTrip2Tripped: !prev.shuntTrip2Tripped }))}
                 onSetLoad1={(kw) => setState((prev) => ({ ...prev, loadKw1: kw }))}
                 onSetLoad2={(kw) => setState((prev) => ({ ...prev, loadKw2: kw }))}
+                simSpeed={simSpeed}
               />
             </div>
           )}
@@ -966,6 +970,7 @@ export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerPr
                   onTripShunt2={() => setState((prev) => ({ ...prev, shuntTrip2Tripped: !prev.shuntTrip2Tripped }))}
                   onSetLoad1={(kw) => setState((prev) => ({ ...prev, loadKw1: kw }))}
                   onSetLoad2={(kw) => setState((prev) => ({ ...prev, loadKw2: kw }))}
+                  simSpeed={simSpeed}
                 />
               </div>
               <div className="bg-[#0d1424] border border-[#1e293b] rounded-2xl p-3 overflow-y-auto">

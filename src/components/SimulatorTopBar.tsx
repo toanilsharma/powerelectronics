@@ -22,6 +22,8 @@ interface SimulatorTopBarProps {
   isDarkMode: boolean;
   isRunning?: boolean;
   onToggleRunning?: () => void;
+  simSpeed?: number;
+  onChangeSimSpeed?: (speed: number) => void;
   onBack: () => void;
   onOpenHelp?: () => void;
   showEngineControls?: boolean;
@@ -58,10 +60,20 @@ export const SimulatorTopBar: React.FC<SimulatorTopBarProps> = ({
   isDarkMode,
   isRunning = true,
   onToggleRunning,
+  simSpeed = 1,
+  onChangeSimSpeed,
   onBack,
   onOpenHelp,
   showEngineControls = true,
 }) => {
+  const speedPresets = [
+    { val: 1, label: '1x', title: 'Real-Time (1x)' },
+    { val: 0.5, label: '0.5x', title: '2x Slow Motion' },
+    { val: 0.25, label: '0.25x', title: '4x Slow Motion' },
+    { val: 0.1, label: '0.1x', title: '10x Slow Motion' },
+    { val: 0.02, label: '0.02x', title: '50x Ultra Slow' },
+    { val: 0.005, label: '0.005x', title: '200x Microscope' },
+  ];
   return (
     <div
       className={`w-full border-b px-3 sm:px-5 h-10 flex items-center justify-between gap-2 shrink-0 transition-colors ${
@@ -117,8 +129,38 @@ export const SimulatorTopBar: React.FC<SimulatorTopBarProps> = ({
         </div>
       </div>
 
-      {/* Right: Engine Controls + Help */}
+      {/* Right: Speed Selector + Engine Controls + Help */}
       <div className="flex items-center gap-1.5 shrink-0">
+        {onChangeSimSpeed && (
+          <div
+            className={`hidden md:flex h-7 px-1.5 items-center gap-0.5 rounded-md border font-mono ${
+              isDarkMode
+                ? 'bg-[#070b14] border-amber-500/40'
+                : 'bg-white border-slate-200'
+            }`}
+            title="Simulation Slow-Motion & Ultra-Slow Speed"
+          >
+            <Gauge className="w-3 h-3 text-amber-500 mr-0.5 shrink-0" />
+            {speedPresets.map((sp) => (
+              <button
+                key={sp.val}
+                type="button"
+                onClick={() => onChangeSimSpeed(sp.val)}
+                title={sp.title}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer border-none ${
+                  simSpeed === sp.val
+                    ? 'bg-amber-400 text-slate-950'
+                    : isDarkMode
+                      ? 'bg-transparent text-amber-200/80 hover:text-white hover:bg-amber-950/60'
+                      : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                {sp.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {showEngineControls && onToggleRunning && (
           <button
             type="button"

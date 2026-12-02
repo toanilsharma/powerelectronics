@@ -541,6 +541,7 @@ export default function App() {
   const [voltageIn, setVoltageIn] = useState<number>(415);
   const [firingAngle, setFiringAngle] = useState<number>(67);
   const [isRunning, setIsRunning] = useState<boolean>(true);
+  const [simSpeed, setSimSpeed] = useState<number>(1);
 
   // Battery Charger specific breaker & telemetry states
   const [chargerSubTab, setChargerSubTab] = useState<'single' | 'dual'>('single');
@@ -1346,7 +1347,7 @@ export default function App() {
 
       setSsMotorSpeedRPM((prev) => {
         if (prev < targetRPM) {
-          const step = (1480 / Math.max(1, ssParams.rampTimeSec)) * 0.1;
+          const step = (1480 / Math.max(1, ssParams.rampTimeSec)) * 0.1 * simSpeed;
           const nextSpeed = Math.min(targetRPM, prev + step);
 
           // Check if bypass should close automatically at full speed
@@ -1360,7 +1361,7 @@ export default function App() {
 
           return nextSpeed;
         } else if (prev > targetRPM) {
-          const step = (1480 / Math.max(1, ssParams.rampTimeSec)) * 0.1;
+          const step = (1480 / Math.max(1, ssParams.rampTimeSec)) * 0.1 * simSpeed;
           return Math.max(targetRPM, prev - step);
         }
         return prev;
@@ -1368,7 +1369,7 @@ export default function App() {
     }, 100);
 
     return () => clearInterval(interval);
-  }, [ssIsRunning, ssIsTrip, ssMCCBClosed, ssParams, ssFaults]);
+  }, [ssIsRunning, ssIsTrip, ssMCCBClosed, ssParams, ssFaults, simSpeed]);
 
   // Derived Soft Starter Telemetry & Readouts
   const bypassClosed = (ssMotorSpeedRPM >= 1470 || ssBypassOverride) && !ssFaults.scrShort && !ssIsTrip && ssMCCBClosed;
@@ -3342,6 +3343,7 @@ export default function App() {
             setFiringAngle={setFiringAngle}
             isRunning={isRunning}
             setIsRunning={setIsRunning}
+            simSpeed={simSpeed}
             q1Closed={q1Closed}
             setQ1Closed={setQ1Closed}
             q2Closed={q2Closed}
@@ -3384,6 +3386,8 @@ export default function App() {
                 isDarkMode={isDarkMode}
                 isRunning={isRunning}
                 onToggleRunning={() => setIsRunning(!isRunning)}
+                simSpeed={simSpeed}
+                onChangeSimSpeed={setSimSpeed}
                 onBack={() => setActiveTab(null)}
                 onOpenHelp={() => setShowHelp(true)}
                 showEngineControls={activeTab !== 'dc-dc-converter' && activeTab !== 'single-phase-inverter'}
@@ -4396,6 +4400,7 @@ export default function App() {
                     handleTriggerFault={handleTriggerSsFault}
                     handleResetSsFaults={handleResetSsFaults}
                     setActiveTab={setActiveTab}
+                    simSpeed={simSpeed}
                   />
                 ) : activeTab === 'dc-dc-converter' ? (
                   <DCDCConverter />

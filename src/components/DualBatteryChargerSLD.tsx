@@ -17,6 +17,7 @@ interface DualBatteryChargerSLDProps {
   onTripShunt2: () => void;
   onSetLoad1?: (kw: number) => void;
   onSetLoad2?: (kw: number) => void;
+  simSpeed?: number;
 }
 
 interface ComponentInfo {
@@ -131,6 +132,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
   onTripShunt2,
   onSetLoad1,
   onSetLoad2,
+  simSpeed = 1,
 }) => {
   const onToggleBreaker = (key: keyof DualBatteryChargerState) => {
     audioAcoustics.playBreakerClick();
@@ -155,15 +157,16 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
     let animId: number;
     let lastT = performance.now();
     const tick = (now: number) => {
-      const dt = now - lastT;
+      const dt = Math.min(50, Math.max(0, now - lastT));
       lastT = now;
-      setSimTimeUs((prev) => prev + dt * 1000 * timeDilation);
-      setAnimOffset((prev) => (prev + 1.2 * timeDilation) % 100);
+      const effectiveDilation = timeDilation * simSpeed;
+      setSimTimeUs((prev) => prev + dt * 1000 * effectiveDilation);
+      setAnimOffset((prev) => (prev + (dt / 16.67) * 1.2 * effectiveDilation) % 100);
       animId = requestAnimationFrame(tick);
     };
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, [isSimPaused, timeDilation]);
+  }, [isSimPaused, timeDilation, simSpeed]);
 
   // Floating DC System Earth Physics Engine Telemetry (IEEE 946 / IEC 60364)
   const earth1 = computeFloatingDCEarthPhysics(

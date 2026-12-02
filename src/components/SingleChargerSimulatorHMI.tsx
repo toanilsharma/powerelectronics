@@ -75,6 +75,7 @@ interface SingleChargerSimulatorHMIProps {
   onClearAlarms: () => void;
   onNavigateToOverview: () => void;
   onOpenHelp: () => void;
+  simSpeed?: number;
 }
 
 export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps> = ({
@@ -105,6 +106,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
   onClearAlarms,
   onNavigateToOverview,
   onOpenHelp,
+  simSpeed = 1,
 }) => {
   // Mobile active tab view: 'controls' | 'sld' | 'waveforms' | 'coach' | 'telemetry' (REC 20)
   const [mobileTab, setMobileTab] = useState<'controls' | 'sld' | 'waveforms' | 'coach' | 'telemetry'>('sld');
@@ -733,6 +735,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
           <DualBatteryChargerContainer
             voltageIn={voltageIn}
             isRunning={isRunning}
+            simSpeed={simSpeed}
           />
         </div>
       ) : (
@@ -1958,6 +1961,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                       hasLcFilter={hasLcFilter}
                       tutorialStep={tutorialStep}
                       onSetTutorialStep={setTutorialStep}
+                      simSpeed={simSpeed}
                     />
                   </div>
                 </div>
@@ -2558,6 +2562,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                           activeFaults={activeFaults}
                           hasLcFilter={hasLcFilter}
                           compact={true}
+                          simSpeed={simSpeed}
                         />
                       </div>
                     </div>
@@ -2665,6 +2670,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                         soc={soc}
                         activeFaults={activeFaults}
                         hasLcFilter={hasLcFilter}
+                        simSpeed={simSpeed}
                       />
                     </div>
                   </div>
@@ -2694,6 +2700,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                         activeFaults={activeFaults}
                         hasLcFilter={hasLcFilter}
                         compact={true}
+                        simSpeed={simSpeed}
                       />
                     </div>
                   </div>
@@ -2823,6 +2830,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                     activeFaults={activeFaults}
                     hasLcFilter={hasLcFilter}
                     compact={false}
+                    simSpeed={simSpeed}
                   />
                 </div>
               </div>
@@ -2963,6 +2971,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                   soc={soc}
                   activeFaults={activeFaults}
                   hasLcFilter={hasLcFilter}
+                  simSpeed={simSpeed}
                 />
               </div>
 
@@ -3004,6 +3013,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                 soc={soc}
                 activeFaults={activeFaults}
                 hasLcFilter={hasLcFilter}
+                simSpeed={simSpeed}
               />
             </div>
           )}
@@ -3871,6 +3881,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                   q3Closed={q3Closed}
                   activeFaults={activeFaults}
                   hasLcFilter={hasLcFilter}
+                  simSpeed={simSpeed}
                 />
               </div>
 

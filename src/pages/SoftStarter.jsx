@@ -235,6 +235,7 @@ export const SoftStarterContent = ({
             params={ssParams}
             readouts={ssReadouts}
             faults={ssFaults}
+            simSpeed={props.simSpeed ?? 1}
             isRunning={ssIsRunning}
             isTrip={ssIsTrip}
             learningLevel={learningLevel}
@@ -306,6 +307,7 @@ export const SoftStarterContent = ({
             params={ssParams}
             readouts={ssReadouts}
             faults={ssFaults}
+            simSpeed={props.simSpeed ?? 1}
             onToggleSuctionValve={() => {
               const next = !ssSuctionValveOpen;
               setSsSuctionValveOpen(next);
@@ -325,6 +327,7 @@ export const SoftStarterContent = ({
             params={ssParams}
             readouts={ssReadouts}
             faults={ssFaults}
+            simSpeed={props.simSpeed ?? 1}
             isRunning={ssIsRunning}
             isTrip={ssIsTrip}
           />
@@ -369,6 +372,7 @@ export const SoftStarterContent = ({
             params={ssParams}
             readouts={ssReadouts}
             faults={ssFaults}
+            simSpeed={props.simSpeed ?? 1}
             isRunning={ssIsRunning}
             isTrip={ssIsTrip}
             onExportToHarmonicsLab={() => setActiveTab && setActiveTab('harmonics')}

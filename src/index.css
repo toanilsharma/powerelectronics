@@ -1302,30 +1302,42 @@ button.btn-outline {
   background-color: transparent !important;
 }
 
-.light-theme svg:not(.sld-preview-dark) text {
+.light-theme .sld-container svg text,
+.light-theme svg.schematic-svg text,
+.light-theme .schematic-container svg text {
   fill: #0f172a !important;
 }
 
-.light-theme svg:not(.sld-preview-dark) line[stroke="#30363d"],
-.light-theme svg:not(.sld-preview-dark) line[stroke="#1f2937"],
-.light-theme svg:not(.sld-preview-dark) line[stroke="#1e293b"],
-.light-theme svg:not(.sld-preview-dark) line[stroke="#4b5563"],
-.light-theme svg:not(.sld-preview-dark) path[stroke="#30363d"],
-.light-theme svg:not(.sld-preview-dark) path[stroke="#1e293b"] {
+.light-theme .sld-container svg line[stroke="#30363d"],
+.light-theme .sld-container svg line[stroke="#1f2937"],
+.light-theme .sld-container svg line[stroke="#1e293b"],
+.light-theme .sld-container svg line[stroke="#4b5563"],
+.light-theme .sld-container svg path[stroke="#30363d"],
+.light-theme .sld-container svg path[stroke="#1e293b"],
+.light-theme svg.schematic-svg line[stroke="#30363d"],
+.light-theme svg.schematic-svg line[stroke="#1e293b"],
+.light-theme .schematic-container svg line[stroke="#30363d"],
+.light-theme .schematic-container svg line[stroke="#1e293b"] {
   stroke: #94a3b8 !important;
 }
 
-.light-theme svg:not(.sld-preview-dark) rect[fill="#090d12"],
-.light-theme svg:not(.sld-preview-dark) rect[fill="#0d1117"],
-.light-theme svg:not(.sld-preview-dark) rect[fill="#161b22"],
-.light-theme svg:not(.sld-preview-dark) rect[fill="#0a0e14"],
-.light-theme svg:not(.sld-preview-dark) rect[fill="#141a24"] {
+.light-theme .sld-container svg rect[fill="#090d12"],
+.light-theme .sld-container svg rect[fill="#0d1117"],
+.light-theme .sld-container svg rect[fill="#161b22"],
+.light-theme .sld-container svg rect[fill="#0a0e14"],
+.light-theme .sld-container svg rect[fill="#141a24"],
+.light-theme svg.schematic-svg rect[fill="#090d12"],
+.light-theme svg.schematic-svg rect[fill="#0d1117"],
+.light-theme .schematic-container svg rect[fill="#090d12"],
+.light-theme .schematic-container svg rect[fill="#0d1117"] {
   fill: #f8fafc !important;
   stroke: #cbd5e1 !important;
 }
 
-.light-theme svg:not(.sld-preview-dark) rect[stroke="#30363d"],
-.light-theme svg:not(.sld-preview-dark) rect[stroke="#1e293b"] {
+.light-theme .sld-container svg rect[stroke="#30363d"],
+.light-theme .sld-container svg rect[stroke="#1e293b"],
+.light-theme svg.schematic-svg rect[stroke="#30363d"],
+.light-theme .schematic-container svg rect[stroke="#30363d"] {
   stroke: #94a3b8 !important;
 }
 
