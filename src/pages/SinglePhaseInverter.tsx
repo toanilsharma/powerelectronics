@@ -114,7 +114,7 @@ export const SinglePhaseInverterContent: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex-1 min-h-[620px] bg-[#040812] text-slate-100 flex flex-col font-sans select-none">
+    <div className="w-full flex-1 lg:min-h-0 lg:overflow-hidden bg-[#040812] text-slate-100 flex flex-col font-sans select-none">
       <Helmet>
         <title>Single-Phase Full-Bridge SPWM Inverter Simulator | Power Electronics Lab</title>
         <meta
@@ -123,17 +123,9 @@ export const SinglePhaseInverterContent: React.FC = () => {
         />
       </Helmet>
 
-      {/* HEADER TOP BAR */}
-      <header className="sticky top-0 z-30 w-full bg-[#070b14]/90 backdrop-blur-md border-b border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xl">
-        <div className="flex items-center gap-3">
-          <a
-            href="/"
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-400 transition-colors font-mono"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>LAB HOME</span>
-          </a>
-          <div className="h-4 w-px bg-slate-800" />
+      {/* COMPACT CONTROLS BAR */}
+      <header className="w-full bg-[#070b14]/95 border-b border-[#1e293b] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-white font-bold shadow-md">
               <Zap className="w-4 h-4" />
@@ -252,7 +244,7 @@ export const SinglePhaseInverterContent: React.FC = () => {
       </div>
 
       {/* MAIN WORKBENCH LAYOUT */}
-      <main className="flex-1 w-full min-h-[560px] p-2 sm:p-3.5 flex flex-col lg:flex-row gap-3">
+      <main className="flex-1 w-full lg:min-h-0 lg:overflow-hidden p-2 sm:p-3 flex flex-col lg:flex-row gap-3">
         {/* LEFT COLUMN: CONTROLS & SOP */}
         <aside
           className={`${mobileSection === 'controls' ? 'flex' : 'hidden lg:flex'} h-full flex-col transition-all duration-200 ${

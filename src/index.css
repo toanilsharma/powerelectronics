@@ -1331,10 +1331,10 @@ button.btn-outline {
 
 /* Desktop/Laptop layout optimization for responsive viewport space */
 @media (min-width: 1024px) {
-  .content-area {
+  .content-area:not(.sim-active-area) {
     padding: 24px 32px !important;
-    min-height: calc(100vh - 56px) !important;
-    align-items: center !important;
+  }
+  .content-area {
     width: 100% !important;
   }
   

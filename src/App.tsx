@@ -1950,11 +1950,11 @@ export default function App() {
         <meta name="twitter:description" content={currentSeo.description} />
         <meta name="twitter:image" content="https://powerelectronics.livesimulators.com/og-image.png" />
       </Helmet>
-      {/* 1. TOP NAVIGATION BAR — Aligned with LiveSimulators.com (Slim Lab Sub-Bar when embedded) */}
+      {/* 1. TOP NAVIGATION BAR — Compact 48px inside simulators or embedded mode, 64px on landing */}
       <header
         className="app-header sticky top-0 z-50 w-full flex items-center justify-between px-4 sm:px-6 transition-colors duration-300 relative"
         style={{
-          height: isEmbedded ? '48px' : '64px',
+          height: isEmbedded || (activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? '48px' : '64px',
           backdropFilter: 'blur(20px) saturate(180%)',
           WebkitBackdropFilter: 'blur(20px) saturate(180%)',
           background: isDarkMode ? 'rgba(10,16,32,0.96)' : 'rgba(255,255,255,0.97)',
@@ -2616,7 +2616,7 @@ export default function App() {
       </header>
 
       {/* MAIN CONTENT AREA */}
-      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `!p-0 !m-0 ${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
+      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `sim-active-area !p-0 !m-0 ${isEmbedded ? 'lg:h-[calc(100vh-48px)]' : 'lg:h-[calc(100vh-48px)]'} lg:overflow-hidden flex flex-col` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
         {activeTab === null ? (
           /* 2. LANDING PAGE */
           (() => {
@@ -3374,7 +3374,7 @@ export default function App() {
           </div>
         ) : (
           /* 3. CONTENT AREA (SIMULATOR ENGINE VIEW) */
-          <div className="w-full flex-1 flex flex-col overflow-x-hidden">
+          <div className="w-full flex-1 min-h-0 flex flex-col overflow-x-hidden lg:overflow-hidden">
             {activeTab !== 'foundation-lab' && currentSim && (
               <SimulatorTopBar
                 simId={currentSim.id}
