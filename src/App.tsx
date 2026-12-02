@@ -13,6 +13,7 @@ import { DisclaimerView } from './components/DisclaimerView';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { Footer } from './components/Footer';
 import { CommonFooter } from './components/CommonFooter';
+import { SimulatorTopBar } from './components/SimulatorTopBar';
 import { UniversalVisualQuickNav } from './components/UniversalVisualQuickNav';
 import { ContactModal, PrivacyModal, TermsModal, AboutModal, DisclaimerModal } from './components/FooterModals';
 import { TopologyPreviewSVG } from './components/TopologyPreviewSVG';
@@ -3372,27 +3373,21 @@ export default function App() {
             {activeTab === 'disclaimer' && <DisclaimerView isDarkMode={isDarkMode} onBack={() => setActiveTab(null)} />}
           </div>
         ) : (
-          /* 3. CONTENT AREA (SIMULATOR ENGINE PLACEHOLDER VIEW) */
-          <div className="w-full h-full overflow-y-auto overflow-x-hidden">
-            {activeTab !== 'foundation-lab' && activeTab !== 'dc-dc-converter' && activeTab !== 'single-phase-inverter' && (
-              <div className="sim-view-header flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="breadcrumb">
-                    <span onClick={() => setActiveTab(null)} className="cursor-pointer hover:underline">Suite Overview</span> / {currentSim?.tabName}
-                  </div>
-                  <h1 className="sim-title text-xl sm:text-2xl font-bold flex items-center gap-2">
-                    <span>{currentSim?.icon}</span> <span className="truncate">{currentSim?.title}</span>
-                  </h1>
-                </div>
-                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                  <button className="btn-outline flex-1 sm:flex-none justify-center py-2 px-3 text-xs" onClick={() => setActiveTab(null)}>
-                    ← Overview
-                  </button>
-                  <button className="btn-primary flex-1 sm:flex-none justify-center py-2 px-3 text-xs" onClick={() => setIsRunning(!isRunning)}>
-                    {isRunning ? '❚❚ Pause Engine' : '▶ Resume Engine'}
-                  </button>
-                </div>
-              </div>
+          /* 3. CONTENT AREA (SIMULATOR ENGINE VIEW) */
+          <div className="w-full h-full overflow-y-auto overflow-x-hidden flex flex-col">
+            {activeTab !== 'foundation-lab' && currentSim && (
+              <SimulatorTopBar
+                simId={currentSim.id}
+                title={currentSim.title}
+                voltage={currentSim.voltage}
+                standards={currentSim.standards}
+                isDarkMode={isDarkMode}
+                isRunning={isRunning}
+                onToggleRunning={() => setIsRunning(!isRunning)}
+                onBack={() => setActiveTab(null)}
+                onOpenHelp={() => setShowHelp(true)}
+                showEngineControls={activeTab !== 'dc-dc-converter' && activeTab !== 'single-phase-inverter'}
+              />
             )}
 
             <div className={activeTab === 'foundation-lab' || activeTab === 'soft-starter' || activeTab === 'harmonics' || activeTab === 'dc-dc-converter' || activeTab === 'single-phase-inverter' ? "w-full" : "simulator-grid"}>

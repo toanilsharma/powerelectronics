@@ -18,7 +18,13 @@ import {
   ShieldCheck,
   BarChart2,
   Bell,
-  TrendingUp
+  TrendingUp,
+  ArrowLeft,
+  Repeat,
+  Gauge,
+  Flame,
+  SkipBack,
+  SkipForward
 } from 'lucide-react';
 import { AlarmsAndAlertsModal } from './AlarmsAndAlertsModal';
 import { AlarmEntry } from '../types/batteryCharger';
@@ -110,7 +116,7 @@ const TOPICS: TopicMeta[] = [
     id: 'transistor',
     title: '3. Transistor Switch',
     badgeText: 'BJT • MOSFET • IGBT',
-    shortDesc: 'BJT saturation, Power MOSFET R_ds(on) dynamics, IGBT tail current, and inductive load flyback protection.',
+    shortDesc: 'BJT saturation, Power MOSFET Rds(on) dynamics, IGBT tail current, and inductive load flyback protection.',
     formula: 'P_{sw} = \\frac{1}{2} V_{dc} I_{load} f_{sw} (t_r + t_f)',
     standard: 'IEEE Std 1547',
     icon: '🔀',
@@ -124,7 +130,7 @@ const TOPICS: TopicMeta[] = [
     id: 'scr',
     title: '4. SCR Thyristor',
     badgeText: 'PNPN Gate Latch',
-    shortDesc: 'PNPN 4-layer structure, Gate pulse triggering, Latching current (I_L), and Holding current (I_H).',
+    shortDesc: 'PNPN 4-layer structure, Gate pulse triggering, Latching current (IL), and Holding current (IH).',
     formula: 'I_A \\ge I_L \\; \\text{(Latch)}, \\quad I_A \\le I_H \\; \\text{(Turn OFF)}',
     standard: 'IEEE C37.90',
     icon: '🔥',
@@ -168,6 +174,25 @@ interface PowerSimFoundationLabProps {
   onNavigateToCharger?: () => void;
   onNavigateToOverview?: () => void;
 }
+
+const renderTopicIcon = (topicId: string, className = 'w-4 h-4') => {
+  switch (topicId) {
+    case 'diode':
+      return <Zap className={className} />;
+    case 'rectifiers':
+      return <Activity className={className} />;
+    case 'transistor':
+      return <Cpu className={className} />;
+    case 'scr':
+      return <Flame className={className} />;
+    case 'controlled':
+      return <Sliders className={className} />;
+    case 'pwm':
+      return <Repeat className={className} />;
+    default:
+      return <Zap className={className} />;
+  }
+};
 
 export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ onNavigateToCharger, onNavigateToOverview }) => {
   const [activeTopic, setActiveTopic] = useState<FoundationTopic | null>(null);
@@ -4054,30 +4079,31 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
   const shouldHideSidePanels = (isDedicatedSubLab && forceFullWidthSubLab) || expandSldView;
 
   return (
-    <div className="w-full max-w-full bg-[#0a0e14] text-[#c9d1d9] font-sans flex flex-col gap-2 p-2 sm:p-3 rounded-2xl border border-[#1e293b] shadow-2xl select-none relative lg:h-[calc(100vh-95px)] lg:max-h-[calc(100vh-95px)] lg:overflow-hidden">
+    <div className="w-full max-w-full bg-[#0a0e14] text-[#c9d1d9] font-sans flex flex-col gap-3 p-3 sm:p-5 select-none relative lg:h-full lg:overflow-y-auto">
       {/* 1. COMPACT INTEGRATED TOP BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#141a24] border border-[#1e293b] rounded-xl p-3 shadow-md">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#111827]/90 border border-slate-800/90 rounded-xl px-4 py-2.5 shadow-md">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={() => onNavigateToOverview && onNavigateToOverview()}
-            className="px-3 py-1.5 rounded-lg border border-[#1e293b] hover:border-slate-500 hover:text-white text-xs font-semibold bg-transparent text-slate-300 transition-all cursor-pointer min-h-[36px]"
+            className="px-3 py-1.5 rounded-lg border border-slate-700/80 hover:border-slate-500 hover:text-white text-xs font-semibold bg-slate-900/70 text-slate-300 transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
           >
-            ← Overview
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>All Labs</span>
           </button>
-          <div>
-            <div className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider">
-              Suite Overview / Foundation Lab
+          <div className="min-w-0">
+            <div className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider truncate">
+              Foundation Lab
             </div>
-            <h2 className="text-base font-extrabold text-white tracking-tight">
+            <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate m-0">
               Power Electronics Principles
             </h2>
           </div>
         </div>
 
-        {/* Integrated Progress, Slow Motion & Engine Controls */}
+        {/* Integrated Progress & Engine Controls (Scope controls shown when a topic is active) */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Progress Badge */}
-          <div className="h-9 px-3 flex items-center gap-2 bg-[#0a0e14] border border-[#1e293b] rounded-xl text-xs font-mono">
+          <div className="h-9 px-3 flex items-center gap-2 bg-[#0a0e14] border border-slate-800 rounded-lg text-xs font-mono">
             <Award className="w-3.5 h-3.5 text-emerald-400" />
             <span className="text-slate-400 font-bold hidden sm:inline">Progress:</span>
             <span className={completedCount === 6 ? 'text-[#10b981] font-bold' : 'text-sky-400 font-bold'}>
@@ -4085,117 +4111,119 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
             </span>
           </div>
 
-          {/* DSO QUICK CONTROLS: Volts/Div & Timebase */}
-          <div className="hidden xl:flex h-9 items-center gap-1 bg-[#0a0e14] border border-emerald-500/50 px-2 rounded-xl font-mono text-xs shadow-md">
-            <span className="text-[11px] font-black text-emerald-300 px-1">V/DIV:</span>
-            {[
-              { val: 0.5, label: '0.5x' },
-              { val: 1.0, label: '1.0x' },
-              { val: 2.0, label: '2.0x' }
-            ].map((v) => (
-              <button
-                key={v.val}
-                onClick={() => setVoltsPerDiv(v.val)}
-                className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                  voltsPerDiv === v.val
-                    ? 'bg-emerald-400 text-slate-950 font-black shadow-sm'
-                    : 'text-emerald-300 hover:text-white hover:bg-emerald-950/60'
-                }`}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
+          {activeTopic !== null && (
+            <>
+              {/* DSO QUICK CONTROLS: Volts/Div & Timebase */}
+              <div className="hidden xl:flex h-9 items-center gap-1 bg-[#0a0e14] border border-emerald-500/40 px-2 rounded-lg font-mono text-xs">
+                <span className="text-[10px] font-bold text-emerald-400 px-1">V/DIV:</span>
+                {[
+                  { val: 0.5, label: '0.5x' },
+                  { val: 1.0, label: '1.0x' },
+                  { val: 2.0, label: '2.0x' }
+                ].map((v) => (
+                  <button
+                    key={v.val}
+                    onClick={() => setVoltsPerDiv(v.val)}
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                      voltsPerDiv === v.val
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'text-emerald-300 hover:text-white hover:bg-emerald-950/60'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
 
-          <div className="hidden xl:flex h-9 items-center gap-1 bg-[#0a0e14] border border-sky-500/50 px-2 rounded-xl font-mono text-xs shadow-md">
-            <span className="text-[11px] font-black text-sky-300 px-1">TIMEBASE:</span>
-            {[
-              { val: 0.5, label: '0.5x' },
-              { val: 1.0, label: '1.0x' },
-              { val: 2.0, label: '2.0x' }
-            ].map((tb) => (
-              <button
-                key={tb.val}
-                onClick={() => setTimePerDiv(tb.val)}
-                className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                  timePerDiv === tb.val
-                    ? 'bg-sky-400 text-slate-950 font-black shadow-sm'
-                    : 'text-sky-300 hover:text-white hover:bg-sky-950/60'
-                }`}
-              >
-                {tb.label}
-              </button>
-            ))}
-          </div>
+              <div className="hidden xl:flex h-9 items-center gap-1 bg-[#0a0e14] border border-sky-500/40 px-2 rounded-lg font-mono text-xs">
+                <span className="text-[10px] font-bold text-sky-400 px-1">TIME:</span>
+                {[
+                  { val: 0.5, label: '0.5x' },
+                  { val: 1.0, label: '1.0x' },
+                  { val: 2.0, label: '2.0x' }
+                ].map((tb) => (
+                  <button
+                    key={tb.val}
+                    onClick={() => setTimePerDiv(tb.val)}
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                      timePerDiv === tb.val
+                        ? 'bg-sky-400 text-slate-950'
+                        : 'text-sky-300 hover:text-white hover:bg-sky-950/60'
+                    }`}
+                  >
+                    {tb.label}
+                  </button>
+                ))}
+              </div>
 
-          {/* SLOW MOTION & MICRO-STEPPING SPEED SELECTOR */}
-          <div className="h-10 px-2.5 flex items-center gap-1.5 bg-[#070e1a] border-2 border-amber-500/60 rounded-xl font-mono shadow-lg shadow-amber-950/30">
-            <span className="text-xs text-amber-400 font-black px-1 flex items-center gap-1">
-              <span className="text-sm">🐢</span> <span className="hidden lg:inline">SPEED:</span>
-            </span>
-            {[
-              { speed: 1.0, label: '1x', desc: 'Realtime (50Hz)' },
-              { speed: 0.1, label: '0.1x', desc: '10× Slow (5Hz)' },
-              { speed: 0.01, label: '0.01x', desc: '100× Slow (0.5Hz - 2s/cycle)' },
-              { speed: 0.002, label: '0.002x', desc: '500× Ultra Slow (10s/cycle)' },
-              { speed: 0.0005, label: '0.0005x', desc: '2000× Pulse Freeze-Mo (0.4s/pulse)' },
-              { speed: 0.0001, label: '0.0001x', desc: '10,000× Microscope (2s/pulse)' },
-            ].map((s) => (
-              <button
-                key={s.speed}
-                type="button"
-                onClick={() => {
-                  setTimeSpeed(s.speed);
-                  if (!isPlaying) setIsPlaying(true);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-black transition-all cursor-pointer min-h-[32px] ${
-                  timeSpeed === s.speed
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-md shadow-amber-500/50 scale-105 border-2 border-white'
-                    : 'text-amber-200 bg-slate-900/90 hover:text-white hover:bg-amber-950 border border-amber-500/30'
-                }`}
-                title={`Set Speed to ${s.label} (${s.desc})`}
-              >
-                {s.label}
-              </button>
-            ))}
+              {/* SLOW MOTION & MICRO-STEPPING SPEED SELECTOR */}
+              <div className="h-9 px-2 flex items-center gap-1 bg-[#0a0e14] border border-amber-500/40 rounded-lg font-mono">
+                <Gauge className="w-3.5 h-3.5 text-amber-400 mr-0.5" />
+                {[
+                  { speed: 1.0, label: '1x', desc: 'Realtime (50Hz)' },
+                  { speed: 0.1, label: '0.1x', desc: '10× Slow (5Hz)' },
+                  { speed: 0.01, label: '0.01x', desc: '100× Slow (0.5Hz)' },
+                  { speed: 0.002, label: '0.002x', desc: '500× Ultra Slow' },
+                  { speed: 0.0005, label: '0.0005x', desc: '2000× Freeze-Mo' },
+                ].map((s) => (
+                  <button
+                    key={s.speed}
+                    type="button"
+                    onClick={() => {
+                      setTimeSpeed(s.speed);
+                      if (!isPlaying) setIsPlaying(true);
+                    }}
+                    className={`px-2 py-1 rounded text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                      timeSpeed === s.speed
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'text-amber-200 hover:text-white hover:bg-amber-950/60'
+                    }`}
+                    title={`Set Speed to ${s.label} (${s.desc})`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
 
-            <div className="h-5 w-px bg-amber-500/40 mx-0.5" />
+                <div className="h-4 w-px bg-slate-700 mx-0.5" />
 
-            {/* Micro-Step Controls */}
-            <button
-              type="button"
-              onClick={() => {
-                setIsPlaying(false);
-                setTime((prev) => Math.max(0, prev - 0.0002));
-              }}
-              className="px-2 py-1 rounded-lg text-xs font-mono font-black transition-all cursor-pointer min-h-[32px] bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 border border-slate-600"
-              title="Pause & Step Backward (-0.2ms)"
-            >
-              ⏮
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsPlaying(false);
-                setTime((prev) => prev + 0.0002);
-              }}
-              className="px-2.5 py-1 rounded-lg text-xs font-mono font-black transition-all cursor-pointer min-h-[32px] bg-cyan-950 text-cyan-300 hover:text-white hover:bg-cyan-900 border border-cyan-500 flex items-center gap-0.5 shadow-sm"
-              title="Pause & Step Forward (+0.2ms)"
-            >
-              <span>⏭</span> <span className="hidden sm:inline text-[11px]">Step</span>
-            </button>
-          </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setTime((prev) => Math.max(0, prev - 0.0002));
+                  }}
+                  className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  title="Pause & Step Backward (-0.2ms)"
+                >
+                  <SkipBack className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setTime((prev) => prev + 0.0002);
+                  }}
+                  className="px-2 py-1 rounded text-[11px] font-mono font-bold text-cyan-300 hover:text-white hover:bg-cyan-950/60 flex items-center gap-1 cursor-pointer"
+                  title="Pause & Step Forward (+0.2ms)"
+                >
+                  <SkipForward className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Step</span>
+                </button>
+              </div>
+            </>
+          )}
 
           <button
             type="button"
             onClick={() => setIsPlaying(!isPlaying)}
-            className={`h-10 px-4 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shadow-lg ${
+            className={`h-9 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               isPlaying
-                ? 'bg-[#10b981] text-slate-950 hover:bg-[#059669] border border-emerald-300'
-                : 'bg-amber-500 text-slate-950 hover:bg-amber-400 animate-pulse border-2 border-white font-black'
+                ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                : 'bg-amber-500 text-slate-950 hover:bg-amber-400 animate-pulse'
             }`}
           >
-            {isPlaying ? '⏸ Pause Engine' : '▶ Resume Engine'}
+            {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            <span>{isPlaying ? 'Pause' : 'Resume'}</span>
           </button>
         </div>
       </div>
@@ -4260,9 +4288,11 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     : 'bg-[#141a24] border-[#1e293b] text-slate-300 hover:border-slate-500 hover:text-white'
                 }`}
               >
-                <span className="text-sm shrink-0">{t.icon}</span>
+                <span className="shrink-0" style={{ color: isActive ? '#020617' : t.colorHex }}>
+                  {renderTopicIcon(t.id, 'w-3.5 h-3.5')}
+                </span>
                 <span className="font-semibold truncate">{t.title.replace(/^\d+\.\s*/, '')}</span>
-                {isDone && <span className="text-emerald-500 font-bold text-xs shrink-0">✔</span>}
+                {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
               </button>
             );
           })}
@@ -11475,86 +11505,84 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
       </div>
     </div>
   ) : (
-    <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 my-3 items-stretch">
+    <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 my-2 items-stretch">
       {TOPICS.map((topic) => {
         const isDone = completedTopics[topic.id];
         return (
           <button
             key={topic.id}
             onClick={() => setActiveTopic(topic.id)}
-            className="group relative flex flex-col justify-between text-left p-4.5 md:p-5 rounded-2xl border-2 transition-all duration-300 shadow-xl hover:shadow-2xl hover:-translate-y-1 overflow-hidden cursor-pointer w-full h-[210px]"
-            style={{
-              backgroundColor: `${topic.colorHex}0f`,
-              borderColor: `${topic.colorHex}40`
-            }}
+            className="group relative flex flex-col justify-between text-left p-5 rounded-2xl border transition-all duration-200 shadow-lg hover:shadow-2xl hover:-translate-y-0.5 overflow-hidden cursor-pointer w-full min-h-[210px] bg-[#111827]/95 border-slate-800/90 hover:border-slate-600"
           >
-            {/* Top Glowing Accent Strip */}
+            {/* Top Accent Strip */}
             <div
-              className="absolute top-0 left-0 right-0 h-1.5 transition-all duration-300 group-hover:h-2"
+              className="absolute top-0 left-0 right-0 h-1 transition-all duration-300 group-hover:h-1.5"
               style={{ backgroundColor: topic.colorHex }}
             />
 
             {/* Subtle Background Radial Light Overlay */}
             <div
-              className="absolute -right-10 -bottom-10 w-36 h-36 rounded-full blur-3xl pointer-events-none opacity-25 group-hover:opacity-50 transition-opacity"
+              className="absolute -right-10 -bottom-10 w-36 h-36 rounded-full blur-3xl pointer-events-none opacity-15 group-hover:opacity-35 transition-opacity"
               style={{ backgroundColor: topic.colorHex }}
             />
 
             <div>
               {/* Top Row: Icon Box, Standard Badge, Completion Badge */}
-              <div className="flex items-center justify-between gap-2 mb-2.5 pt-0.5">
+              <div className="flex items-center justify-between gap-2 mb-3 pt-0.5">
                 <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl border shadow-inner transition-transform group-hover:scale-110 shrink-0"
+                  className="w-10 h-10 rounded-xl flex items-center justify-center border shadow-inner transition-transform group-hover:scale-105 shrink-0"
                   style={{
-                    backgroundColor: `${topic.colorHex}22`,
-                    borderColor: `${topic.colorHex}60`
+                    backgroundColor: `${topic.colorHex}18`,
+                    borderColor: `${topic.colorHex}45`,
+                    color: topic.colorHex
                   }}
                 >
-                  <span>{topic.icon}</span>
+                  {renderTopicIcon(topic.id, 'w-5 h-5')}
                 </div>
 
-                <div className="flex flex-col items-end gap-1">
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#0a0e14]/90 border border-slate-700/60 text-slate-200">
-                    {topic.standard}
-                  </span>
+                <div className="flex items-center gap-1.5">
                   {isDone && (
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500 text-emerald-400">
-                      ✔ DONE
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/60 text-emerald-400 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>DONE</span>
                     </span>
                   )}
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0a0e14] border border-slate-800 text-slate-300">
+                    {topic.standard}
+                  </span>
                 </div>
               </div>
 
               {/* Title & Badge */}
-              <div className="flex flex-col gap-1 mb-2">
+              <div className="flex flex-col gap-1.5 mb-2">
                 <span
-                  className="text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded w-fit border"
+                  className="text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded-md w-fit border"
                   style={{
-                    backgroundColor: `${topic.colorHex}20`,
-                    borderColor: `${topic.colorHex}50`,
+                    backgroundColor: `${topic.colorHex}15`,
+                    borderColor: `${topic.colorHex}40`,
                     color: topic.colorHex
                   }}
                 >
                   {topic.badgeText}
                 </span>
-                <h3 className="text-base md:text-lg font-black text-white group-hover:text-blue-300 transition-colors leading-tight tracking-tight mt-0.5 line-clamp-1">
+                <h3 className="text-base sm:text-lg font-extrabold text-white group-hover:text-sky-300 transition-colors leading-tight tracking-tight m-0">
                   {topic.title}
                 </h3>
               </div>
 
               {/* Short Description */}
-              <p className="text-xs text-slate-300 leading-relaxed font-sans line-clamp-2">
+              <p className="text-xs text-slate-400 leading-relaxed font-sans line-clamp-2 m-0">
                 {topic.shortDesc}
               </p>
             </div>
 
             {/* Bottom Action Footer */}
-            <div className="pt-2.5 border-t border-slate-700/50 flex items-center justify-between mt-auto w-full">
-              <span className="text-xs font-mono font-bold text-slate-200 group-hover:text-white transition-colors flex items-center gap-1.5">
-                <span>Launch Section</span>
+            <div className="pt-3 mt-3 border-t border-slate-800/80 flex items-center justify-between w-full">
+              <span className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors flex items-center gap-1.5">
+                <span>Launch Module</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" style={{ color: topic.colorHex }} />
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#0a0e14]/90 border border-slate-700/60 text-slate-300 font-bold group-hover:border-slate-500">
+              <span className="text-[10px] font-mono text-slate-500 group-hover:text-slate-300 transition-colors">
                 Interactive Lab
               </span>
             </div>
