@@ -12,7 +12,10 @@ import {
   Activity,
   BookOpen,
   Cpu,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
+import { useWorkbenchFullscreen } from '../utils/useWorkbenchFullscreen';
 import { InverterControlsAndSOP } from '../components/InverterControlsAndSOP';
 import { InverterSLD } from '../components/InverterSLD';
 import { InverterScopeStrip } from '../components/InverterScopeStrip';
@@ -23,6 +26,7 @@ import { CommonFooter } from '../components/CommonFooter';
 import { calculateInverterPhysics } from '../engine/InverterPhysics';
 
 export const SinglePhaseInverterContent: React.FC = () => {
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
   // 1. Converter State & Modulation Controls
   const [Vdc, setVdc] = useState<number>(400); // DC Link Voltage (V)
   const [ma, setMa] = useState<number>(0.8); // Modulation Index (0.1 to 3.0)
@@ -370,14 +374,29 @@ export const SinglePhaseInverterContent: React.FC = () => {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsSOPDrawerOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-amber-600/30 text-amber-300 hover:bg-amber-600/50 border border-amber-500/50 font-bold transition-all cursor-pointer flex items-center gap-1 text-[11px]"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>SOP Workstation Drawer</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsSOPDrawerOpen(true)}
+                className="px-3 py-1.5 rounded-lg bg-amber-600/30 text-amber-300 hover:bg-amber-600/50 border border-amber-500/50 font-bold transition-all cursor-pointer flex items-center gap-1 text-[11px]"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>SOP Workstation Drawer</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleWorkbenchFullscreen}
+                className={`px-3 py-1.5 rounded-lg font-black transition-all cursor-pointer border flex items-center gap-1.5 text-[11px] shadow-lg ${
+                  isWorkbenchFullscreen
+                    ? 'bg-rose-600 text-white border-rose-400'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+                }`}
+                title={isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen (Left + Simulator + Right Only)'}
+              >
+                {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
+              </button>
+            </div>
           </div>
 
           {/* WARNING BANNER */}

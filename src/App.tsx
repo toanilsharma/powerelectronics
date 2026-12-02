@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ChevronDown, Zap, BookOpen, HelpCircle, Sun, Moon, Search, ArrowRight, ShieldCheck, Activity, Cpu, Sliders, Sparkles, CheckCircle2, Loader2, Info, Award, FlaskConical, BarChart3, Settings2, ChevronRight, GraduationCap, Play, SlidersHorizontal, LayoutGrid, Table, Command, ExternalLink, BatteryCharging, Repeat, ArrowLeftRight, Gauge, Globe, Bell } from 'lucide-react';
+import { Menu, X, ChevronDown, Zap, BookOpen, HelpCircle, Sun, Moon, Search, ArrowRight, ShieldCheck, Activity, Cpu, Sliders, Sparkles, CheckCircle2, Loader2, Info, Award, FlaskConical, BarChart3, Settings2, ChevronRight, GraduationCap, Play, SlidersHorizontal, LayoutGrid, Table, Command, ExternalLink, BatteryCharging, Repeat, ArrowLeftRight, Gauge, Globe, Bell, Maximize2, Minimize2 } from 'lucide-react';
 import { WaveformBackground } from './components/WaveformBackground';
 import { MethodologyView } from './components/MethodologyView';
 import { ContactView } from './components/ContactView';
@@ -33,6 +33,7 @@ import { BatteryChargerOperatorView } from './components/BatteryChargerOperatorV
 import { BatteryChargerReliabilityView } from './components/BatteryChargerReliabilityView';
 import { DualBatteryChargerContainer } from './components/DualBatteryChargerContainer';
 import { SingleChargerSimulatorHMI } from './components/SingleChargerSimulatorHMI';
+import { useWorkbenchFullscreen } from './utils/useWorkbenchFullscreen';
 import { ActiveFaults, AlarmEntry, AlarmLevel, ProtectionRelay } from './types/batteryCharger';
 
 import { StaticSwitchSLD } from './components/StaticSwitchSLD';
@@ -389,6 +390,8 @@ const renderSimIcon = (simId: string, sizeClass = 'w-4 h-4') => {
 };
 
 export default function App() {
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
+
   // Detect whether the app is embedded inside livesimulators.com (iframe or ?embed=1)
   const [isEmbedded] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -1952,6 +1955,7 @@ export default function App() {
         <meta name="twitter:image" content="https://powerelectronics.livesimulators.com/og-image.png" />
       </Helmet>
       {/* 1. TOP NAVIGATION BAR — Compact 48px inside simulators or embedded mode, 64px on landing */}
+      {!isWorkbenchFullscreen && (
       <header
         className="app-header sticky top-0 z-50 w-full flex items-center justify-between px-4 sm:px-6 transition-colors duration-300 relative"
         style={{
@@ -2615,9 +2619,10 @@ export default function App() {
           )}
         </AnimatePresence>
       </header>
+      )}
 
       {/* MAIN CONTENT AREA */}
-      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `sim-active-area !p-0 !m-0 ${isEmbedded ? 'lg:h-[calc(100vh-48px)]' : 'lg:h-[calc(100vh-48px)]'} lg:overflow-hidden flex flex-col` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
+      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `sim-active-area !p-0 !m-0 ${isWorkbenchFullscreen ? 'lg:h-screen' : isEmbedded ? 'lg:h-[calc(100vh-48px)]' : 'lg:h-[calc(100vh-48px)]'} lg:overflow-hidden flex flex-col` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
         {activeTab === null ? (
           /* 2. LANDING PAGE */
           (() => {
@@ -3981,6 +3986,19 @@ export default function App() {
                           <span className="text-[#8b949e]">Load: <strong className="text-[#38bdf8]">{stsLoadCurrent.toFixed(0)}A (230V)</strong></span>
                         </div>
                         {renderViewAlarmsButton(stsAlarmLog)}
+                        <button
+                          type="button"
+                          onClick={toggleWorkbenchFullscreen}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-mono font-black border flex items-center gap-1.5 cursor-pointer shadow-lg transition-all ${
+                            isWorkbenchFullscreen
+                              ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400'
+                              : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+                          }`}
+                          title={isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen (Left + Simulator + Right Only)'}
+                        >
+                          {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                          <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
+                        </button>
                       </div>
                     </div>
 
@@ -4435,10 +4453,8 @@ export default function App() {
         )}
       </main>
 
-      {/* REUSABLE COMMON FOOTER (Visible across landing page, text pages, and all simulators) */}
-      {activeTab && activeTab !== 'overview' && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer' ? (
-        <CommonFooter isDarkMode={isDarkMode} />
-      ) : (
+      {/* REUSABLE COMMON FOOTER (Visible on landing & info pages; hidden in active 100vh simulators to prevent vertical page scroll) */}
+      {!isWorkbenchFullscreen && (!activeTab || activeTab === 'overview' || activeTab === 'methodology' || activeTab === 'contact' || activeTab === 'about' || activeTab === 'privacy' || activeTab === 'terms' || activeTab === 'standards' || activeTab === 'disclaimer') && (
         <Footer
           isDarkMode={isDarkMode}
           setActiveTab={setActiveTab}

@@ -7,8 +7,9 @@ import {
   PassiveFilterConfig,
   PassiveTunedFreq,
 } from '../types/harmonics';
-import { Sliders, Zap, ShieldCheck, Cpu, Filter, Table, ArrowRight } from 'lucide-react';
+import { Sliders, Zap, ShieldCheck, Cpu, Filter, Table, ArrowRight, Maximize2, Minimize2 } from 'lucide-react';
 import { ActiveHarmonicFilterLab } from './ActiveHarmonicFilterLab';
+import { useWorkbenchFullscreen } from '../utils/useWorkbenchFullscreen';
 
 interface HarmonicsFilterAndIEEEProps {
   sourceType: HarmonicSourceType;
@@ -40,6 +41,7 @@ export const HarmonicsFilterAndIEEE: React.FC<HarmonicsFilterAndIEEEProps> = ({
   onUpdateCustomHarmonic,
 }) => {
   const [harmonicsViewMode, setHarmonicsViewMode] = useState<'passive_ieee' | 'active_filter_lab'>('passive_ieee');
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
   const impedanceCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Calculate Short Circuit Ratio
@@ -183,6 +185,20 @@ export const HarmonicsFilterAndIEEE: React.FC<HarmonicsFilterAndIEEEProps> = ({
             <span>🔄 ACTIVE HARMONIC FILTER (AHF p-q THEORY)</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={toggleWorkbenchFullscreen}
+          className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border flex items-center gap-1.5 shadow-lg ${
+            isWorkbenchFullscreen
+              ? 'bg-rose-600 text-white border-rose-400'
+              : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+          }`}
+          title={isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen (Left + Simulator + Right Only)'}
+        >
+          {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
+        </button>
       </div>
 
       {harmonicsViewMode === 'active_filter_lab' ? (

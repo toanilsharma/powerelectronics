@@ -23,6 +23,10 @@ interface BatteryChargerSLDProps {
   tutorialStep?: number | null;
   onSetTutorialStep?: (step: number | null) => void;
   simSpeed?: number;
+  vdcOverride?: number;
+  idcOverride?: number;
+  conductionStateOverride?: ReturnType<typeof calculateSCRConductionState>;
+  hideTopHud?: boolean;
 }
 
 interface ComponentInfo {
@@ -129,6 +133,10 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
   tutorialStep: propTutorialStep,
   onSetTutorialStep,
   simSpeed = 1,
+  vdcOverride,
+  idcOverride,
+  conductionStateOverride,
+  hideTopHud = true,
 }) => {
   const [internalQ1, setInternalQ1] = useState<boolean>(true);
   const [internalQ2, setInternalQ2] = useState<boolean>(true);
@@ -179,9 +187,11 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
       if (!isPaused && isRunning) {
         // 50Hz electrical cycle = 20ms per cycle = 360 deg in 20,000 us
+        // Cap visual angular step at 1x so 60fps rendering doesn't strobe backwards (300 deg/frame aliasing)
         const effectiveDilation = timeDilation * simSpeed;
+        const visualDilation = effectiveDilation >= 0.25 ? 0.015 * effectiveDilation : effectiveDilation;
         const cyclePeriodMs = 20;
-        const degIncrement = (dt / cyclePeriodMs) * 360 * effectiveDilation;
+        const degIncrement = (dt / cyclePeriodMs) * 360 * visualDilation;
         setAnimFrame((prev) => (prev + degIncrement) % 360);
         setSimTimeUs((prev) => prev + dt * 1000 * effectiveDilation);
 
@@ -226,8 +236,8 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
     if (activeFaults?.controlFuseBlown) idcLoad = 0;
   }
 
-  // Calculate Authoritative SCR Conduction State
-  const conductionState = calculateSCRConductionState({
+  // Calculate Authoritative SCR Conduction State (prefer parent override for Single Source of Truth)
+  const localConductionState = calculateSCRConductionState({
     electricalAngleDeg: animFrame,
     firingAngleDeg: firingAngle,
     sourceInductanceMh,
@@ -237,6 +247,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
     isRunning,
     activeFaults,
   });
+  const conductionState = conductionStateOverride ?? localConductionState;
 
   const lostPhasesCount =
     (activeFaults?.acPhaseLossL1 ? 1 : 0) +
@@ -299,6 +310,9 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
   if (activeFaults?.looseTerminal && q3Closed && q3IsolatorClosed && loadPct > 0) {
     vdc = Math.max(85, vdc - 26.5);
+  }
+  if (typeof vdcOverride === 'number' && Number.isFinite(vdcOverride)) {
+    vdc = vdcOverride;
   }
 
   let vCell = vdc > 0 ? vdc / 55 : 2.10;
@@ -543,13 +557,13 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           strokeWidth={isHovered || isFaulted ? 2 : 1}
         />
 
-        {/* Large Thyristor Triangle Symbol */}
-        <polygon points="-14,-10 14,-10 0,8" fill={fillColor} stroke={strokeColor} strokeWidth={2.5} filter={glowFilter} />
-        <line x1="-16" y1="8" x2="16" y2="8" stroke={strokeColor} strokeWidth={3} />
+        {/* Large Thyristor Triangle Symbol (Pointing UP: Anode at bottom y=+10, Cathode at top y=-10) */}
+        <polygon points="-14,10 14,10 0,-8" fill={fillColor} stroke={strokeColor} strokeWidth={2.5} filter={glowFilter} />
+        <line x1="-16" y1="-8" x2="16" y2="-8" stroke={strokeColor} strokeWidth={3} />
 
-        {/* Gate Lead */}
-        <path d="M 0,0 L -20,-9 L -30,-9" fill="none" stroke={gateColor} strokeWidth={2} />
-        <circle cx="-30" cy="-9" r="2.5" fill={gateColor} />
+        {/* Gate Lead at Cathode Side (IEC 60617) */}
+        <path d="M -5,-4 L -20,-10 L -30,-10" fill="none" stroke={gateColor} strokeWidth={2} />
+        <circle cx="-30" cy="-10" r="2.5" fill={gateColor} />
 
         {/* Device Name Label */}
         <text x={22} y={-3} fill={isFaulted ? '#f87171' : '#ffffff'} fontSize={10} fontWeight="black" fontFamily="monospace">
@@ -564,8 +578,9 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
   };
 
   return (
-    <div className="relative w-full max-w-[950px] mx-auto bg-[#0d1117] border border-[#30363d] rounded-lg p-2 select-none shadow-2xl">
-      {/* UNIVERSAL SIMULATION CONTROL HUD */}
+    <div className="relative w-full h-full bg-[#0d1117] border border-[#30363d] rounded-lg p-1 flex flex-col min-h-0 select-none shadow-2xl">
+      {/* UNIVERSAL SIMULATION CONTROL HUD (shifted to side panel when hideTopHud is true) */}
+      {!hideTopHud && (
       <div className="mb-2 rounded-xl overflow-hidden border border-slate-800 shadow-lg">
         <SimulationControlHUD
           isPaused={isPaused}
@@ -586,11 +601,12 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           stepSizeUs={100}
         />
       </div>
+      )}
 
-      {/* TOP COMPACT STATUS BAR & TELEMETRY */}
-      <div className="flex flex-wrap items-center justify-between border-b border-[#30363d] pb-1 mb-1 text-xs font-mono gap-1 bg-[#161b22] px-2 py-1 rounded border">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[#8b949e] font-bold text-[10px]">IEC 60146 6-PULSE BRIDGE:</span>
+      {/* TOP COMPACT STATUS BAR & TELEMETRY (SINGLE SLIM ROW) */}
+      <div className="flex items-center justify-between border-b border-[#30363d] pb-0.5 mb-0.5 text-[10px] font-mono gap-1.5 bg-[#161b22] px-2 py-0.5 rounded border shrink-0 overflow-hidden whitespace-nowrap">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[#8b949e] font-bold text-[10px]">IEC 60146:</span>
           <span
             className={`px-1.5 py-0.5 rounded font-bold text-[9px] ${
               isRectifierActive && isBlockingDiodeForwardBiased
@@ -598,32 +614,30 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
                 : 'bg-red-950/60 text-red-400 border border-red-800/60'
             }`}
           >
-            {isRectifierActive && isBlockingDiodeForwardBiased ? 'SYNCHRONIZED REAL-TIME SIMULATION' : 'RECTIFIER OFF (BATTERY BACKUP)'}
+            {isRectifierActive && isBlockingDiodeForwardBiased ? 'SYNC LIVE' : 'RECTIFIER OFF'}
           </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-[10px]">
-          {/* Vector Direction Mode Toggle (Rec 1 & 4) */}
           <button
             type="button"
             onClick={() => setVectorMode(vectorMode === 'conventional' ? 'electron' : 'conventional')}
-            className={`px-2 py-0.5 rounded text-[9px] font-bold border transition-all cursor-pointer flex items-center gap-1 shadow-sm ${
+            className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition-all cursor-pointer flex items-center gap-1 ${
               vectorMode === 'electron'
-                ? 'bg-cyan-950 text-cyan-300 border-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.3)]'
+                ? 'bg-cyan-950 text-cyan-300 border-cyan-500'
                 : 'bg-emerald-950 text-emerald-300 border-emerald-600'
             }`}
             title="Toggle between Conventional Current (High to Low) and True Electron Journey (Negative to Positive)"
           >
-            <span>{vectorMode === 'electron' ? 'e⁻ Electron Journey' : 'I Conventional Current'}</span>
+            <span>{vectorMode === 'electron' ? 'e⁻ Flow' : 'I Conv.'}</span>
           </button>
-
+        </div>
+        <div className="flex items-center gap-2 text-[10px] shrink-0">
           <span className="bg-[#0d1117] px-1.5 py-0.5 rounded border border-[#30363d] text-amber-300 font-bold text-[9px]">
             ⚡ {conductionState.statusText}
           </span>
-          <span className="text-slate-300">α = <strong className="text-sky-400">{firingAngle}°</strong></span>
-          <span className="text-slate-300">μ = <strong className="text-amber-300">{conductionState.overlapAngleDeg.toFixed(1)}°</strong></span>
-          <span className="text-slate-300">Vdc = <strong className="text-emerald-400">{vdc.toFixed(1)} V</strong></span>
-          <span className="text-slate-300">Idc = <strong className="text-emerald-400">{iDiode.toFixed(1)} A</strong></span>
-          <span className="text-slate-300">SOC = <strong className="text-sky-400">{(isRectifierActive ? computedSoc : soc).toFixed(1)} %</strong></span>
+          <span className="text-slate-300">α=<strong className="text-sky-400">{firingAngle}°</strong></span>
+          <span className="text-slate-300">μ=<strong className="text-amber-300">{conductionState.overlapAngleDeg.toFixed(1)}°</strong></span>
+          <span className="text-slate-300">Vdc=<strong className="text-emerald-400">{vdc.toFixed(1)}V</strong></span>
+          <span className="text-slate-300">Idc=<strong className="text-emerald-400">{(typeof idcOverride === 'number' ? idcOverride : iDiode).toFixed(1)}A</strong></span>
+          <span className="text-slate-300">SOC=<strong className="text-sky-400">{(typeof vdcOverride === 'number' ? soc : isRectifierActive ? computedSoc : soc).toFixed(1)}%</strong></span>
         </div>
       </div>
 
@@ -648,8 +662,8 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
         </div>
       )}
 
-      {/* MAIN IEC SINGLE LINE DIAGRAM SVG (5 HIGH-CONTRAST SECTION BORDERS, VIEWBOX 0 0 920 570) */}
-      <svg viewBox="0 0 920 570" className="w-full h-auto max-h-[550px] object-contain block mx-auto">
+      {/* MAIN IEC SINGLE LINE DIAGRAM SVG (PINNED TOP, TIGHTLY FRAMED VIEWBOX 105 0 765 572) */}
+      <svg viewBox="105 0 765 572" preserveAspectRatio="xMidYMin meet" className="w-full flex-1 min-h-0 block mx-auto">
         <defs>
           <filter id="glowEmerald" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="3" result="blur" />
@@ -767,9 +781,21 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           </g>
           <line x1={680} y1={40} x2={680} y2={55} stroke={activeFaults?.acPhaseLossL3 ? '#475569' : '#3b82f6'} strokeWidth={3.5} />
 
-          {/* MAIN AC BREAKER 52-Q1 & ISOLATOR 89-Q1 (y=55..95) */}
+          {/* MAIN AC BREAKER 52-Q1 3-POLE GANGED CONTACTS (y=55..93) */}
           {renderIECBreaker(460, 55, 'Q1', '52-Q1 Main AC Breaker', '630A 3P 415V', q1Closed, handleToggleQ1, '52')}
-          <line x1={460} y1={93} x2={460} y2={105} stroke={q1Closed ? '#eab308' : '#64748b'} strokeWidth={3} />
+          {/* Pole L1 & Pole L3 ganged contacts + mechanical tie */}
+          <line x1={240} y1={74} x2={355} y2={74} stroke="#475569" strokeWidth={1.5} strokeDasharray="3,3" />
+          <line x1={565} y1={74} x2={680} y2={74} stroke="#475569" strokeWidth={1.5} strokeDasharray="3,3" />
+          {/* L1 Pole Contact */}
+          <line x1={240} y1={55} x2={240} y2={66} stroke={activeFaults?.acPhaseLossL1 ? '#64748b' : '#ef4444'} strokeWidth={3} />
+          <line x1={240} y1={66} x2={q1Closed ? 240 : 250} y2={84} stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={3} />
+          <line x1={240} y1={84} x2={240} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL1 ? '#ef4444' : '#64748b'} strokeWidth={3} />
+          {/* L2 Pole Output */}
+          <line x1={460} y1={93} x2={460} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL2 ? '#eab308' : '#64748b'} strokeWidth={3} />
+          {/* L3 Pole Contact */}
+          <line x1={680} y1={55} x2={680} y2={66} stroke={activeFaults?.acPhaseLossL3 ? '#64748b' : '#3b82f6'} strokeWidth={3} />
+          <line x1={680} y1={66} x2={q1Closed ? 680 : 690} y2={84} stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={3} />
+          <line x1={680} y1={84} x2={680} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL3 ? '#3b82f6' : '#64748b'} strokeWidth={3} />
 
           {/* SEMICONDUCTOR PROTECTION FUSES F1-F3 (y=105..125) & CTs */}
           <g id="sec3-fuses" onMouseEnter={() => setHovered('FUSES')} onMouseLeave={() => setHovered(null)}>
@@ -793,10 +819,10 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             <circle cx={460} cy={130} r={5} fill="none" stroke="#0066FF" strokeWidth={1.5} />
             <circle cx={680} cy={130} r={5} fill="none" stroke="#0066FF" strokeWidth={1.5} />
 
-            {/* Phase Lines down to SCR Bridge */}
-            <line x1={240} y1={121} x2={240} y2={140} stroke={q1Closed && !activeFaults?.acPhaseLossL1 ? '#ef4444' : '#64748b'} strokeWidth={3.5} />
-            <line x1={460} y1={121} x2={460} y2={140} stroke={q1Closed && !activeFaults?.acPhaseLossL2 ? '#eab308' : '#64748b'} strokeWidth={3.5} />
-            <line x1={680} y1={121} x2={680} y2={140} stroke={q1Closed && !activeFaults?.acPhaseLossL3 ? '#3b82f6' : '#64748b'} strokeWidth={3.5} />
+            {/* Phase Lines routed cleanly around SCR cards to AC Mid-Leg Nodes (y=230) */}
+            <polyline points="240,121 240,140 168,140 168,230 240,230" fill="none" stroke={q1Closed && !activeFaults?.acPhaseLossL1 ? '#ef4444' : '#64748b'} strokeWidth={3} strokeLinejoin="round" />
+            <polyline points="460,121 460,140 388,140 388,230 460,230" fill="none" stroke={q1Closed && !activeFaults?.acPhaseLossL2 ? '#eab308' : '#64748b'} strokeWidth={3} strokeLinejoin="round" />
+            <polyline points="680,121 680,140 608,140 608,230 680,230" fill="none" stroke={q1Closed && !activeFaults?.acPhaseLossL3 ? '#3b82f6' : '#64748b'} strokeWidth={3} strokeLinejoin="round" />
           </g>
         </g>
 
@@ -825,18 +851,33 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           <line x1={460} y1={212} x2={460} y2={248} stroke={q1Closed && !activeFaults?.acPhaseLossL2 ? '#eab308' : '#64748b'} strokeWidth={3} />
           <line x1={680} y1={212} x2={680} y2={248} stroke={q1Closed && !activeFaults?.acPhaseLossL3 ? '#3b82f6' : '#64748b'} strokeWidth={3} />
 
-          {/* Junction Dots for AC Inputs */}
-          <circle cx={240} cy={165} r={4} fill={activeFaults?.acPhaseLossL1 ? '#64748b' : '#ef4444'} />
-          <circle cx={460} cy={165} r={4} fill={activeFaults?.acPhaseLossL2 ? '#64748b' : '#eab308'} />
-          <circle cx={680} cy={165} r={4} fill={activeFaults?.acPhaseLossL3 ? '#64748b' : '#3b82f6'} />
+          {/* Junction Dots for AC Mid-Leg Nodes (y=230) */}
+          <circle cx={240} cy={230} r={4} fill={activeFaults?.acPhaseLossL1 ? '#64748b' : '#ef4444'} />
+          <circle cx={460} cy={230} r={4} fill={activeFaults?.acPhaseLossL2 ? '#64748b' : '#eab308'} />
+          <circle cx={680} cy={230} r={4} fill={activeFaults?.acPhaseLossL3 ? '#64748b' : '#3b82f6'} />
 
-          {/* TOP POSITIVE BUSBAR COLLECTOR (Outputs to x=460) */}
-          <line x1={240} y1={165} x2={680} y2={165} stroke={q1Closed && isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'} strokeWidth={4} />
-          <line x1={460} y1={165} x2={460} y2={335} stroke={q1Closed && isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'} strokeWidth={4} />
+          {/* Cathode Leads from Top SCRs (T1, T3, T5) to DC+ Collector (y=165) */}
+          <line x1={240} y1={165} x2={240} y2={168} stroke={q1Closed && isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'} strokeWidth={3.5} />
+          <line x1={460} y1={165} x2={460} y2={168} stroke={q1Closed && isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'} strokeWidth={3.5} />
+          <line x1={680} y1={165} x2={680} y2={168} stroke={q1Closed && isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'} strokeWidth={3.5} />
 
-          {/* BOTTOM NEGATIVE BUSBAR COLLECTOR (Outputs to x=740) */}
-          <line x1={240} y1={292} x2={680} y2={292} stroke={iReturnSCRBridge > 0 || firingAngle > 90 ? '#0000CC' : '#475569'} strokeWidth={4} />
-          <line x1={740} y1={292} x2={740} y2={460} stroke={iReturnSCRBridge > 0 || firingAngle > 90 ? '#0000CC' : '#475569'} strokeWidth={4} />
+          {/* TOP POSITIVE BUSBAR COLLECTOR (Routed around right side x=775 so it never touches SCR bodies) */}
+          <polyline
+            points="240,165 775,165 775,335 460,335 460,345"
+            fill="none"
+            stroke={q1Closed && isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'}
+            strokeWidth={4}
+            strokeLinejoin="round"
+          />
+
+          {/* BOTTOM NEGATIVE BUSBAR COLLECTOR (Routed down far-right x=845 to DC- Busbar y=454) */}
+          <polyline
+            points="240,292 845,292 845,454"
+            fill="none"
+            stroke={iReturnSCRBridge > 0 || firingAngle > 90 ? '#0000CC' : '#475569'}
+            strokeWidth={4}
+            strokeLinejoin="round"
+          />
 
           {/* INVERTER MODE REGENERATION BADGE */}
           {firingAngle > 90 && !conductionState.isCommutationFailure && (
@@ -1057,57 +1098,58 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             </text>
           </g>
 
-          {/* Line down from Blocking Diode VDRD Cathode to DC+ Main Busbar */}
-          <line x1={460} y1={404} x2={460} y2={415} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={4} />
+          {/* Line down from Blocking Diode VDRD Cathode to DC+ Main Busbar (y=408) */}
+          <line x1={460} y1={404} x2={460} y2={408} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={4} />
 
-          {/* Capacitor C1 Branch (Directly Across DC+ and DC-) */}
+          {/* Capacitor C1 Branch (Directly Across DC+ y=408 and DC- y=454) */}
           <g onMouseEnter={() => setHovered('C1')} onMouseLeave={() => setHovered(null)}>
             {/* Connection Junction Dot on DC+ Busbar */}
-            <circle cx={540} cy={415} r={4} fill="#CC0000" />
-            <text x={540} y={410} textAnchor="middle" fill="#FF8888" fontSize={8} fontWeight="black" fontFamily="monospace">(+)</text>
+            <circle cx={540} cy={408} r={4} fill="#CC0000" />
+            <text x={540} y={403} textAnchor="middle" fill="#FF8888" fontSize={8} fontWeight="black" fontFamily="monospace">(+)</text>
 
-            <line x1={540} y1={415} x2={540} y2={427} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={2.5} />
+            <line x1={540} y1={408} x2={540} y2={425} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={2.5} />
 
             {/* Cap Plates */}
-            <line x1={530} y1={427} x2={550} y2={427} stroke={activeFaults?.filterCapOpen ? '#ef4444' : '#10b981'} strokeWidth={3} />
-            <line x1={530} y1={433} x2={550} y2={433} stroke="#0000CC" strokeWidth={3} />
+            <line x1={530} y1={425} x2={550} y2={425} stroke={activeFaults?.filterCapOpen ? '#ef4444' : '#10b981'} strokeWidth={3} />
+            <line x1={530} y1={431} x2={550} y2={431} stroke="#0000CC" strokeWidth={3} />
 
-            <line x1={540} y1={433} x2={540} y2={460} stroke="#0000CC" strokeWidth={2.5} />
+            <line x1={540} y1={431} x2={540} y2={454} stroke="#0000CC" strokeWidth={2.5} />
 
             {/* Connection Junction Dot on DC- Busbar */}
-            <circle cx={540} cy={460} r={4} fill="#0000CC" />
-            <text x={540} y={472} textAnchor="middle" fill="#70b0ff" fontSize={8} fontWeight="black" fontFamily="monospace">(-)</text>
+            <circle cx={540} cy={454} r={4} fill="#0000CC" />
+            <text x={540} y={466} textAnchor="middle" fill="#70b0ff" fontSize={8} fontWeight="black" fontFamily="monospace">(-)</text>
 
-            <text x={555} y={432} fill="#8b949e" fontSize={9} fontWeight="bold" fontFamily="monospace">
+            <text x={555} y={430} fill="#8b949e" fontSize={9} fontWeight="bold" fontFamily="monospace">
               C1 {activeFaults?.filterCapOpen ? '🚨 OPEN' : '(4700μF)'}
             </text>
           </g>
 
-          {/* MAIN CONTINUOUS DC POSITIVE & NEGATIVE BUSBARS */}
+          {/* MAIN CONTINUOUS DC POSITIVE & NEGATIVE BUSBARS (ISOLATED WITH CLEARANCE) */}
           <g id="sec-dc-busbars">
-            {/* DC+ POSITIVE BUSBAR (Red) at y=415 */}
-            <line x1={240} y1={415} x2={740} y2={415} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={4} />
-            <text x={245} y={410} fill="#ef4444" fontSize={10} fontWeight="black" fontFamily="monospace">
+            {/* DC+ POSITIVE BUSBAR (Red) at y=408 */}
+            <line x1={240} y1={408} x2={740} y2={408} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={4} />
+            <text x={245} y={403} fill="#ef4444" fontSize={9.5} fontWeight="black" fontFamily="monospace">
               DC+ BUSBAR (+110VDC)
             </text>
 
-            {/* DC- NEGATIVE RETURN BUSBAR (Blue) at y=460 */}
-            <line x1={150} y1={460} x2={840} y2={460} stroke="#0000CC" strokeWidth={4} />
-            <text x={155} y={455} fill="#38bdf8" fontSize={10} fontWeight="black" fontFamily="monospace">
+            {/* DC- NEGATIVE RETURN BUSBAR (Blue) at y=454 with insulated hop over x=740 DC+ feeder */}
+            <line x1={300} y1={454} x2={733} y2={454} stroke="#0000CC" strokeWidth={4} />
+            <path d="M 733 454 A 7 7 0 0 1 747 454" fill="none" stroke="#0000CC" strokeWidth={3.5} />
+            <line x1={747} y1={454} x2={845} y2={454} stroke="#0000CC" strokeWidth={4} />
+            <text x={315} y={449} fill="#38bdf8" fontSize={9.5} fontWeight="black" fontFamily="monospace">
               DC- RETURN BUSBAR (0VDC)
             </text>
 
             {/* BUSBAR JUNCTION DOTS */}
-            <circle cx={240} cy={415} r={4.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
-            <circle cx={460} cy={415} r={4.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
-            <circle cx={740} cy={415} r={4.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
+            <circle cx={240} cy={408} r={4.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
+            <circle cx={460} cy={408} r={4.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
+            <circle cx={740} cy={408} r={4.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
 
-            <circle cx={300} cy={460} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
-            <circle cx={540} cy={460} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
-            <circle cx={740} cy={460} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
-            <circle cx={840} cy={460} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
+            <circle cx={300} cy={454} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
+            <circle cx={540} cy={454} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
+            <circle cx={845} cy={454} r={4.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
 
-            {/* DYNAMIC PURE PHYSICS TRAVELING CHARGE PACKETS (Rec 1, 2, 3, 4) */}
+            {/* DYNAMIC PURE PHYSICS TRAVELING CHARGE PACKETS (Strictly on Copper Conductors) */}
             {(() => {
               // Helper to render discrete travelling charge packets
               const renderPackets = (
@@ -1165,45 +1207,45 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
                 );
               };
 
-              // Loop 1: Main Rectifier infeed into DC Load (via VDRD Blocking Diode)
+              // Loop 1: Main Rectifier infeed into DC Load (strictly along copper busbars & terminal drops)
               const isRectifierFeeding = isRectifierActive && isBlockingDiodeForwardBiased && q3Closed && q3IsolatorClosed && vdc > 50;
               const loopRectifierToLoad = [
-                { x1: 460, y1: 335, x2: 460, y2: 415 },
-                { x1: 460, y1: 415, x2: 740, y2: 415 },
-                { x1: 740, y1: 415, x2: 740, y2: 510 },
-                { x1: 740, y1: 510, x2: 660, y2: 510 },
-                { x1: 660, y1: 510, x2: 660, y2: 535 },
-                { x1: 660, y1: 535, x2: 840, y2: 535 },
-                { x1: 840, y1: 535, x2: 840, y2: 460 },
-                { x1: 840, y1: 460, x2: 460, y2: 460 },
-                { x1: 460, y1: 460, x2: 460, y2: 335 },
+                { x1: 775, y1: 165, x2: 775, y2: 335 },
+                { x1: 775, y1: 335, x2: 460, y2: 335 },
+                { x1: 460, y1: 335, x2: 460, y2: 408 },
+                { x1: 460, y1: 408, x2: 740, y2: 408 },
+                { x1: 740, y1: 408, x2: 740, y2: 510 },
+                { x1: 740, y1: 510, x2: 640, y2: 510 },
+                { x1: 640, y1: 510, x2: 640, y2: 518 },
+                { x1: 690, y1: 518, x2: 690, y2: 514 },
+                { x1: 690, y1: 514, x2: 845, y2: 514 },
+                { x1: 845, y1: 514, x2: 845, y2: 292 },
               ];
 
-              // Loop 2: Battery Float / Boost Charging Loop (from Rectifier to Battery)
+              // Loop 2: Battery Float / Boost Charging Loop (strictly along copper busbars & BAT+ / BAT- terminals)
               const isBatteryCharging = isRectifierActive && isBlockingDiodeForwardBiased && q2Closed && !activeFaults?.batteryFuseBlown;
               const loopBatteryCharge = [
-                { x1: 460, y1: 335, x2: 460, y2: 415 },
-                { x1: 460, y1: 415, x2: 240, y2: 415 },
-                { x1: 240, y1: 415, x2: 240, y2: 510 },
-                { x1: 240, y1: 510, x2: 260, y2: 510 },
-                { x1: 260, y1: 510, x2: 300, y2: 460 },
-                { x1: 300, y1: 460, x2: 460, y2: 460 },
-                { x1: 460, y1: 460, x2: 460, y2: 335 },
+                { x1: 460, y1: 335, x2: 460, y2: 408 },
+                { x1: 460, y1: 408, x2: 240, y2: 408 },
+                { x1: 240, y1: 408, x2: 240, y2: 490 },
+                { x1: 300, y1: 490, x2: 300, y2: 454 },
+                { x1: 300, y1: 454, x2: 845, y2: 454 },
+                { x1: 845, y1: 454, x2: 845, y2: 292 },
               ];
 
               // Loop 3: Battery Backup Discharge Loop (when Rectifier is OFF or AC fails)
               const isBatteryDischarging = (!isRectifierActive || !isBlockingDiodeForwardBiased) && q2Closed && q3Closed && q3IsolatorClosed && !activeFaults?.batteryFuseBlown;
               const loopBatteryDischarge = [
-                { x1: 240, y1: 490, x2: 240, y2: 415 },
-                { x1: 240, y1: 415, x2: 740, y2: 415 },
-                { x1: 740, y1: 415, x2: 740, y2: 510 },
-                { x1: 740, y1: 510, x2: 660, y2: 510 },
-                { x1: 660, y1: 510, x2: 660, y2: 535 },
-                { x1: 660, y1: 535, x2: 840, y2: 535 },
-                { x1: 840, y1: 535, x2: 840, y2: 460 },
-                { x1: 840, y1: 460, x2: 300, y2: 460 },
-                { x1: 300, y1: 460, x2: 260, y2: 510 },
-                { x1: 260, y1: 510, x2: 240, y2: 510 },
+                { x1: 240, y1: 490, x2: 240, y2: 408 },
+                { x1: 240, y1: 408, x2: 740, y2: 408 },
+                { x1: 740, y1: 408, x2: 740, y2: 510 },
+                { x1: 740, y1: 510, x2: 640, y2: 510 },
+                { x1: 640, y1: 510, x2: 640, y2: 518 },
+                { x1: 690, y1: 518, x2: 690, y2: 514 },
+                { x1: 690, y1: 514, x2: 845, y2: 514 },
+                { x1: 845, y1: 514, x2: 845, y2: 454 },
+                { x1: 845, y1: 454, x2: 300, y2: 454 },
+                { x1: 300, y1: 454, x2: 300, y2: 490 },
               ];
 
               return (
@@ -1213,7 +1255,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
                   {isBatteryDischarging && renderPackets(loopBatteryDischarge, '#f59e0b', 9)}
                   {/* Capacitor C1 charging filter branch */}
                   {vdc > 50 && !activeFaults?.filterCapOpen && renderPackets([
-                    { x1: 540, y1: 415, x2: 540, y2: 460 },
+                    { x1: 540, y1: 408, x2: 540, y2: 454 },
                   ], '#38bdf8', 2, true)}
                 </g>
               );
@@ -1230,12 +1272,12 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             SECTION 4: SUBSTATION BATTERY CUBICLE
           </text>
 
-          {/* Line down from DC+ Bus to 52-Q2 Breaker */}
-          <line x1={240} y1={415} x2={240} y2={425} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
-          {renderIECBreaker(240, 425, 'Q2', '52-Q2 Battery Switch', '200A DC', q2Closed, handleToggleQ2, '52')}
+          {/* Line down from DC+ Bus (y=408) to 52-Q2 Breaker (y=415) */}
+          <line x1={240} y1={408} x2={240} y2={415} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
+          {renderIECBreaker(240, 415, 'Q2', '52-Q2 Battery Switch', '200A DC', q2Closed, handleToggleQ2, '52')}
 
-          {/* Positive Line down into top [+] of Battery Bank */}
-          <line x1={240} y1={460} x2={240} y2={490} stroke={q2Closed && vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
+          {/* Positive Line down into top [+] of Battery Bank (y=447..490) */}
+          <line x1={240} y1={447} x2={240} y2={490} stroke={q2Closed && vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
 
           {/* DYNAMIC BATTERY CURRENT DIRECTION ANIMATED ARROWS */}
           {q2Closed && isBlockingDiodeForwardBiased && (
@@ -1249,8 +1291,8 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             </text>
           )}
 
-          {/* Negative Line down from DC- Return Bus into top [-] of Battery Bank */}
-          <line x1={300} y1={460} x2={300} y2={490} stroke="#0000CC" strokeWidth={3.5} />
+          {/* Negative Line down from DC- Return Bus (y=454) into top [-] of Battery Bank */}
+          <line x1={300} y1={454} x2={300} y2={490} stroke="#0000CC" strokeWidth={3.5} />
 
           {/* BATTERY STRING BOX (x=150..350, y=490..560) */}
           <g id="sec10-battery" onMouseEnter={() => setHovered('BATTERY')} onMouseLeave={() => setHovered(null)}>
@@ -1298,12 +1340,12 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             SECTION 5: DC DISTRIBUTION FEEDERS &amp; ISOLATOR CUBICLE
           </text>
 
-          {/* Line down from DC+ Bus to 52-Q3 Breaker */}
-          <line x1={740} y1={415} x2={740} y2={425} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
-          {renderIECBreaker(740, 425, 'Q3', '52-Q3 Feeder Breaker', '100A DC', q3Closed, handleToggleQ3, '52')}
+          {/* Line down from DC+ Bus (y=408) to 52-Q3 Breaker (y=415) */}
+          <line x1={740} y1={408} x2={740} y2={415} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
+          {renderIECBreaker(740, 415, 'Q3', '52-Q3 Feeder Breaker', '100A DC', q3Closed, handleToggleQ3, '52')}
 
-          {/* Line between Breaker 52-Q3 and Isolator 89-Q3 */}
-          <line x1={740} y1={460} x2={740} y2={465} stroke={q3Closed && vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
+          {/* Line between Breaker 52-Q3 (y=447) and Isolator 89-Q3 (y=465) */}
+          <line x1={740} y1={447} x2={740} y2={465} stroke={q3Closed && vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
           {renderIECDisconnector(740, 465, 'ISOLATOR_Q3', '89-Q3 Load Isolator', q3IsolatorClosed, () => setQ3IsolatorClosed(!q3IsolatorClosed), '200A LOAD DISCONNECTOR')}
 
           {/* Line from 89-Q3 Isolator to Top Distribution Bus at y=505 */}
@@ -1317,9 +1359,9 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           {/* DC+ Top Vertical Drop into Load 2 */}
           <line x1={760} y1={510} x2={760} y2={518} stroke={q3Closed && q3IsolatorClosed && vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={3.5} />
 
-          {/* DC- NEGATIVE DISTRIBUTION BUS (Horizontal at y=514 from DC- Bus at x=840 to Load 1 x=690 and Load 2 x=810) */}
-          <line x1={840} y1={460} x2={840} y2={514} stroke="#0000CC" strokeWidth={3.5} />
-          <line x1={690} y1={514} x2={840} y2={514} stroke="#0000CC" strokeWidth={3.5} />
+          {/* DC- NEGATIVE DISTRIBUTION BUS (Horizontal at y=514 from DC- Bus at x=845 to Load 1 x=690 and Load 2 x=810) */}
+          <line x1={845} y1={454} x2={845} y2={514} stroke="#0000CC" strokeWidth={3.5} />
+          <line x1={690} y1={514} x2={845} y2={514} stroke="#0000CC" strokeWidth={3.5} />
 
           {/* DC- Top Vertical Drop into Load 1 */}
           <line x1={690} y1={514} x2={690} y2={518} stroke="#0000CC" strokeWidth={3.5} />

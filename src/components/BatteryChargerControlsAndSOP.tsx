@@ -282,10 +282,10 @@ export const BatteryChargerControlsAndSOP: React.FC<BatteryChargerControlsAndSOP
     const startAngle = 120;
     const targetAngle = 67; // target angle for ~122.65V Float
     const durationMs = 10000;
-    const startTime = Date.now();
+    let elapsed = 0;
 
     const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
+      elapsed += 50;
       const progress = Math.min(100, (elapsed / durationMs) * 100);
       setWalkInProgress(Math.round(progress));
 
@@ -593,7 +593,7 @@ export const BatteryChargerControlsAndSOP: React.FC<BatteryChargerControlsAndSOP
                         <tbody className="divide-y divide-[#21262d]">
                           {[
                             { angle: 0, base: 92, label: '0° Max SCR Output' },
-                            { angle: 30, base: 89, label: '30° Float Mode' },
+                            { angle: 30, base: 89, label: '30° Retarded (Vdc ∝ cos α)' },
                             { angle: 60, base: 84, label: '60° Derated Angle' },
                             { angle: 70, base: 80, label: '70° High Phase Loss' },
                           ].map((item) => {

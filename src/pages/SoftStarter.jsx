@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Sliders, Cpu, Activity, Zap } from 'lucide-react';
+import { Sliders, Cpu, Activity, Zap, Maximize2, Minimize2 } from 'lucide-react';
+import { useWorkbenchFullscreen } from '../utils/useWorkbenchFullscreen';
 import { StateMachineLamps } from '../components/StateMachineLamps';
 import { SoftStarterControlsAndSOP } from '../components/SoftStarterControlsAndSOP';
 import { SoftStarterSLD } from '../components/SoftStarterSLD';
@@ -49,6 +50,7 @@ export const SoftStarterContent = ({
   setActiveTab,
 }) => {
   const [mobileSection, setMobileSection] = useState('sld');
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
   const [isTrainerMode, setIsTrainerMode] = useState(false);
   const [ssSubTab, setSsSubTab] = useState('telemetry');
   const [isFaultTrainerOpen, setIsFaultTrainerOpen] = useState(false);
@@ -289,6 +291,27 @@ export const SoftStarterContent = ({
               </div>
             </div>
           )}
+
+          {/* TOP WORKBENCH BAR WITH FULL SCREEN */}
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[#0d131f] border border-[#1e293b] rounded-xl shrink-0">
+            <span className="text-[11px] font-mono font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-emerald-400" />
+              <span>3-Phase Soft Starter SLD</span>
+            </span>
+            <button
+              type="button"
+              onClick={toggleWorkbenchFullscreen}
+              className={`px-3 py-1 rounded-lg text-xs font-mono font-black border flex items-center gap-1.5 cursor-pointer shadow-lg transition-all ${
+                isWorkbenchFullscreen
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400'
+                  : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+              }`}
+              title={isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen (Left + Simulator + Right Only)'}
+            >
+              {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
+            </button>
+          </div>
 
           <SoftStarterSLD
             mccbClosed={ssMCCBClosed}

@@ -171,7 +171,7 @@ export const PWMProfessorClassroomDrillsLab: React.FC<PWMProfessorClassroomDrill
 
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text(`IEEE 519 / IEC 61800-9 Benchmarked Evaluation • Certified: ${now}`, 14, 32);
+    doc.text(`IEEE 519-2022 / IEC 61800-9-2 / IEC 61000-4-7 Evaluation • Certified: ${now}`, 14, 32);
 
     // Student Credentials Box
     doc.setFillColor(241, 245, 249);
@@ -478,7 +478,7 @@ export const PWMProfessorClassroomDrillsLab: React.FC<PWMProfessorClassroomDrill
             <div className="flex items-center justify-between border-b border-[#21262d] pb-2 text-xs font-bold text-[#58a6ff]">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-pink-400" />
-                PROFESSOR ANALYTICAL DERIVATION &amp; IEC 61800-9 PHYSICS:
+                PROFESSOR ANALYTICAL DERIVATION &amp; IEC 61800-9-2 / IEC 61000-4-7 PHYSICS:
               </span>
               <span className="text-[10px] text-[#8b949e]">Mathematical Proof</span>
             </div>

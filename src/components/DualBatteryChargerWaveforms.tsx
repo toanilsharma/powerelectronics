@@ -175,12 +175,11 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
       const iNorm2 = (readouts.iBatt2 / 50) * 35;
 
       for (let x = 0; x <= width; x += 4) {
-        const noise1 = (Math.random() - 0.5) * 0.8;
-        const yIb1 = centerY - (iNorm1 + noise1);
+        const rippleHarmonic = Math.sin((x / Math.max(1, width)) * 12 * Math.PI + t * 6) * 0.35;
+        const yIb1 = centerY - (iNorm1 + rippleHarmonic);
         ptsIBatt1.push(`${x},${yIb1.toFixed(1)}`);
 
-        const noise2 = (Math.random() - 0.5) * 0.8;
-        const yIb2 = centerY - (iNorm2 + noise2);
+        const yIb2 = centerY - (iNorm2 - rippleHarmonic * 0.85);
         ptsIBatt2.push(`${x},${yIb2.toFixed(1)}`);
       }
 

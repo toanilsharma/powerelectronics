@@ -215,7 +215,7 @@ export const BatteryChargerWaveforms: React.FC<BatteryChargerWaveformsProps> = (
       const muDeg = Math.max(0, ((alphaPlusMu * 180) / Math.PI) - firingAngle);
 
       const vCell = targetVdc > 0 ? targetVdc / 55 : 0;
-      const noise = () => (Math.random() - 0.5) * 0.12;
+      const noise = () => 0; // Deterministic steady-state readouts (no synthetic random jitter)
 
       setReadouts({
         vAcRms: parseFloat((voltageIn + noise() * 0.5).toFixed(1)),
@@ -609,12 +609,12 @@ export const BatteryChargerWaveforms: React.FC<BatteryChargerWaveformsProps> = (
             ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
             ctx.fillRect(0, 0, W, H);
 
-            // Explosive Arc Flash Sparks
+            // Deterministic Arc Flash Indicator (driven by sim tTime, no Math.random)
             for (let sp = 0; sp < 18; sp++) {
-              const sx = Math.random() * W;
-              const sy = Math.random() * H;
-              const sr = 1.5 + Math.random() * 3.5;
-              ctx.fillStyle = Math.random() > 0.5 ? '#f59e0b' : '#ef4444';
+              const sx = ((Math.sin(sp * 12.9898 + tTime * 0.05) * 0.5 + 0.5)) * W;
+              const sy = ((Math.cos(sp * 78.233 + tTime * 0.04) * 0.5 + 0.5)) * H;
+              const sr = 2.0 + (sp % 3) * 1.1;
+              ctx.fillStyle = sp % 2 === 0 ? '#f59e0b' : '#ef4444';
               ctx.beginPath();
               ctx.arc(sx, sy, sr, 0, 2 * Math.PI);
               ctx.fill();

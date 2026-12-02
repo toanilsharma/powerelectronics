@@ -6,6 +6,7 @@ import { SCRLearningLabPanel } from './SCRLearningLabPanel';
 import { SingleChargerFaultModal } from './SingleChargerFaultModal';
 import { calculateSCRConductionState } from '../utils/scrConductionEngine';
 import { computeFloatingDCEarthPhysics } from '../utils/floatingDcPhysics';
+import { useWorkbenchFullscreen } from '../utils/useWorkbenchFullscreen';
 import { ActiveFaults } from '../types/batteryCharger';
 import { 
   Zap, 
@@ -108,6 +109,26 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
   const [mobileTab, setMobileTab] = useState<'controls' | 'sld' | 'waveforms' | 'coach' | 'telemetry'>('sld');
 
   // Layout & Full Screen Modes
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
+  const [timeDilation, setTimeDilation] = useState<number>(1);
+  const effectiveSimSpeed = simSpeed * timeDilation;
+  const [electricalAngleDeg, setElectricalAngleDeg] = useState<number>(0);
+
+  useEffect(() => {
+    if (!isRunning) return;
+    let rafId: number;
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(50, now - lastTime);
+      lastTime = now;
+      const visualDilation = effectiveSimSpeed >= 0.25 ? 0.015 * effectiveSimSpeed : effectiveSimSpeed;
+      const degIncrement = (dt / 20) * 360 * visualDilation;
+      setElectricalAngleDeg((prev) => (prev + degIncrement) % 360);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isRunning, effectiveSimSpeed]);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
   const [showWaveformsModal, setShowWaveformsModal] = useState<boolean>(false);
   const [leftPanelCollapsed, setLeftPanelCollapsed] = useState<boolean>(false);
@@ -319,7 +340,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
     : 0;
 
   const conductionState = calculateSCRConductionState({
-    electricalAngleDeg: 0,
+    electricalAngleDeg,
     firingAngleDeg: firingAngle,
     sourceInductanceMh,
     voltageIn,
@@ -546,16 +567,10 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
     }, 500);
   };
 
-  // Drag & Pan Handlers for SVG Canvas
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - panPos.x, y: e.clientY - panPos.y });
-  };
+  // Fixed non-movable SLD canvas (drag/pan intentionally locked)
+  const handleMouseDown = (_e: React.MouseEvent) => {};
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    setPanPos({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-  };
+  const handleMouseMove = (_e: React.MouseEvent) => {};
 
   const handleMouseUp = () => setIsDragging(false);
 
@@ -628,11 +643,11 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
   };
 
   return (
-    <div className="flex flex-col w-full flex-1 lg:min-h-0 lg:overflow-hidden bg-[#070b14] text-slate-100 font-sans relative select-none">
+    <div className={`flex flex-col w-full flex-1 ${isWorkbenchFullscreen ? 'lg:h-screen' : 'lg:h-[calc(100vh-48px)]'} lg:min-h-0 lg:overflow-hidden bg-[#070b14] text-slate-100 font-sans relative select-none`}>
       {/* ==========================================
           1. COMPACT STICKY SUB-HEADER (SINGLE SLIM ROW)
           ========================================== */}
-      <div className="w-full bg-[#0d1424]/95 border-b border-[#1e293b] backdrop-blur-md px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30 shadow-lg h-[46px]">
+      <div className="w-full bg-[#0d1424]/95 border-b border-[#1e293b] backdrop-blur-md px-3 py-1 flex items-center justify-between gap-2 shrink-0 z-30 shadow-lg h-[38px]">
         {/* Sub-Tab Selector Buttons & Teaching Level */}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
           <div className="flex items-center gap-1.5 shrink-0">
@@ -738,10 +753,10 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
           {/* ==========================================
               2. MAIN SCADA AREA (MAXIMIZED VERTICAL SPACE)
               ========================================== */}
-          <div className="flex-1 w-full lg:min-h-0 lg:overflow-hidden p-2 relative font-sans">
+          <div className="flex-1 w-full flex flex-col lg:min-h-0 lg:overflow-hidden p-1.5 relative font-sans">
             {/* DESKTOP LAYOUT GRID: Collapsible Left | 1fr Center SLD | Collapsible Right */}
             <div 
-              className="hidden lg:grid gap-2.5 w-full h-full min-h-0 transition-all duration-300"
+              className="hidden lg:grid grid-rows-[minmax(0,1fr)] gap-2 w-full flex-1 h-full min-h-0 transition-all duration-300"
               style={{
                 gridTemplateColumns: `${leftPanelCollapsed ? '42px' : 'clamp(285px, 21vw, 380px)'} 1fr ${rightPanelCollapsed ? '42px' : 'clamp(320px, 24vw, 430px)'}`
               }}
@@ -764,72 +779,81 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                   </div>
                 </div>
               ) : (
-                <div className="bg-[#0d1424] border-2 border-[#1e293b] rounded-2xl p-3.5 flex flex-col gap-3.5 overflow-y-auto shadow-2xl scrollbar-thin">
-                  {/* Panel Header with Section Selector Dropdown */}
-                  <div className="flex flex-col gap-2.5 pb-3 border-b-2 border-[#1e293b]">
+                <div className="bg-[#0d1424] border-2 border-[#1e293b] rounded-2xl p-2 flex flex-col gap-2 h-full overflow-y-auto shadow-2xl scrollbar-thin min-h-0">
+                  {/* Panel Header */}
+                  <div className="flex flex-col gap-1.5 pb-1.5 border-b border-[#1e293b] shrink-0">
                     <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-sm text-white uppercase tracking-wider flex items-center gap-2 font-mono">
-                        <Sliders className="w-4 h-4 text-blue-400" />
+                      <span className="font-extrabold text-xs text-white uppercase tracking-wider flex items-center gap-1.5 font-mono">
+                        <Sliders className="w-3.5 h-3.5 text-blue-400" />
                         Controls &amp; Telemetry
                       </span>
                       <button
                         onClick={() => setLeftPanelCollapsed(true)}
-                        className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer border border-transparent hover:border-slate-700"
+                        className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer border border-transparent hover:border-slate-700"
                         title="Collapse Panel"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
                     </div>
 
-                    {/* Section Selector Dropdown (Clean Industrial SCADA Token) */}
-                    <div className="flex flex-col gap-2">
-                      <label className="text-xs font-mono text-slate-300 font-extrabold uppercase tracking-widest flex items-center gap-1.5">
-                        <SlidersHorizontal className="w-4 h-4 text-blue-400" />
-                        Active Control Section Selector:
-                      </label>
-                      <select
-                        value={activeControlSection}
-                        onChange={(e) => setActiveControlSection(e.target.value as any)}
-                        className="w-full bg-[#0d1424] text-sm sm:text-base font-mono font-bold text-sky-200 border border-blue-500/60 hover:border-cyan-400 rounded-xl px-4 py-3 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/40 shadow-md transition-all"
-                      >
-                        <option value="STATUS">⚡ 1. Switchgear Breakers (52-1 AC, 89-B Bat, 52-2 DC)</option>
-                        <option value="CONTROLS">🎛️ 2. Charger Operating Mode &amp; Firing Angle (α / Alpha)</option>
-                        <option value="PARAMS">⚙️ 3. Grid &amp; Filter Circuit Parameters (Grid Vac, Commutating Ls)</option>
-                        <option value="TELEMETRY">📊 4. DC Bus &amp; Battery Telemetry (Vdc, Idc, Vbat, Ibat, SOC)</option>
-                        <option value="PROTECTION">🛡️ 5. Protection Relays &amp; Fault Management (50/51, 27/59)</option>
-                        <option value="ALL">🌐 View All Control Sections</option>
-                      </select>
-                    </div>
-
-                    {/* Quick Section Navigation Pills Bar - With Names and Symbols */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-0.5">
+                    {/* Quick Section Navigation Pills Bar - Compact Single Selector */}
+                    <div className="grid grid-cols-3 gap-1">
                       {[
-                        { id: 'STATUS', icon: '⚡', label: 'Status & Breakers', sub: '52-1 AC, 89-B Bat, 52-2 DC' },
-                        { id: 'CONTROLS', icon: '🎛️', label: 'Mode & Firing Angle', sub: 'Float / Boost, Alpha (α)' },
-                        { id: 'PARAMS', icon: '⚙️', label: 'Grid & Filter Circuit', sub: 'Grid Vac, Commutating Ls' },
-                        { id: 'TELEMETRY', icon: '📊', label: 'Battery Telemetry', sub: 'Vdc, Idc, Vbat, Ibat, SOC' },
-                        { id: 'PROTECTION', icon: '🛡️', label: 'Relays & Protection', sub: '50/51, 27/59, DC Ground' },
-                        { id: 'ALL', icon: '🌐', label: 'All Sections', sub: 'Complete 6-Pulse Charger' },
+                        { id: 'STATUS', icon: '⚡', label: 'Breakers', sub: '52-1 AC, 89-B Bat, 52-2 DC' },
+                        { id: 'CONTROLS', icon: '🎛️', label: 'Mode & α', sub: 'Float / Boost, Alpha (α)' },
+                        { id: 'PARAMS', icon: '⚙️', label: 'Grid/Filter', sub: 'Grid Vac, Commutating Ls' },
+                        { id: 'TELEMETRY', icon: '📊', label: 'Telemetry', sub: 'Vdc, Idc, Vbat, Ibat, SOC' },
+                        { id: 'PROTECTION', icon: '🛡️', label: 'Protection', sub: '50/51, 27/59, DC Ground' },
+                        { id: 'ALL', icon: '🌐', label: 'All', sub: 'Complete 6-Pulse Charger' },
                       ].map((item) => (
                         <button
                           key={item.id}
                           onClick={() => setActiveControlSection(item.id as any)}
                           title={`${item.label} (${item.sub})`}
-                          className={`p-2 text-left rounded-xl text-[11px] font-mono font-bold transition-all cursor-pointer border-2 flex flex-col justify-between shadow-sm min-h-[48px] ${
+                          className={`px-1.5 py-1 text-left rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border flex items-center gap-1 shadow-sm ${
                             activeControlSection === item.id
-                              ? 'bg-blue-600/50 text-white border-blue-400 shadow-md scale-[1.02]'
+                              ? 'bg-blue-600/50 text-white border-blue-400 shadow-md'
                               : 'bg-[#070b14] text-slate-400 border-[#1e293b] hover:text-white hover:bg-slate-800'
                           }`}
                         >
-                          <div className="flex items-center gap-1 font-extrabold text-slate-100 leading-tight">
-                            <span>{item.icon}</span>
-                            <span>{item.label}</span>
-                          </div>
-                          <span className="text-[9.5px] text-sky-300/80 font-normal leading-tight truncate">
-                            {item.sub}
-                          </span>
+                          <span>{item.icon}</span>
+                          <span className="truncate">{item.label}</span>
                         </button>
                       ))}
+                    </div>
+
+                    {/* Compact Simulation Playback & Speed Strip (shifted from SLD top HUD) */}
+                    <div className="flex items-center justify-between gap-1.5 pt-1.5 mt-0.5 border-t border-[#1e293b]/80">
+                      <button
+                        type="button"
+                        onClick={() => setIsRunning(!isRunning)}
+                        className={`px-2 py-1 rounded-md text-[10px] font-mono font-extrabold border flex items-center gap-1 cursor-pointer transition-all shrink-0 ${
+                          isRunning
+                            ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400'
+                            : 'bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400'
+                        }`}
+                        title={isRunning ? 'Pause Simulation' : 'Resume Live Simulation'}
+                      >
+                        {isRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                        <span>{isRunning ? 'LIVE' : 'PAUSED'}</span>
+                      </button>
+                      <div className="flex items-center gap-0.5 flex-1 justify-end">
+                        {[1, 0.1, 0.01, 0.001, 0.0001].map((spd) => (
+                          <button
+                            key={spd}
+                            type="button"
+                            onClick={() => setTimeDilation(spd)}
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border cursor-pointer transition-all ${
+                              timeDilation === spd
+                                ? 'bg-cyan-600 text-white border-cyan-400 shadow-sm'
+                                : 'bg-[#070b14] text-slate-400 border-[#1e293b] hover:text-white'
+                            }`}
+                            title={`Set simulation speed to ${spd}x`}
+                          >
+                            {spd === 1 ? '1x' : spd}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
@@ -1820,70 +1844,37 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
               {/* ==========================================
                   CENTER PANEL: SLD CANVAS (UNCOMPRESSED FULL HEIGHT)
                   ========================================== */}
-              <div className="bg-[#060911] border border-[#1e293b] rounded-2xl flex flex-col h-full relative overflow-hidden shadow-2xl">
-                {/* CANVAS TOP TOOLBAR */}
-                <div className="w-full bg-[#0d1424]/90 border-b border-[#1e293b] px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 backdrop-blur-md z-20">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-white font-mono flex items-center gap-1.5">
-                      <Layers className="w-4 h-4 text-blue-400" />
-                      SLD SCHEMATIC WORKBENCH
+              <div className="bg-[#060911] border border-[#1e293b] rounded-2xl flex flex-col h-full min-h-0 relative overflow-hidden shadow-2xl">
+                {/* CANVAS TOP TOOLBAR (SINGLE SLIM ROW) */}
+                <div className="w-full bg-[#0d1424]/90 border-b border-[#1e293b] px-2.5 py-1 flex items-center justify-between gap-2 shrink-0 backdrop-blur-md z-20 h-[38px]">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Layers className="w-3.5 h-3.5 text-blue-400" />
+                    <span className="font-bold text-[11px] text-white font-mono whitespace-nowrap">
+                      SLD WORKBENCH
                     </span>
                   </div>
 
-                  {/* QUICK BREAKER OPERATING BUTTONS BAR (IEEE C37.2 STANDARDS) */}
-                  <div className="hidden sm:flex items-center gap-1.5 bg-[#070b14] border border-[#1e293b] px-2 py-0.5 rounded-xl">
-                    <button
-                      onClick={() => setQ1Closed(!q1Closed)}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        q1Closed ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/50' : 'bg-rose-950 text-rose-400 border border-rose-500/50'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${q1Closed ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]' : 'bg-rose-500'}`} />
-                      52-1 AC: {q1Closed ? 'ON' : 'OFF'}
-                    </button>
-
-                    <button
-                      onClick={() => setQ2Closed(!q2Closed)}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        q2Closed ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/50' : 'bg-rose-950 text-rose-400 border border-rose-500/50'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${q2Closed ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]' : 'bg-rose-500'}`} />
-                      89-B BAT: {q2Closed ? 'ON' : 'OFF'}
-                    </button>
-
-                    <button
-                      onClick={() => setQ3Closed(!q3Closed)}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        q3Closed ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/50' : 'bg-rose-950 text-rose-400 border border-rose-500/50'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${q3Closed ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]' : 'bg-rose-500'}`} />
-                      52-2 DC: {q3Closed ? 'ON' : 'OFF'}
-                    </button>
-                  </div>
-
                   {/* WORKBENCH MODE BUTTONS */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {/* Desktop Zoom & Scale Controls */}
-                    <div className="flex items-center bg-[#070b14] border border-slate-700/80 rounded-lg p-0.5 text-xs font-mono">
+                    <div className="flex items-center bg-[#070b14] border border-slate-700/80 rounded-lg p-0.5 text-[11px] font-mono">
                       <button
                         onClick={() => setZoomLevel((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))}
-                        className="px-2 py-0.5 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold cursor-pointer"
+                        className="px-1.5 py-0.5 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold cursor-pointer"
                         title="Zoom Out Diagram"
                       >
                         -
                       </button>
                       <button
                         onClick={handleResetZoom}
-                        className="px-2 py-0.5 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                        className="px-1.5 py-0.5 text-[10px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer"
                         title="Reset Diagram Zoom to 100%"
                       >
                         {(zoomLevel * 100).toFixed(0)}%
                       </button>
                       <button
                         onClick={() => setZoomLevel((z) => Math.min(1.8, +(z + 0.1).toFixed(2)))}
-                        className="px-2 py-0.5 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold cursor-pointer"
+                        className="px-1.5 py-0.5 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold cursor-pointer"
                         title="Zoom In Diagram"
                       >
                         +
@@ -1892,46 +1883,51 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
 
                     <button
                       onClick={() => setTutorialStep(1)}
-                      className="px-3 py-1 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white border border-amber-400 flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600 hover:bg-amber-500 text-white border border-amber-400 flex items-center gap-1 shadow-md transition-all cursor-pointer whitespace-nowrap"
                       title="Start Guided Circuit Walkthrough Tutorial"
                     >
-                      <BookOpen className="w-3.5 h-3.5 text-white" />
-                      <span>🎓 LEARN THIS CIRCUIT</span>
+                      <BookOpen className="w-3 h-3 text-white" />
+                      <span>Learn</span>
                     </button>
 
                     <button
                       onClick={() => setShowWaveformsModal(true)}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400 flex items-center gap-1 shadow-md transition-all cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600 hover:bg-blue-500 text-white border border-blue-400 flex items-center gap-1 shadow-md transition-all cursor-pointer whitespace-nowrap"
                       title="Open Full-Screen Multi-Channel Waveforms"
                     >
-                      <Activity className="w-3.5 h-3.5 text-white" />
-                      <span>📊 Waveforms</span>
+                      <Activity className="w-3 h-3 text-white" />
+                      <span>Waveforms</span>
                     </button>
 
                     <button
-                      onClick={() => setIsFullScreen(true)}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 flex items-center gap-1 shadow-md transition-all cursor-pointer"
-                      title="Maximize Full-Screen Interactive Diagram"
+                      type="button"
+                      onClick={toggleWorkbenchFullscreen}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border flex items-center gap-1 shadow-lg transition-all cursor-pointer whitespace-nowrap ${
+                        isWorkbenchFullscreen
+                          ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400'
+                          : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+                      }`}
+                      title={isWorkbenchFullscreen ? 'Exit Full Screen (Show Top Header)' : 'Enter Full Screen (Left + Simulator + Right Only)'}
                     >
-                      <Maximize2 className="w-3.5 h-3.5 text-white" />
-                      <span>🖥️ Full Screen</span>
+                      {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-white" /> : <Maximize2 className="w-3.5 h-3.5 text-white" />}
+                      <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
                     </button>
                   </div>
                 </div>
 
-                {/* SLD DIAGRAM CANVAS WORKSPACE (WITH DYNAMIC ZOOM & PAN) */}
+                {/* SLD DIAGRAM CANVAS WORKSPACE (PINNED TOP, FULL HEIGHT) */}
                 <div 
-                  className="flex-1 w-full h-full relative overflow-hidden flex items-center justify-center p-2 scrollbar-none"
+                  className="flex-1 min-h-0 w-full relative overflow-hidden flex flex-col items-stretch justify-start p-1 scrollbar-none"
                   onMouseDown={handleMouseDown}
                   onMouseMove={handleMouseMove}
                   onMouseUp={handleMouseUp}
                   onMouseLeave={handleMouseUp}
                 >
                   <div 
-                    className="w-full h-full flex items-center justify-center transition-transform duration-75"
+                    className="w-full flex-1 min-h-0 flex flex-col items-stretch justify-start transition-transform duration-75"
                     style={{
                       transform: `translate(${panPos.x}px, ${panPos.y}px) scale(${zoomLevel})`,
-                      transformOrigin: 'center center'
+                      transformOrigin: 'top center'
                     }}
                   >
                     <BatteryChargerSLD
@@ -1956,7 +1952,11 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                       hasLcFilter={hasLcFilter}
                       tutorialStep={tutorialStep}
                       onSetTutorialStep={setTutorialStep}
-                      simSpeed={simSpeed}
+                      simSpeed={effectiveSimSpeed}
+                      vdcOverride={vdc}
+                      idcOverride={idc}
+                      conductionStateOverride={conductionState}
+                      hideTopHud={true}
                     />
                   </div>
                 </div>
@@ -1979,60 +1979,43 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
                   </div>
                 </div>
               ) : (
-                <div className="bg-[#0d1424] border-2 border-[#1e293b] rounded-2xl p-3.5 flex flex-col gap-3.5 overflow-y-auto shadow-2xl scrollbar-thin">
-                  {/* Right Panel Header with Section Dropdown Selector */}
-                  <div className="flex flex-col gap-2.5 pb-3 border-b-2 border-[#1e293b]">
+                <div className="bg-[#0d1424] border-2 border-[#1e293b] rounded-2xl p-2 pb-14 flex flex-col gap-2 h-full overflow-y-auto shadow-2xl scrollbar-thin min-h-0">
+                  {/* Right Panel Header */}
+                  <div className="flex flex-col gap-1.5 pb-1.5 border-b border-[#1e293b] shrink-0">
                     <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-sm text-white uppercase tracking-wider flex items-center gap-2 font-mono">
-                        <BookOpen className="w-4 h-4 text-amber-400" />
-                        Learning &amp; Quick Actions
+                      <span className="font-extrabold text-xs text-white uppercase tracking-wider flex items-center gap-1.5 font-mono">
+                        <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                        Learning &amp; Actions
                       </span>
                       <button
                         onClick={() => setRightPanelCollapsed(true)}
-                        className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer border border-transparent hover:border-slate-700"
+                        className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer border border-transparent hover:border-slate-700"
                         title="Collapse Panel"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
 
-                    {/* Section Selector Dropdown (Clean Industrial SCADA Token) */}
-                    <div className="flex flex-col gap-2">
-                      <label className="text-xs font-mono text-slate-300 font-extrabold uppercase tracking-widest flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-amber-400" />
-                        Active Right Section Selector:
-                      </label>
-                      <select
-                        value={activeRightPanelSection}
-                        onChange={(e) => setActiveRightPanelSection(e.target.value as any)}
-                        className="w-full bg-[#0d1424] text-sm sm:text-base font-mono font-bold text-amber-200 border border-amber-500/60 hover:border-amber-400 rounded-xl px-4 py-3 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500/40 shadow-md transition-all"
-                      >
-                        <option value="LAB">🎓 1. Interactive Learning Laboratory</option>
-                        <option value="ACTIONS">⚡ 2. Operator Quick Actions &amp; Modes</option>
-                        <option value="WAVEFORMS">📈 3. Live Waveforms Oscilloscope</option>
-                        <option value="ALL">🌐 View All Right Sections</option>
-                      </select>
-                    </div>
-
-                    {/* Navigation Pills Bar */}
-                    <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                    {/* Labeled Navigation Pills Bar (Compact Single Selector) */}
+                    <div className="grid grid-cols-4 gap-1">
                       {[
-                        { id: 'LAB', label: '🎓', name: 'Learning Lab' },
-                        { id: 'ACTIONS', label: '⚡', name: 'Quick Actions' },
-                        { id: 'WAVEFORMS', label: '📈', name: 'Live Oscilloscope' },
-                        { id: 'ALL', label: '🌐', name: 'Show All' },
+                        { id: 'LAB', icon: '🎓', label: 'Lab', name: 'Interactive Learning Lab' },
+                        { id: 'ACTIONS', icon: '⚡', label: 'Actions', name: 'Operator Quick Actions' },
+                        { id: 'WAVEFORMS', icon: '📈', label: 'Scope', name: 'Live Oscilloscope' },
+                        { id: 'ALL', icon: '🌐', label: 'All', name: 'Show All Sections' },
                       ].map((item) => (
                         <button
                           key={item.id}
                           onClick={() => setActiveRightPanelSection(item.id as any)}
                           title={item.name}
-                          className={`py-2 text-center rounded-xl text-xs font-mono font-extrabold transition-all cursor-pointer border-2 shadow-sm ${
+                          className={`px-1 py-1 text-center rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border flex items-center justify-center gap-1 shadow-sm ${
                             activeRightPanelSection === item.id
-                              ? 'bg-amber-600/50 text-white border-amber-400 shadow-md scale-105'
+                              ? 'bg-amber-600/50 text-white border-amber-400 shadow-md'
                               : 'bg-[#070b14] text-slate-400 border-[#1e293b] hover:text-white hover:bg-slate-800'
                           }`}
                         >
-                          {item.label}
+                          <span>{item.icon}</span>
+                          <span>{item.label}</span>
                         </button>
                       ))}
                     </div>

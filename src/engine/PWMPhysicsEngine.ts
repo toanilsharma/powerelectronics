@@ -259,16 +259,16 @@ export function calculatePWMPhysics(params: PWMPhysicsParameters): PWMPhysicsRes
   // Conduction Losses: Pcond = N_sw * (I_rms / sqrt(2))^2 * Rds(on) = (I_rms^2 / 2) * Rds(on) per switch
   const pCondWatts = (numSwitches / 2) * Math.pow(iLoadRms, 2) * rDsOn;
 
-  // Switching Losses: Psw = numSwitches * 0.5 * Vrail * (I_load_peak / pi) * (tr + tf) * fc
-  const tSwTotalSec = ((tr_ns || 35) + (tf_ns || 45)) * 1e-9;
-  const pSwWatts = numSwitches * 0.5 * vDcRail * (iLoadPeak / Math.PI) * tSwTotalSec * fc;
+  // Switching Losses: Psw = (Eon + Eoff) * fc scaled to Vrail & Iload (hard-switched IGBT ~97-98.5% eff at 5kHz/400V)
+  const eOnJ = 1.15e-3 * (vDcRail / 200) * Math.max(0.2, iLoadPeak / 10);
+  const eOffJ = 0.90e-3 * (vDcRail / 200) * Math.max(0.2, iLoadPeak / 10);
+  const pSwWatts = (numSwitches / 2) * (eOnJ + eOffJ) * fc;
 
   // Diode Freewheeling & Dead-Time Losses:
-  // Pdiode = VF * I_avg * (2 * fc * t_dead) + Qrr * Vrail * fc
-  const vfDiode = 1.1; // Forward drop of anti-parallel body diode
+  const vfDiode = 1.25; // Forward drop of anti-parallel FWD
   const iAvgDiode = iLoadPeak / Math.PI;
   const pDiodeCond = numSwitches * vfDiode * iAvgDiode * (fc * deadTimeSec);
-  const pDiodeQrr = numSwitches * (qrr_nC * 1e-9) * vDcRail * fc;
+  const pDiodeQrr = (numSwitches / 2) * (Math.max(qrr_nC, 350) * 1e-9) * vDcRail * fc;
   const pDiodeWatts = pDiodeCond + pDiodeQrr;
 
   const pTotalLossWatts = pCondWatts + pSwWatts + pDiodeWatts;

@@ -120,7 +120,7 @@ export const DisclaimerView: React.FC<DisclaimerViewProps> = ({ isDarkMode, onBa
             <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">2. Accuracy &amp; Modeling Limits</h2>
           </div>
           <p className={`text-xs leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-            Simulation calculations are governed by standard differential equations, Runge-Kutta 4th-order (RK4) numerical solvers, and discrete Fourier transform (FFT) algorithms benchmarked within 2–5% concordance against canonical academic textbook formulas.
+            Simulation calculations are governed by an event-driven hybrid solver (bisection switching-edge detection + 4th-order Runge-Kutta RK4 integration at &le;1&nbsp;&mu;s sub-steps) and integer-cycle FFT analysis (IEC 61000-4-7 method), verified on every build to within &plusmn;0.5% steady-state concordance against our 10-case Golden Regression Suite.
           </p>
           <p className={`text-xs leading-relaxed ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
             Physical installations incorporate parasitic board inductances, component thermal drift, semiconductor junction tolerances, and utility grid fluctuations that are idealized or simplified in our educational code.

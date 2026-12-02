@@ -1196,6 +1196,14 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               </g>
             </g>
           )}
+
+          {/* IEC 60617 Title Block */}
+          <g transform="translate(20, 415)">
+            <rect x="0" y="0" width="460" height="20" rx="3" fill="#070d18" stroke="#1e293b" strokeWidth="1" />
+            <text x="8" y="13" fill="#94a3b8" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
+              DWG: PE-SIM-DCDC-{topology.toUpperCase()} | STD: IEC 60617 / IEEE 315 | REV: 4.0
+            </text>
+          </g>
         </svg>
       </div>
 

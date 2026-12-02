@@ -232,7 +232,7 @@ export const InverterScopeStrip: React.FC<InverterScopeStripProps> = ({
           <div className="flex items-center justify-between border-b border-[#1e293b] pb-2">
             <span className="font-extrabold text-white text-xs flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-purple-400" />
-              IEEE 519 / IEC 61000 FFT HARMONIC SPECTRUM ANALYSIS
+              THD (IEC 61000-4-7 method) • IEEE 519-2022 Ref (≤1kV: 5% indiv / 8% THD)
             </span>
             <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
               THD_V = {fmt(thdPercent, 2)}% {thdPercent <= 5.0 ? '(PASS ≤ 5%)' : '(HIGH DISTORTION)'}

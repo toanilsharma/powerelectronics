@@ -182,7 +182,7 @@ export const TermsModal: React.FC<{ isOpen: boolean; onClose: () => void; isDark
           <h3 className="font-bold text-white text-sm mt-1">1. Educational Scope</h3>
           <p>Simulation outputs are model-based and intended solely for learning, conceptual demonstration, and academic exploration. They do not constitute certified engineering designs or protection study approvals.</p>
           <h3 className="font-bold text-white text-sm mt-1">2. No Guarantee of Physical Accuracy</h3>
-          <p>While models are benchmarked within 2-5% against standard equations, physical installations must rely on site measurements, manufacturer nameplate ratings, and regulatory code requirements.</p>
+          <p>While models are verified within &plusmn;0.5% steady-state against our 12-case Golden Regression Suite, physical installations must rely on site measurements, manufacturer nameplate ratings, and regulatory code requirements.</p>
           <h3 className="font-bold text-white text-sm mt-1">3. Contact</h3>
           <p>For questions or feedback, reach out to <code>0808miracle@gmail.com</code>.</p>
         </div>

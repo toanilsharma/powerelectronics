@@ -13,6 +13,7 @@ import {
   calculateSEPIC,
 } from '../engine/DCDCPhysics.js';
 import { CommonFooter } from '../components/CommonFooter';
+import { useWorkbenchFullscreen } from '../utils/useWorkbenchFullscreen';
 import {
   Zap,
   Play,
@@ -39,11 +40,13 @@ import {
   Check,
   BarChart3,
   Maximize2,
+  Minimize2,
   TrendingUp,
   Cpu,
 } from 'lucide-react';
 
 export const DCDCConverterContent: React.FC = () => {
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
   // 1. Converter Topology & State
   const [topology, setTopology] = useState<string>('buck'); // 'buck' | 'boost' | 'buckboost' | 'sepic'
   const [Vin, setVin] = useState<number>(48); // Input Voltage (V)
@@ -650,6 +653,20 @@ export const DCDCConverterContent: React.FC = () => {
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 <span>{centerView === 'scope' ? 'Schematic' : 'Waveforms'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleWorkbenchFullscreen}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border flex items-center gap-1.5 shadow-lg ${
+                  isWorkbenchFullscreen
+                    ? 'bg-rose-600 text-white border-rose-400'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+                }`}
+                title={isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen (Left + Simulator + Right Only)'}
+              >
+                {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
               </button>
             </div>
           </div>

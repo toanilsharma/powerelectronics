@@ -248,18 +248,10 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
     setPanOffset({ x: 0, y: 0 });
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    setIsDragging(true);
-  };
+  // Fixed non-movable SLD canvas
+  const handleMouseDown = (_e: React.MouseEvent) => {};
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    setPanOffset((prev) => ({
-      x: prev.x + e.movementX,
-      y: prev.y + e.movementY,
-    }));
-  };
+  const handleMouseMove = (_e: React.MouseEvent) => {};
 
   const handleMouseUp = () => setIsDragging(false);
 

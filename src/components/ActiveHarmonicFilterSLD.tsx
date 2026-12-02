@@ -630,6 +630,14 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
               I_grid: {gridRms.toFixed(1)} A RMS
             </text>
           </g>
+
+          {/* IEC 60617 Title Block */}
+          <g transform="translate(16, 268)">
+            <rect x="0" y="0" width="380" height="18" rx="3" fill="#070d18" stroke="#1e293b" strokeWidth="1" />
+            <text x="8" y="12" fill="#94a3b8" fontSize="7.5" fontFamily="monospace" fontWeight="bold">
+              DWG: PE-SIM-APF-001 | STD: IEC 60617 / IEC 61000-4-7 / IEEE 519-2022 | REV: 4.0
+            </text>
+          </g>
         </svg>
       </div>
 

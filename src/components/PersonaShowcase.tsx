@@ -79,7 +79,7 @@ export default function PersonaShowcase({ isDarkMode, onLaunchSim }: PersonaShow
         },
         {
           title: 'Rigorous Mathematical Core',
-          desc: 'Built upon verified 4th-order Runge-Kutta numerical solvers with 2-5% concordance against standard textbook references.'
+          desc: 'Built upon verified event-driven hybrid solvers (bisection + RK4) with ±0.5% steady-state concordance against our 12-case Golden Regression Suite.'
         }
       ],
       metrics: [

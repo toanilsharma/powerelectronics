@@ -443,7 +443,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
             SINGLE-PHASE FULL-BRIDGE INVERTER SCHEMATIC (SPWM)
           </span>
           <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-cyan-950 text-cyan-300 border border-cyan-800">
-            IEEE 519 / IEC 61800-9
+            IEEE 519-2022 / IEC 61800-9-2
           </span>
         </div>
 

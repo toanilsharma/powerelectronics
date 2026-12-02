@@ -23,8 +23,11 @@ import {
   SkipBack,
   SkipForward,
   Download,
-  FileText
+  FileText,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
+import { useWorkbenchFullscreen } from '../utils/useWorkbenchFullscreen';
 import { AlarmsAndAlertsModal } from './AlarmsAndAlertsModal';
 import { AlarmEntry } from '../types/batteryCharger';
 import { DiodeReverseRecoveryLab } from './DiodeReverseRecoveryLab';
@@ -62,6 +65,15 @@ import { PWMCarrierModulationLab } from './PWMCarrierModulationLab';
 import { GridTiedInverterPllLab } from './GridTiedInverterPllLab';
 import { PWMVisualStage } from './PWMVisualStage';
 import { calculatePWMPhysics } from '../engine/PWMPhysicsEngine';
+import {
+  DEVICE_DATASHEETS,
+  SimulationInputParams,
+  SimulationState,
+  createInitialSimulationState,
+  advanceSimulationState,
+  computeTransistorOperatingPoint
+} from '../engine/FoundationSimulationEngine';
+import { runGoldenRegressionSuite } from '../engine/GoldenRegressionSuite';
 
 export type FoundationTopic = 'diode' | 'rectifiers' | 'transistor' | 'scr' | 'controlled' | 'pwm';
 
@@ -157,7 +169,7 @@ const TOPICS: TopicMeta[] = [
     badgeText: 'Carrier Modulation',
     shortDesc: 'Single-Phase Half-Bridge SPWM Inverter: Fundamental RMS AC voltage V1(rms) is linearly controlled by modulation index Ma (for Ma ≤ 1.0) with carrier frequency fc and dead-time t_dead.',
     formula: 'V_{1(rms)} = M_a \\cdot \\frac{V_{dc}}{2\\sqrt{2}} \\quad (f_{out} = f_1, \\; f_{sw} = f_c)',
-    standard: 'IEC 61800-9 / IEEE 519',
+    standard: 'IEC 61800-9-2 / IEEE 519-2022',
     icon: '⚡',
     colorHex: '#f472b6',
     activeBg: 'bg-[#161b22] border-[#f472b6]',
@@ -250,11 +262,11 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
   const [showInstantPower, setShowInstantPower] = useState<boolean>(true); // Item 6: P(t) = Vds * Id
   const [activePhysicsHotspot, setActivePhysicsHotspot] = useState<string | null>(null);
 
-  // Derived helper states
+  // Derived helper states (per-device datasheet gate drive voltage)
+  const [gateDriveV, setGateDriveV] = useState<number>(10.0);
+  const [hasHeatsink, setHasHeatsink] = useState<boolean>(true);
   const isPwmMode = gateMode === 'pwm';
-  const gateVoltage = gateDriveOn
-    ? (transistorType === 'igbt' ? 15.0 : transistorType === 'sic_mosfet' ? 18.0 : transistorType === 'gan_hemt' ? 6.0 : 10.0)
-    : 0.0;
+  const gateVoltage = gateDriveOn ? gateDriveV : 0.0;
 
   // --- TOPIC 4: SCR THYRISTOR STATES ---
   const [scrSubView, setScrSubView] = useState<
@@ -310,6 +322,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
   const [forceFullWidthSubLab, setForceFullWidthSubLab] = useState<boolean>(false);
   const [controlledZoom, setControlledZoom] = useState<number>(1.0); // 0.6 to 1.5 zoom level
   const [expandSldView, setExpandSldView] = useState<boolean>(false);
+  const { isWorkbenchFullscreen, toggleWorkbenchFullscreen } = useWorkbenchFullscreen();
 
   // --- TOPIC 6: PULSE WIDTH MODULATION (PWM) STATES ---
   const [pwmSubView, setPwmSubView] = useState<
@@ -317,9 +330,9 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
   >('spwm');
   const [pwmModulationType, setPwmModulationType] = useState<'spwm' | 'svpwm' | 'bipolar' | 'unipolar'>('spwm');
   const [pwmMa, setPwmMa] = useState<number>(0.85); // Modulation Index Ma (0.1 to 1.25)
-  const [pwmMf, setPwmMf] = useState<number>(21); // Frequency Ratio Mf = fc/f1 (9 to 99)
   const [pwmF1, setPwmF1] = useState<number>(50); // Fundamental Ref Freq f1 in Hz
   const [pwmFc, setPwmFc] = useState<number>(5000); // Carrier Freq fc in Hz
+  const pwmMf = Math.round(pwmFc / Math.max(1, pwmF1)); // Strict Mf = fc / f1 invariant
   const [pwmDeadTime, setPwmDeadTime] = useState<number>(1.5); // Dead time t_dead in us
   const [pwmScopeChannel, setPwmScopeChannel] = useState<'all' | 'ref_carrier' | 'gates' | 'vsw' | 'vout' | 'iout'>('all');
   const [pwmSimModelMode, setPwmSimModelMode] = useState<'practical' | 'ideal'>('practical');
@@ -350,12 +363,13 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
   const [showChannelB, setShowChannelB] = useState<boolean>(true);
   const [showFftMode, setShowFftMode] = useState<boolean>(false);
   const [triggerSync, setTriggerSync] = useState<boolean>(false);
+  const [triggerSlope, setTriggerSlope] = useState<'rising' | 'falling'>('rising');
   const [showCursors, setShowCursors] = useState<boolean>(false);
   const [cursor1Pct, setCursor1Pct] = useState<number>(0.25);
   const [cursor2Pct, setCursor2Pct] = useState<number>(0.65);
   const [fuseBlown, setFuseBlown] = useState<boolean>(false);
-  const [heatsinkRth, setHeatsinkRth] = useState<number>(1.2); // °C/W heatsink thermal resistance
-  const [ambientTemp, setAmbientTemp] = useState<number>(30); // Ambient temp °C
+  const [heatsinkRth, setHeatsinkRth] = useState<number>(1.2); // °C/W heatsink thermal resistance (RthSA)
+  const [ambientTemp, setAmbientTemp] = useState<number>(25); // Ambient temp Ta = 25°C across all tabs
 
   // --- DEDICATED FULLSCREEN SIMULATION ZONE & GUIDED ASSISTANT ---
   const [isSimulationZoneMode, setIsSimulationZoneMode] = useState<boolean>(false);
@@ -577,14 +591,78 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
     }
   };
 
-  // Animation Loop with Slow Motion Speed Multiplier
+  // Unified Simulation Input Params & Single Source of Truth State
+  const simInputParams: SimulationInputParams = useMemo(() => ({
+    topic: activeTopic ?? 'diode',
+    ambientTemp,
+    heatsinkRthSA: heatsinkRth,
+    hasHeatsink,
+    diodeType,
+    diodeAcVac,
+    diodeBias,
+    diodeLoad,
+    diodeFault,
+    diodeFrequencyKhz: diodeFrequency,
+    rectifierType,
+    rectifierLoadType,
+    rectifierVac,
+    rectifierLoad,
+    filterCapacitanceUf: filterCapacitance,
+    transistorType,
+    busVoltage,
+    transistorCurrent,
+    gateDriveOn,
+    gateDriveV,
+    gateMode,
+    pwmFreqHz: pwmFreq,
+    pwmDutyPct: pwmDuty,
+    transistorFault,
+    scrAnodeVin,
+    scrLoadRes,
+    scrFiringAlpha,
+    scrGateCurrentMa: scrGateCurrent,
+    scrSnubber,
+    scrFault,
+    ctrlRectType,
+    firingAngle,
+    ctrlLoadType,
+    ctrlHasFwd,
+    ctrlLoadCurrent,
+    pwmModulationType,
+    pwmMa,
+    pwmF1,
+    pwmFc,
+    pwmDeadTimeUs: pwmDeadTime,
+  }), [
+    activeTopic, ambientTemp, heatsinkRth, hasHeatsink,
+    diodeType, diodeAcVac, diodeBias, diodeLoad, diodeFault, diodeFrequency,
+    rectifierType, rectifierLoadType, rectifierVac, rectifierLoad, filterCapacitance,
+    transistorType, busVoltage, transistorCurrent, gateDriveOn, gateDriveV, gateMode, pwmFreq, pwmDuty, transistorFault,
+    scrAnodeVin, scrLoadRes, scrFiringAlpha, scrGateCurrent, scrSnubber, scrFault,
+    ctrlRectType, firingAngle, ctrlLoadType, ctrlHasFwd, ctrlLoadCurrent,
+    pwmModulationType, pwmMa, pwmF1, pwmFc, pwmDeadTime
+  ]);
+
+  const [simState, setSimState] = useState<SimulationState>(() => createInitialSimulationState(simInputParams));
+  const simInputRef = useRef<SimulationInputParams>(simInputParams);
+  simInputRef.current = simInputParams;
+
+  // Synchronously recompute liveSimState whenever params change so all panels stay 100% consistent even when paused
+  const liveSimState = useMemo(
+    () => advanceSimulationState(simState, simInputParams, 1e-6),
+    [simState, simInputParams]
+  );
+
+  // Animation Loop with Slow Motion Speed Multiplier & Event-Driven Hybrid Solver
   const requestRef = useRef<number | null>(null);
   useEffect(() => {
     let lastTime = performance.now();
     const animate = (now: number) => {
       if (isPlaying) {
         const delta = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-        setTime((prev) => prev + delta * timeSpeed);
+        const dtSim = delta * timeSpeed;
+        setTime((prev) => prev + dtSim);
+        setSimState((prev) => advanceSimulationState(prev, simInputRef.current, dtSim));
       }
       lastTime = now;
       requestRef.current = requestAnimationFrame(animate);
@@ -605,6 +683,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
 
   const completedCount = Object.values(completedTopics).filter(Boolean).length;
   const progressPct = (completedCount / 6) * 100;
+  const goldenSuite = useMemo(() => runGoldenRegressionSuite(), []);
 
   // Phase 3: Guided Lab Missions ("Predict -> Run -> Verify")
   const labMission = useMemo(() => {
@@ -1627,13 +1706,19 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
             }
           }
         } else {
-          isGateHigh = gateDriveOn && transistorFault !== 'gate_open';
-          vdsNorm = isGateHigh ? 0.04 : 1.0;
-          idNorm = isGateHigh ? 1.0 : 0.0;
+          isGateHigh = gateDriveOn && transistorFault !== 'gate_open' && !liveSimState.deviceStates.gateOvervoltageFault;
+          const op = computeTransistorOperatingPoint(simInputParams, liveSimState.thermal.Tj, isGateHigh);
+          vdsNorm = op.vDeviceDrop / Math.max(1, busVoltage);
+          idNorm = op.iDevice / Math.max(0.01, transistorCurrent);
+          const vds = op.vDeviceDrop;
+          const id = op.iDevice;
+          const pInst = op.pCond;
+          return { isGateHigh, vds, id, pInst, vdsNorm, idNorm };
         }
 
-        const vds = vdsNorm * busVoltage;
-        const id = idNorm * transistorCurrent;
+        const op = computeTransistorOperatingPoint(simInputParams, liveSimState.thermal.Tj, isGateHigh);
+        const vds = isGateHigh ? op.vDeviceDrop : vdsNorm * busVoltage;
+        const id = isGateHigh ? op.iDevice : (idNorm * transistorCurrent + (transistorType === 'igbt' ? op.iTail : 0));
         const pInst = vds * id;
         return { isGateHigh, vds, id, pInst, vdsNorm, idNorm };
       }
@@ -2154,14 +2239,25 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
         }
       }
 
-      if (bandText) {
-        ctx.fillStyle = bandColor + '38';
-        ctx.fillRect(bx, h - 21, bandStep - 2, 20);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 8.5px monospace';
-        ctx.fillText(bandText, bx + 2, h - 8);
-      }
+      // Logic-analyzer-style digital state track aligned to time axis (no repeating text)
+      const isHighTrack = activeTopic === 'transistor'
+        ? !!bSig.isGateHigh
+        : activeTopic === 'pwm'
+        ? !!bSig.g1
+        : activeTopic === 'diode'
+        ? !!bSig.isConducting
+        : ((bSig.thetaDeg || 0) >= (activeTopic === 'scr' ? scrFiringAlpha : activeTopic === 'controlled' ? firingAngle : 0) && (bSig.thetaDeg || 0) <= 180);
+      ctx.fillStyle = bandColor + '28';
+      ctx.fillRect(bx, h - 20, bandStep, 18);
+      const trackY = isHighTrack ? h - 16 : h - 6;
+      ctx.fillStyle = bandColor;
+      ctx.fillRect(bx, trackY - 1, bandStep + 1, 2.5);
     }
+    ctx.fillStyle = 'rgba(13, 17, 23, 0.85)';
+    ctx.fillRect(2, h - 19, 44, 15);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText('LOGIC', 5, h - 9);
 
     // ==========================================================
     // DUAL MEASUREMENT CURSORS (C1 & C2) OVERLAY
@@ -4344,6 +4440,16 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
             </span>
           </div>
 
+          {goldenSuite.allPassed && (
+            <div
+              className="h-7 px-2 flex items-center gap-1 bg-emerald-950/60 border border-emerald-500/50 rounded-md text-[10px] font-mono font-black text-emerald-300 shrink-0"
+              title={`Golden Regression Suite: ${goldenSuite.passedCount}/${goldenSuite.totalCount} benchmarks verified within ±0.5%`}
+            >
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+              <span>VERIFIED {goldenSuite.passedCount}/{goldenSuite.totalCount}</span>
+            </div>
+          )}
+
           {activeTopic !== null && (
             <>
               {/* SLOW MOTION & MICRO-STEPPING SPEED SELECTOR */}
@@ -4660,11 +4766,10 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                         )}
                         {activeTopic === 'transistor' && (
                           <>
-                            <button type="button" onClick={() => { setTransistorType('bjt'); setBusVoltage(48); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'bjt' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>2N3055</button>
-                            <button type="button" onClick={() => { setTransistorType('mosfet'); setBusVoltage(300); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'mosfet' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>IRFP460</button>
-                            <button type="button" onClick={() => { setTransistorType('igbt'); setBusVoltage(600); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'igbt' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>IKW40N120</button>
-                            <button type="button" onClick={() => { setTransistorType('sic_mosfet'); setBusVoltage(600); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'sic_mosfet' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>C3M0075 (SiC)</button>
-                            <button type="button" onClick={() => { setTransistorType('gan_hemt'); setBusVoltage(400); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'gan_hemt' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>GS66508T (GaN)</button>
+                            <button type="button" onClick={() => { setTransistorType('mosfet'); setGateDriveV(10); setBusVoltage(400); setGateMode('manual'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'mosfet' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>IRFP460</button>
+                            <button type="button" onClick={() => { setTransistorType('igbt'); setGateDriveV(15); setBusVoltage(600); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'igbt' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>IKW40N120H3</button>
+                            <button type="button" onClick={() => { setTransistorType('sic_mosfet'); setGateDriveV(15); setBusVoltage(600); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'sic_mosfet' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>C3M0075120K (SiC)</button>
+                            <button type="button" onClick={() => { setTransistorType('gan_hemt'); setGateDriveV(6); setBusVoltage(400); setGateMode('pwm'); setGateDriveOn(true); setTransistorFault('none'); }} className={`px-2 py-1 rounded text-[10px] font-mono font-bold border cursor-pointer transition-all ${transistorType === 'gan_hemt' ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-500/50'}`}>GS66508T (GaN)</button>
                           </>
                         )}
                         {activeTopic === 'scr' && (
@@ -5122,13 +5227,34 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                               : 'bg-[#21262d] border border-[#30363d] text-[#c9d1d9] hover:text-white'
                           }`}
                         >
-                          <span className={`w-3.5 h-3.5 rounded-full ${gateDriveOn && transistorFault !== 'gate_open' ? 'bg-[#3fb950] animate-pulse' : 'bg-[#da3633]'}`} />
-                          {transistorFault === 'gate_open'
+                          <span className={`w-3.5 h-3.5 rounded-full ${gateDriveOn && transistorFault !== 'gate_open' && !liveSimState.deviceStates.gateOvervoltageFault ? 'bg-[#3fb950] animate-pulse' : 'bg-[#da3633]'}`} />
+                          {liveSimState.deviceStates.gateOvervoltageFault
+                            ? '⚠️ GATE OVERVOLTAGE — DEVICE FAILED'
+                            : transistorFault === 'gate_open'
                             ? '⚠️ GATE DRIVE OPEN (FAULT)'
                             : gateDriveOn
-                            ? 'GATE DRIVE: ACTIVE (10V / ON)'
+                            ? `GATE DRIVE: ACTIVE (${gateDriveV.toFixed(1)}V / ON)`
                             : 'CLICK TO TRIGGER GATE DRIVE [OFF]'}
                         </button>
+
+                        {/* Per-Device Gate Drive Voltage Slider (Datasheet Limits) */}
+                        <div className="p-2 rounded-xl bg-[#0d1117] border border-purple-500/30 flex flex-col gap-1">
+                          <div className="flex justify-between text-[11.5px] font-bold">
+                            <span className="text-slate-300">GATE DRIVE (Vgs/Vge):</span>
+                            <span className={liveSimState.deviceStates.gateOvervoltageFault ? 'text-rose-400 font-black' : 'text-purple-300 font-black'}>
+                              {gateDriveV.toFixed(1)} V (Max {DEVICE_DATASHEETS[transistorType].vgsAbsMax}V)
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="20"
+                            step="0.5"
+                            value={gateDriveV}
+                            onChange={(e) => setGateDriveV(parseFloat(e.target.value))}
+                            className="w-full accent-purple-400 cursor-pointer h-1.5"
+                          />
+                        </div>
 
                         {/* Drive Mode Selector */}
                         <div className="grid grid-cols-2 gap-1.5">
@@ -5634,10 +5760,10 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                           <label className="text-[11.5px] text-slate-400 font-bold uppercase">Modulation Topology:</label>
                           <div className="grid grid-cols-2 gap-2">
                             {[
-                              { id: 'spwm', label: 'Half-Bridge SPWM' },
-                              { id: 'bipolar', label: 'Full-Bridge Bipolar' },
-                              { id: 'unipolar', label: 'Full Unipolar 3-Level' },
-                              { id: 'svpwm', label: 'Space Vector (SVPWM)' }
+                              { id: 'spwm', label: 'Half-Bridge SPWM (2-Sw)' },
+                              { id: 'bipolar', label: 'Full-Bridge Bipolar (4-Sw)' },
+                              { id: 'unipolar', label: 'Full Unipolar 3-Level (4-Sw)' },
+                              { id: 'svpwm', label: 'Space Vector SVPWM (3-Ph 6-Sw)' }
                             ].map((m) => (
                               <button
                                 key={m.id}
@@ -6017,6 +6143,21 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                 <span>{expandSldView ? '🗗 Restore View' : '🗖 Expand View'}</span>
               </button>
 
+              {/* WORKBENCH FULL SCREEN (LEFT + SIMULATOR + RIGHT ONLY) */}
+              <button
+                type="button"
+                onClick={toggleWorkbenchFullscreen}
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-black transition-all border cursor-pointer min-h-[32px] flex items-center gap-1.5 shadow-lg ${
+                  isWorkbenchFullscreen
+                    ? 'bg-rose-600 text-white border-rose-400'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+                }`}
+                title={isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen (Left + Simulator + Right Only)'}
+              >
+                {isWorkbenchFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span>{isWorkbenchFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</span>
+              </button>
+
               {/* VECTOR DIRECTION MODE TOGGLE (Rec 1 & 4) */}
               <button
                 onClick={() => setCurrentVectorMode(currentVectorMode === 'electron' ? 'conventional' : 'electron')}
@@ -6030,7 +6171,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                 <span>{currentVectorMode === 'electron' ? 'e⁻ Electron Journey' : 'I Conventional Current'}</span>
               </button>
 
-              {/* SLD VIEW MODE TOGGLE */}
+              {/* SLD VIEW MODE TOGGLE (System SLD vs Detailed Schematic) */}
               <button
                 onClick={() => setSldMode(sldMode === 'schematic' ? 'iec60617' : 'schematic')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border cursor-pointer min-h-[32px] ${
@@ -6038,8 +6179,9 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     ? 'bg-[#10b981] text-slate-950 border-2 border-emerald-450 shadow-md shadow-emerald-950/20'
                     : 'bg-[#0a0e14] text-[#c9d1d9] border-[#1e293b] hover:text-white'
                 }`}
+                title="Toggle between System SLD (IEC 60617 Single-Line) and Detailed Power Schematic"
               >
-                {sldMode === 'iec60617' ? '✔ IEC 60617 SLD' : 'SCHEMATIC'}
+                {sldMode === 'iec60617' ? '✔ SYSTEM SLD (IEC 60617)' : 'DETAILED SCHEMATIC'}
               </button>
               <button
                 onClick={() => setIsPlaying(!isPlaying)}
@@ -6581,13 +6723,28 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     </text>
                   </g>
 
-                  {/* 8. IEC Standard Ground GND (IEC 60617-2) */}
+                  {/* 8. Distinct Reference Symbols: Circuit Common (0V), Protective Earth (PE), Chassis & Title Block */}
                   <g transform="translate(455, 105)">
                     <line x1="0" y1="0" x2="0" y2="12" stroke="#8b949e" strokeWidth="2" />
                     <line x1="-10" y1="12" x2="10" y2="12" stroke="#8b949e" strokeWidth="2" />
                     <line x1="-6" y1="16" x2="6" y2="16" stroke="#8b949e" strokeWidth="1.5" />
-                    <line x1="-3" y1="20" x2="3" y2="20" stroke="#8b949e" strokeWidth="1" />
-                    <text x="0" y="31" textAnchor="middle" fill="#8b949e" fontSize="8" fontFamily="monospace">GND</text>
+                    <text x="0" y="27" textAnchor="middle" fill="#8b949e" fontSize="7.5" fontFamily="monospace">0V / GND</text>
+                  </g>
+                  {/* Protective Earth (PE in circle - IEC 60617) */}
+                  <g transform="translate(385, 118)">
+                    <circle cx="0" cy="4" r="11" fill="none" stroke="#10b981" strokeWidth="1.2" />
+                    <line x1="0" y1="-4" x2="0" y2="3" stroke="#10b981" strokeWidth="1.5" />
+                    <line x1="-6" y1="3" x2="6" y2="3" stroke="#10b981" strokeWidth="1.5" />
+                    <line x1="-4" y1="6" x2="4" y2="6" stroke="#10b981" strokeWidth="1.2" />
+                    <line x1="-2" y1="9" x2="2" y2="9" stroke="#10b981" strokeWidth="1" />
+                    <text x="0" y="24" textAnchor="middle" fill="#10b981" fontSize="7" fontFamily="monospace">PE</text>
+                  </g>
+                  {/* IEC 60617 Title Block */}
+                  <g transform="translate(15, 250)">
+                    <rect x="0" y="0" width="470" height="22" fill="#0a0e14" stroke="#30363d" strokeWidth="1" rx="3" />
+                    <text x="8" y="14" fill="#94a3b8" fontSize="7.5" fontFamily="monospace" fontWeight="bold">
+                      DWG: PE-LAB-{activeTopic?.toUpperCase()} | STD: IEC 60617 / IEEE 315 | REV: 4.0 | DATE: 2026-12-02
+                    </text>
                   </g>
 
                   {/* INTERACTIVE IEC STANDARDS INSPECTOR OVERLAY PANEL */}
@@ -7970,20 +8127,42 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                                           <rect x="155" y="89" width="20" height="18" fill="#39c5cf" opacity="0.95" filter="url(#glow-green)" />
                                           <rect x="325" y="89" width="20" height="18" fill="#39c5cf" opacity="0.95" filter="url(#glow-green)" />
                                           <text x="250" y="103" textAnchor="middle" fill="#39c5cf" fontSize="8" fontFamily="monospace" fontWeight="bold">
-                                            ✔ OHMIC / LINEAR INVERSION CHANNEL (Vgs={vgsVal.toFixed(1)}V &gt; Vth) ℹ️
+                                            ✔ INVERSION CHANNEL (Vgs={gateDriveV.toFixed(1)}V &gt; Vth≈{vthVal.toFixed(1)}V) • e⁻: S→D | I: D→S
                                           </text>
                                         </g>
                                       )}
                                     </g>
                                   ) : (
                                     <g>
-                                      {/* OFF Depletion Region */}
-                                      <rect x="165" y="106" width="170" height="28" fill="#e3b341" opacity="0.3" stroke="#e3b341" strokeDasharray="3 3" />
+                                      {/* OFF Depletion Region extending into N- Drift Layer */}
+                                      <rect x="85" y="148" width="330" height="24" fill="#e3b341" opacity="0.28" stroke="#e3b341" strokeDasharray="3 3" />
                                       <text x="250" y="123" textAnchor="middle" fill="#e3b341" fontSize="8" fontFamily="monospace" fontWeight="bold">
-                                        OFF / CHANNEL NOT FORMED (Vgs={vgsVal.toFixed(1)}V &lt; Vth) ℹ️
+                                        OFF / DEPLETION IN N− DRIFT (Vgs={isMOSOn ? gateDriveV.toFixed(1) : '0.0'}V &lt; Vth≈{vthVal.toFixed(1)}V)
                                       </text>
                                     </g>
                                   )}
+
+                                  {/* Compact IEC 60617 N-Channel MOSFET Symbol (G/D/S + Body Diode) beside cross-section */}
+                                  <g transform="translate(458, 125)">
+                                    <rect x="-24" y="-26" width="48" height="52" fill="#0d1117" stroke="#30363d" strokeWidth="1" rx="5" />
+                                    <circle cx="2" cy="0" r="16" fill="#161b22" stroke="#58a6ff" strokeWidth="1.2" />
+                                    <line x1="-8" y1="-9" x2="-8" y2="9" stroke="#fff" strokeWidth="1.8" />
+                                    <line x1="-18" y1="0" x2="-8" y2="0" stroke="#d2a8ff" strokeWidth="1.5" />
+                                    <line x1="-3" y1="-9" x2="-3" y2="-4" stroke="#fff" strokeWidth="1.8" />
+                                    <line x1="-3" y1="-2" x2="-3" y2="2" stroke="#fff" strokeWidth="1.8" />
+                                    <line x1="-3" y1="4" x2="-3" y2="9" stroke="#fff" strokeWidth="1.8" />
+                                    <line x1="-3" y1="-7" x2="7" y2="-7" stroke="#58a6ff" strokeWidth="1.5" />
+                                    <line x1="7" y1="-7" x2="7" y2="-15" stroke="#58a6ff" strokeWidth="1.5" />
+                                    <line x1="-3" y1="7" x2="7" y2="7" stroke="#3fb950" strokeWidth="1.5" />
+                                    <line x1="7" y1="7" x2="7" y2="15" stroke="#3fb950" strokeWidth="1.5" />
+                                    <line x1="-3" y1="0" x2="7" y2="0" stroke="#fff" strokeWidth="1.2" />
+                                    <line x1="7" y1="0" x2="7" y2="7" stroke="#fff" strokeWidth="1.2" />
+                                    <polygon points="11,3 15,3 13,-2" fill="#e3b341" />
+                                    <line x1="11" y1="-2" x2="15" y2="-2" stroke="#e3b341" strokeWidth="1" />
+                                    <text x="-20" y="-6" fill="#d2a8ff" fontSize="6.5" fontFamily="monospace" fontWeight="bold">G</text>
+                                    <text x="10" y="-12" fill="#58a6ff" fontSize="6.5" fontFamily="monospace" fontWeight="bold">D</text>
+                                    <text x="10" y="17" fill="#3fb950" fontSize="6.5" fontFamily="monospace" fontWeight="bold">S</text>
+                                  </g>
                                 </g>
 
                                 {/* 4. N- DRIFT LAYER (Si vs SiC Comparison) */}
@@ -8577,7 +8756,6 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                                     <line x1="12" y1="-3" x2="18" y2="-3" stroke="#e3b341" strokeWidth="1.2" />
                                   </g>
                                 )}
-
                                 {/* Gate Pin Line */}
                                 <line x1="-24" y1="0" x2="-12" y2="0" stroke="#d2a8ff" strokeWidth="2" />
                               </g>
@@ -8626,36 +8804,6 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                                 <polygon points="10,18 0,11 4,21" fill="#3fb950" />
                               </g>
                             )}
-
-                            {/* Terminal Labels */}
-                            <text x="14" y="-18" fill="#58a6ff" fontSize="8" fontFamily="monospace" fontWeight="bold">{term1[0]}</text>
-                            <text x="-24" y="-8" fill="#d2a8ff" fontSize="8" fontFamily="monospace" fontWeight="bold">{term2[0]}</text>
-                            <text x="14" y="22" fill="#3fb950" fontSize="8" fontFamily="monospace" fontWeight="bold">{term3[0]}</text>
-
-                            {/* Designator Text */}
-                            <text x="32" y="3" fill="#ffffff" fontSize="9" fontFamily="monospace" fontWeight="bold">Q1</text>
-
-                            {/* Status Text */}
-                            <text x="0" y="36" textAnchor="middle" fill={isGateFault ? '#f85149' : isConduction ? '#3fb950' : '#8b949e'} fontSize="8" fontFamily="monospace" fontWeight="bold">
-                              {isGateFault ? 'OPEN' : isConduction ? `SAT (${vSwitchLabel}=${vSwitch}V)` : `CUTOFF (${vSwitchLabel}=${busVoltage}V)`}
-                            </text>
-                          </g>
-
-                          {/* 8. VOLTMETER PROBES (VGS/VBE & VDS/VCE) */}
-                          {/* Voltmeter Probe V_Drive (Gate-Source / Base-Emitter) */}
-                          <g transform="translate(195, 222)">
-                            <rect x="-24" y="-8" width="48" height="16" fill="#161b22" stroke="#d2a8ff" strokeWidth="1" rx="3" />
-                            <text x="0" y="3" textAnchor="middle" fill="#d2a8ff" fontSize="7" fontFamily="monospace" fontWeight="bold">
-                              {vDriveLabel} = {vDrive.toFixed(1)}V
-                            </text>
-                          </g>
-
-                          {/* Voltmeter Probe V_Switch (Drain-Source / Collector-Emitter) */}
-                          <g transform="translate(305, 190)">
-                            <rect x="-26" y="-8" width="52" height="16" fill="#161b22" stroke="#e3b341" strokeWidth="1" rx="3" />
-                            <text x="0" y="3" textAnchor="middle" fill="#e3b341" fontSize="7" fontFamily="monospace" fontWeight="bold">
-                              {vSwitchLabel} = {vSwitch.toFixed(2)}V
-                            </text>
                           </g>
 
                           {/* 9. GROUND / 0V RETURN SYMBOL */}
@@ -9390,10 +9538,17 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                 let vSwInstant = 0;
                 let stateDescription = '';
                 if (pwmModulationType === 'spwm') {
-                  vSwInstant = q1On ? vDcHalf : q2On ? -vDcHalf : 0;
+                  const iLSign = Math.abs(instantRefA) < 1e-3 ? 0 : (instantRefA >= 0 ? 1 : -1);
+                  vSwInstant = isDeadTimeActive
+                    ? (iLSign === 0 ? 0 : -iLSign * vDcHalf)
+                    : (q1On ? vDcHalf : -vDcHalf);
                   stateDescription = isDeadTimeActive
-                    ? (d1On ? `Freewheeling via D1 into +Vdc (+${vDcHalf.toFixed(0)}V)` : `Freewheeling via D2 from GND (-${vDcHalf.toFixed(0)}V)`)
-                    : (q1On ? `Q1 Conducting (+Vdc/2 = +${vDcHalf.toFixed(0)}V)` : `Q2 Conducting (-Vdc/2 = -${vDcHalf.toFixed(0)}V)`);
+                    ? (d1On
+                      ? `Dead-Time: D1 clamps v_AN = +Vdc/2 (+${vDcHalf.toFixed(0)}V)`
+                      : `Dead-Time: D2 clamps v_AN = -Vdc/2 (-${vDcHalf.toFixed(0)}V)`)
+                    : (q1On
+                      ? `Q1 Conducting (v_AN = +Vdc/2 = +${vDcHalf.toFixed(0)}V)`
+                      : `Q2 Conducting (v_AN = -Vdc/2 = -${vDcHalf.toFixed(0)}V)`);
                 } else if (pwmModulationType === 'unipolar') {
                   const vA = q1On ? vDcTotal : 0;
                   const vB = q3On ? vDcTotal : 0;
@@ -9578,7 +9733,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       <text x="16" y="12" fill={isShootThrough ? '#ef4444' : isDeadTimeActive ? '#fbbf24' : '#94a3b8'} fontSize="8" fontFamily="system-ui, -apple-system, sans-serif" fontWeight="bold">
                         {isShootThrough
                           ? '⚠️ CRITICAL FAULT: 0µs DEAD-TIME SHOOT-THROUGH! Direct cross-conduction DC short circuit!'
-                          : `STATE: ${stateDescription} | Vout = ${vSwInstant > 0 ? `+${vSwInstant.toFixed(0)}V` : `${vSwInstant.toFixed(0)}V`} | ${timeSpeed < 0.01 ? `${(timeSpeed * 1000).toFixed(1)}m×` : `${timeSpeed}x`} ${!isPlaying ? '⏸ PAUSED' : '▶ LIVE'}`}
+                          : `STATE: ${stateDescription} | v_AN = ${vSwInstant > 0 ? `+${vSwInstant.toFixed(0)}V` : `${vSwInstant.toFixed(0)}V`} | ${timeSpeed < 0.01 ? `${(timeSpeed * 1000).toFixed(1)}m×` : `${timeSpeed}x`} ${!isPlaying ? '⏸ PAUSED' : '▶ LIVE'}`}
                       </text>
                     </g>
 
@@ -9587,10 +9742,10 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     {/* ========================================================================= */}
                     {pwmModulationType === 'spwm' && (
                       <g>
-                        {/* Power Rails */}
-                        <text x="24" y="56" fill="#ef4444" fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="bold">+Vdc</text>
+                        {/* Power Rails (relative to midpoint N) */}
+                        <text x="24" y="56" fill="#ef4444" fontSize="10.5" fontFamily="system-ui, sans-serif" fontWeight="bold">+Vdc/2 (+{vDcHalf.toFixed(0)}V)</text>
                         <line x1="24" y1="62" x2="182" y2="62" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
-                        <text x="24" y="296" fill="#3b82f6" fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="bold">GND</text>
+                        <text x="24" y="296" fill="#3b82f6" fontSize="10.5" fontFamily="system-ui, sans-serif" fontWeight="bold">-Vdc/2 (-{vDcHalf.toFixed(0)}V / GND)</text>
                         <line x1="24" y1="282" x2="182" y2="282" stroke="#3b82f6" strokeWidth="3" strokeLinecap="round" />
 
                         {/* Split Capacitors C1 and C2 */}
@@ -10187,7 +10342,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       POWER FLOW: DC Bus → Switching Leg ({pwmModulationType.toUpperCase()}) → LC Filter (Lf/Cf) → Load
                     </text>
                     <text x="490" y="312" textAnchor="end" fill="#f97316" fontSize="7.5" fontFamily="system-ui, -apple-system, sans-serif" fontWeight="bold">
-                      ⚡ Industry Standard IEC 61800-9 &amp; IEEE 519 Compliant Physics Engine
+                      ⚡ THD (IEC 61000-4-7 method) • IEEE 519-2022 Ref (≤1kV: 5% indiv / 8% THD)
                     </text>
                   </g>
                 );
@@ -10621,7 +10776,11 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
             <div className="flex items-center justify-between text-xs font-extrabold text-[#3fb950]">
               <div className="flex items-center gap-2">
                 <Zap className="w-4 h-4 text-[#e3b341] animate-pulse" />
-                <span className="uppercase tracking-wider">LIVE DIODE & SEMICONDUCTOR FIRING LOGIC INSPECTOR</span>
+                <span className="uppercase tracking-wider">
+                  {activeTopic === 'transistor' || activeTopic === 'pwm'
+                    ? 'GATE DRIVE & CONDUCTION INSPECTOR'
+                    : 'LIVE DIODE & SEMICONDUCTOR FIRING LOGIC INSPECTOR'}
+                </span>
               </div>
               <span className="text-[10px] text-[#8b949e] font-normal">Real Physics & Science Telemetry</span>
             </div>
@@ -10734,16 +10893,20 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       },
                     ];
                   } else {
+                    const simCond = liveSimState.deviceStates.conducting;
+                    const simFail = liveSimState.deviceStates.gateOvervoltageFault || transistorFault === 'gate_open';
                     diodesList = [
                       {
-                        tag: `${transistorType.toUpperCase()} Power Semiconductor`,
-                        anode: isCon ? 'Vgs/Vge = 10.0 V (Drive ON)' : 'Vgs/Vge = 0.0 V (Drive OFF)',
-                        cathode: isCon ? `Vds/Vce = ${transistorType === 'mosfet' ? '0.15 V' : '1.50 V'}` : `Vds/Vce = ${busVoltage.toFixed(1)} V`,
-                        bias: isCon ? 'ON State (Conduction)' : 'OFF State (Blocking)',
-                        isConducting: isCon,
-                        physics: isCon
-                          ? `Insulated Gate voltage > Vth creates channel. High current Ic=${icVal.toFixed(1)}A conducts with minimal voltage drop.`
-                          : `Gate voltage below threshold Vth. Zero channel formed. Full bus voltage ${busVoltage.toFixed(1)}V blocked.`,
+                        tag: `${DEVICE_DATASHEETS[transistorType].partNumber} (${transistorType.toUpperCase()})`,
+                        anode: simFail ? `FAULT: ${liveSimState.deviceStates.faultMessage}` : simCond ? `Vgs/Vge = ${gateDriveV.toFixed(1)} V (Drive ON)` : `Vgs/Vge = 0.0 V (Drive OFF)`,
+                        cathode: simCond ? `Vds/Vce = ${liveSimState.voltages.vDeviceDrop.toFixed(2)} V | Pcond = ${liveSimState.losses.pCond.toFixed(1)} W` : `Vds/Vce = ${liveSimState.voltages.vDeviceDrop.toFixed(1)} V`,
+                        bias: simFail ? 'FAULT / FAILED' : simCond ? 'ON State (Conduction)' : 'OFF State (Blocking)',
+                        isConducting: simCond,
+                        physics: simFail
+                          ? `${liveSimState.deviceStates.faultMessage}. Output isolated (0 A).`
+                          : simCond
+                          ? `Channel active at Vgs=${gateDriveV.toFixed(1)}V. Id=${liveSimState.currents.iDevice.toFixed(1)}A, Vds=${liveSimState.voltages.vDeviceDrop.toFixed(2)}V, Pcond=${liveSimState.losses.pCond.toFixed(1)}W, Vout=${liveSimState.voltages.vOut.toFixed(2)}V.`
+                          : `Gate below Vth (${DEVICE_DATASHEETS[transistorType].vthTyp}V). Full bus voltage ${busVoltage.toFixed(1)}V blocked.`,
                       },
                     ];
                   }
@@ -10784,8 +10947,14 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-1 text-[10px] text-[#8b949e]">
-                      <div>Anode: <b className="text-white">{d.anode}</b></div>
-                      <div>Cathode: <b className="text-white">{d.cathode}</b></div>
+                      <div>
+                        {activeTopic === 'transistor' || activeTopic === 'pwm' ? 'Gate' : 'Anode'}: <b className="text-white">{d.anode}</b>
+                      </div>
+                      <div>
+                        {activeTopic === 'transistor' || activeTopic === 'pwm'
+                          ? (transistorType === 'igbt' ? 'Collector–Emitter' : 'Drain–Source')
+                          : 'Cathode'}: <b className="text-white">{d.cathode}</b>
+                      </div>
                     </div>
                     <p className="text-[10px] text-[#8b949e] leading-tight mt-0.5 border-t border-[#21262d] pt-1">
                       {d.physics}
@@ -11673,6 +11842,13 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     TRIG
                   </button>
                   <button
+                    onClick={() => setTriggerSlope(triggerSlope === 'rising' ? 'falling' : 'rising')}
+                    className="px-1.5 py-0.5 rounded font-bold border bg-[#161b22] text-sky-300 border-[#30363d] hover:border-sky-500 cursor-pointer"
+                    title="Toggle Trigger Slope (Rising ↑ / Falling ↓)"
+                  >
+                    {triggerSlope === 'rising' ? '↑' : '↓'}
+                  </button>
+                  <button
                     onClick={() => setShowCursors(!showCursors)}
                     className={`px-1.5 py-0.5 rounded font-bold border transition-all cursor-pointer ${
                       showCursors ? 'bg-amber-500/20 text-amber-300 border-amber-500' : 'bg-[#161b22] text-[#8b949e] border-[#30363d]'
@@ -11684,29 +11860,37 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                 </div>
               </div>
 
-              {/* Scope Scale Toolbar */}
-              <div className="bg-[#161b22] border border-[#30363d] rounded-lg px-2 py-1 flex items-center justify-between text-[10px] font-mono">
+              {/* Scope Scale Toolbar (Calibrated V/div & ms/div) */}
+              <div className="bg-[#161b22] border border-[#30363d] rounded-lg px-2 py-1 flex items-center justify-between text-[9.5px] font-mono">
                 <div className="flex items-center gap-1 text-[#8b949e]">
-                  <span>V/Div:</span>
-                  {[0.5, 1.0, 2.0].map((v) => (
+                  <span>V/div:</span>
+                  {[
+                    { scale: 2.0, label: '50V' },
+                    { scale: 1.0, label: '100V' },
+                    { scale: 0.5, label: '200V' }
+                  ].map((v) => (
                     <button
-                      key={v}
-                      onClick={() => setVoltsPerDiv(v)}
-                      className={`px-1.5 py-0.5 rounded cursor-pointer ${voltsPerDiv === v ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
+                      key={v.scale}
+                      onClick={() => setVoltsPerDiv(v.scale)}
+                      className={`px-1.5 py-0.5 rounded cursor-pointer ${voltsPerDiv === v.scale ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
                     >
-                      {v}x
+                      {v.label}
                     </button>
                   ))}
                 </div>
                 <div className="flex items-center gap-1 text-[#8b949e]">
-                  <span>Time:</span>
-                  {[0.5, 1.0, 2.0].map((t) => (
+                  <span>ms/div:</span>
+                  {[
+                    { scale: 2.0, label: '1ms' },
+                    { scale: 1.0, label: '2ms' },
+                    { scale: 0.5, label: '5ms' }
+                  ].map((t) => (
                     <button
-                      key={t}
-                      onClick={() => setTimePerDiv(t)}
-                      className={`px-1.5 py-0.5 rounded cursor-pointer ${timePerDiv === t ? 'bg-sky-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
+                      key={t.scale}
+                      onClick={() => setTimePerDiv(t.scale)}
+                      className={`px-1.5 py-0.5 rounded cursor-pointer ${timePerDiv === t.scale ? 'bg-sky-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
                     >
-                      {t}x
+                      {t.label}
                     </button>
                   ))}
                 </div>
@@ -11756,12 +11940,50 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     <div className="grid grid-cols-2 gap-2 items-center">
                       <label className="flex items-center gap-1 text-amber-300">
                         <span>C1</span>
-                        <input type="range" min="0.05" max="0.95" step="0.01" value={cursor1Pct} onChange={(e) => setCursor1Pct(Number(e.target.value))} className="w-full h-1 accent-amber-400 cursor-pointer" />
+                        <input
+                          type="range"
+                          min="0.05"
+                          max="0.95"
+                          step="0.01"
+                          value={cursor1Pct}
+                          onChange={(e) => {
+                            const pct = Number(e.target.value);
+                            setCursor1Pct(pct);
+                            setIsPlaying(false);
+                            const tTarget = Math.max(0, pct * winSec);
+                            setTime(tTarget);
+                            setSimState((prev) => advanceSimulationState({ ...prev, simTime: tTarget }, simInputRef.current, 1e-6));
+                          }}
+                          className="w-full h-1 accent-amber-400 cursor-pointer"
+                          title="Scrub Cursor C1 — syncs SLD canvas & physics to this exact instant"
+                        />
                       </label>
                       <label className="flex items-center gap-1 text-sky-300">
                         <span>C2</span>
                         <input type="range" min="0.05" max="0.95" step="0.01" value={cursor2Pct} onChange={(e) => setCursor2Pct(Number(e.target.value))} className="w-full h-1 accent-sky-400 cursor-pointer" />
                       </label>
+                    </div>
+                    {/* Conduction-Interval Timeline (click to jump cursor & canvas) */}
+                    <div className="grid grid-cols-3 gap-1 pt-0.5 border-t border-slate-800">
+                      {[
+                        { label: '0° / ON', pct: 0.15, tJump: 0.002 },
+                        { label: '135° / MID', pct: 0.38, tJump: 0.0075 },
+                        { label: '225° / OFF', pct: 0.65, tJump: 0.0125 },
+                      ].map((iv) => (
+                        <button
+                          key={iv.label}
+                          type="button"
+                          onClick={() => {
+                            setCursor1Pct(iv.pct);
+                            setIsPlaying(false);
+                            setTime(iv.tJump);
+                            setSimState((prev) => advanceSimulationState({ ...prev, simTime: iv.tJump }, simInputRef.current, 1e-6));
+                          }}
+                          className="px-1 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[8.5px] text-slate-300 font-bold cursor-pointer"
+                        >
+                          {iv.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 );
@@ -11799,83 +12021,20 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
             {/* 3. TAB CONTENT: EITHER LIVE TELEMETRY OR DYNAMIC IV CHARACTERISTIC */}
             {rightTelemetryTab === 'telemetry' ? (
               <div className="flex flex-col gap-1.5">
-                {/* Coupled Electro-Thermal & SOA Model Box */}
+                {/* Coupled Electro-Thermal & SOA Model Box (Single Source of Truth) */}
                 {(() => {
-                  let pLossWatts = 0;
-                  let rThetaJc = 0.8; // °C/W junction-to-case + TIM
-                  let tj = ambientTemp;
-                  let soaLimit = 150;
-
-                  if (activeTopic === 'diode') {
-                    const vfBase = diodeType === 'schottky' ? 0.38 : diodeType === 'fast' ? 0.95 : 0.75;
-                    const vfTj = Math.max(0.2, vfBase - 0.002 * (diodeTemp - 25));
-                    const vPeak = diodeAcVac * Math.SQRT2;
-                    const iAvg = diodeFault === 'open' ? 0 : Math.max(0, (vPeak / Math.PI - vfTj + diodeBias * 0.5) / Math.max(1, diodeLoad));
-                    const iRms = iAvg * 1.57;
-                    const trrNs = diodeType === 'schottky' ? 12 : diodeType === 'fast' ? 45 : 350;
-                    const qrr = 0.5 * iRms * (trrNs * 1e-9);
-                    const pSwitch = diodeType === 'schottky' ? 0 : 0.5 * vPeak * qrr * (diodeFrequency * 1000);
-                    pLossWatts = vfTj * iAvg + iRms * iRms * 0.04 + pSwitch;
-                    rThetaJc = 1.2;
-                    tj = ambientTemp + pLossWatts * (rThetaJc + heatsinkRth);
-                  } else if (activeTopic === 'rectifiers') {
-                    const vPeak = rectifierVac * Math.SQRT2;
-                    const vdcEst = rectifierType === 'half' ? 0.318 * vPeak : rectifierType === 'three_phase' ? 1.35 * rectifierVac : 0.636 * vPeak;
-                    const iDc = vdcEst / Math.max(1, rectifierLoad);
-                    const nSeries = rectifierType === 'half' || rectifierType === 'center_tap' ? 1 : 2;
-                    pLossWatts = nSeries * (0.85 * iDc + 0.02 * iDc * iDc);
-                    rThetaJc = 0.9;
-                    tj = ambientTemp + pLossWatts * (rThetaJc + heatsinkRth);
-                  } else if (activeTopic === 'transistor') {
-                    const d = gateMode === 'manual' ? (gateDriveOn ? 1 : 0) : pwmDuty / 100;
-                    const iLoad = gateDriveOn && transistorFault !== 'gate_open' ? transistorCurrent : 0;
-                    const tempFactor = 1 + 0.0055 * (transistorTemp - 25);
-                    if (transistorType === 'mosfet' || transistorType === 'sic_mosfet' || transistorType === 'gan_hemt') {
-                      const r25 = transistorType === 'gan_hemt' ? 0.025 : transistorType === 'sic_mosfet' ? 0.045 : 0.085;
-                      const rdsTj = r25 * tempFactor;
-                      const tSwNs = transistorType === 'gan_hemt' ? 12 : transistorType === 'sic_mosfet' ? 35 : 110;
-                      const pCond = iLoad * iLoad * rdsTj * d;
-                      const pSw = gateMode === 'pwm' ? 0.5 * busVoltage * iLoad * (pwmFreq * 1000) * (tSwNs * 1e-9) : 0;
-                      pLossWatts = pCond + pSw;
-                      soaLimit = transistorType === 'sic_mosfet' ? 175 : 150;
-                    } else {
-                      const vceSat = transistorType === 'igbt' ? 1.7 : 0.95;
-                      const tSwNs = transistorType === 'igbt' ? 240 : 450;
-                      const pCond = vceSat * iLoad * d;
-                      const pSw = gateMode === 'pwm' ? 0.5 * busVoltage * iLoad * (pwmFreq * 1000) * (tSwNs * 1e-9) : 0;
-                      pLossWatts = pCond + pSw;
-                    }
-                    rThetaJc = 0.6;
-                    tj = ambientTemp + pLossWatts * (rThetaJc + heatsinkRth);
-                  } else if (activeTopic === 'scr') {
-                    const aRad = (scrFiringAlpha * Math.PI) / 180;
-                    const vdc = Math.max(0, 0.45 * scrAnodeVin * (1 + Math.cos(aRad)) / 2 - 1.2);
-                    const iT = vdc / 10;
-                    pLossWatts = 1.15 * iT + 0.015 * iT * iT;
-                    rThetaJc = 0.8;
-                    tj = ambientTemp + pLossWatts * (rThetaJc + heatsinkRth);
-                  } else if (activeTopic === 'controlled') {
-                    const idAvg = ctrlLoadCurrent / (ctrlRectType === '3ph_6pulse' ? 3 : 2);
-                    const idRms = ctrlLoadCurrent / Math.sqrt(ctrlRectType === '3ph_6pulse' ? 3 : 2);
-                    const pCond = 1.15 * idAvg + 0.002 * Math.pow(idRms, 2);
-                    const nDevices = ctrlRectType === '1ph_half' ? 1 : ctrlRectType === '3ph_6pulse' ? 6 : 4;
-                    pLossWatts = (nDevices * pCond) / (ctrlRectType === '3ph_6pulse' ? 3 : 2);
-                    rThetaJc = 0.7;
-                    tj = ambientTemp + pLossWatts * (rThetaJc + heatsinkRth);
-                  } else if (activeTopic === 'pwm') {
-                    pLossWatts = Math.max(0.5, pwmPhysics.pOutWatts * ((100 - pwmPhysics.efficiencyPct) / Math.max(1, pwmPhysics.efficiencyPct)));
-                    rThetaJc = 0.65;
-                    tj = ambientTemp + (pLossWatts / 2) * (rThetaJc + heatsinkRth);
-                  }
-
+                  const pLossWatts = liveSimState.losses.pTotal;
+                  const tj = liveSimState.thermal.Tj;
+                  const rthTotal = liveSimState.thermal.rthTotal;
+                  const soaLimit = activeTopic === 'transistor' && transistorType === 'sic_mosfet' ? 175 : 150;
                   const isRunaway = tj > soaLimit;
                   const isDerating = tj > soaLimit - 25 && !isRunaway;
 
                   return (
-                    <div className="bg-[#0d1117] border border-[#e3b341]/40 rounded-xl p-1.5 flex flex-col gap-0.5 text-xs font-mono shadow-sm">
+                    <div className="bg-[#0d1117] border border-[#e3b341]/40 rounded-xl p-1.5 flex flex-col gap-1 text-xs font-mono shadow-sm">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[10px] font-bold text-[#e3b341] uppercase tracking-wider flex items-center gap-1">
-                          <span>THERMAL &amp; SOA:</span>
+                          <span>THERMAL &amp; SOA (Ta={liveSimState.thermal.Ta}°C):</span>
                         </span>
                         <span className={`text-[9.5px] font-black px-1.5 py-0.5 rounded border ${
                           isRunaway
@@ -11889,11 +12048,38 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       </div>
                       <div className="flex justify-between text-[9.5px] text-[#8b949e]">
                         <span>Ploss: <b className="text-white">{pLossWatts.toFixed(1)} W</b></span>
-                        <span>Rth: <b className="text-white">{(rThetaJc + heatsinkRth).toFixed(1)}°C/W</b></span>
+                        <span>Rth: <b className="text-white">{rthTotal.toFixed(1)}°C/W</b></span>
                         <span className={`font-bold ${isRunaway ? 'text-rose-400' : isDerating ? 'text-amber-400' : 'text-emerald-400'}`}>
                           {isRunaway ? 'SOA BREACH' : isDerating ? 'DERATING' : 'SOA SAFE'}
                         </span>
                       </div>
+                      <div className="flex items-center justify-between gap-1.5 pt-0.5 border-t border-[#21262d] text-[9px] text-slate-400">
+                        <button
+                          type="button"
+                          onClick={() => setHasHeatsink(!hasHeatsink)}
+                          className={`px-1.5 py-0.5 rounded font-bold border cursor-pointer ${hasHeatsink ? 'bg-sky-950/60 border-sky-500/50 text-sky-300' : 'bg-rose-950/60 border-rose-500/50 text-rose-300'}`}
+                          title="Toggle external heatsink (without heatsink uses TO-247 RthJA = 62°C/W)"
+                        >
+                          {hasHeatsink ? `Heatsink RthSA=${heatsinkRth.toFixed(1)}` : 'No HS (62°C/W)'}
+                        </button>
+                        {hasHeatsink && (
+                          <input
+                            type="range"
+                            min="0.2"
+                            max="10.0"
+                            step="0.2"
+                            value={heatsinkRth}
+                            onChange={(e) => setHeatsinkRth(parseFloat(e.target.value))}
+                            className="w-24 h-1 accent-sky-400 cursor-pointer"
+                            title="Heatsink Thermal Resistance RthSA (°C/W)"
+                          />
+                        )}
+                      </div>
+                      {liveSimState.invariantViolations.length > 0 && (
+                        <div className="text-[9px] text-rose-300 bg-rose-950/60 border border-rose-500/50 rounded px-1.5 py-0.5 font-bold">
+                          INVARIANT: {liveSimState.invariantViolations[0]}
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -11904,7 +12090,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     <div className="flex items-center justify-between text-xs border-b border-[#21262d] pb-1 flex-wrap gap-1">
                       <span className="font-extrabold text-pink-300 uppercase flex items-center gap-1 text-[11px]">
                         <Activity className="w-3.5 h-3.5 text-pink-400" />
-                        IEEE 519 / IEC 61800-9 TELEMETRY:
+                        PWM &amp; IEC 61800-9-2 TELEMETRY:
                       </span>
                       <span className={`px-2 py-0.5 rounded text-[9.5px] font-black ${
                         pwmDeadTime === 0
@@ -11918,10 +12104,12 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
-                      {/* Fundamental Voltage */}
+                      {/* Fundamental Voltage (Ideal & Dead-Time Corrected) */}
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d] flex flex-col">
-                        <span className="text-[9px] text-[#8b949e]">V1 FUND (RMS):</span>
-                        <span className="text-sm font-extrabold text-[#3fb950]">{pwmPhysics.v1RmsNet.toFixed(1)} V</span>
+                        <span className="text-[9px] text-[#8b949e]">V1rms (Ideal / Net):</span>
+                        <span className="text-[12px] font-extrabold text-[#3fb950]">
+                          {pwmPhysics.v1RmsIdeal.toFixed(1)}V / {pwmPhysics.v1RmsNet.toFixed(1)}V
+                        </span>
                       </div>
 
                       {/* Load Current */}
@@ -11930,24 +12118,28 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                         <span className="text-sm font-extrabold text-[#58a6ff]">{pwmPhysics.iLoadRms.toFixed(1)} A</span>
                       </div>
 
-                      {/* Active Power */}
+                      {/* Active Power & Loss Breakdown */}
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d] flex flex-col">
-                        <span className="text-[9px] text-[#8b949e]">POWER Pout:</span>
-                        <span className="text-sm font-extrabold text-amber-300">{pwmPhysics.pOutWatts.toFixed(0)} W</span>
+                        <span className="text-[9px] text-[#8b949e]">Pcond + Psw:</span>
+                        <span className="text-[11px] font-extrabold text-amber-300">
+                          {pwmPhysics.pCondWatts.toFixed(1)}W + {(pwmPhysics.pSwWatts + pwmPhysics.pDiodeWatts).toFixed(1)}W
+                        </span>
                       </div>
 
-                      {/* Voltage THD */}
+                      {/* Voltage THD (IEC 61000-4-7 method) */}
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d] flex flex-col">
-                        <span className="text-[9px] text-[#8b949e]">THD (IEEE 519):</span>
-                        <span className={`text-sm font-extrabold ${pwmPhysics.thdTotalV <= 5.0 ? 'text-[#3fb950]' : 'text-amber-400'}`}>
+                        <span className="text-[9px] text-[#8b949e]">THD (IEC 61000-4-7):</span>
+                        <span className={`text-sm font-extrabold ${pwmPhysics.thdTotalV <= 8.0 ? 'text-[#3fb950]' : 'text-amber-400'}`}>
                           {pwmPhysics.thdTotalV.toFixed(1)} %
                         </span>
                       </div>
 
-                      {/* LC Cutoff */}
+                      {/* LC Cutoff + 10*f1 < f0 < fc/10 Check */}
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d] flex flex-col">
-                        <span className="text-[9px] text-[#8b949e]">LC CUTOFF f0:</span>
-                        <span className="text-sm font-extrabold text-cyan-300">{pwmPhysics.filterCutoffHz.toFixed(0)} Hz</span>
+                        <span className="text-[9px] text-[#8b949e]">LC f0 ({(10 * pwmF1 < pwmPhysics.filterCutoffHz && pwmPhysics.filterCutoffHz < pwmFc / 10) ? 'OK' : 'WARN'}):</span>
+                        <span className={`text-sm font-extrabold ${(10 * pwmF1 < pwmPhysics.filterCutoffHz && pwmPhysics.filterCutoffHz < pwmFc / 10) ? 'text-cyan-300' : 'text-amber-400'}`}>
+                          {pwmPhysics.filterCutoffHz.toFixed(0)} Hz
+                        </span>
                       </div>
 
                       {/* Inverter Efficiency */}
@@ -12013,17 +12205,16 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       }
                     }
                   } else if (activeTopic === 'transistor') {
-                    if (!gateDriveOn || transistorFault === 'gate_open') {
+                    if (!gateDriveOn || transistorFault === 'gate_open' || liveSimState.deviceStates.gateOvervoltageFault) {
                       vdcOut = 0;
                       ff = 0;
                       rfPct = 0;
                     } else {
                       const d = gateMode === 'manual' ? 1.0 : Math.max(0.01, pwmDuty / 100);
-                      const rdsTj = (transistorType === 'gan_hemt' ? 0.025 : transistorType === 'sic_mosfet' ? 0.045 : 0.085) * (1 + 0.0055 * (transistorTemp - 25));
-                      const vDrop = (transistorType === 'igbt' || transistorType === 'bjt') ? 1.5 : transistorCurrent * rdsTj;
-                      vdcOut = Math.max(0, (busVoltage - vDrop) * d);
+                      vdcOut = gateMode === 'manual' ? liveSimState.voltages.vOut : liveSimState.voltages.vOutAvg;
                       ff = 1 / Math.sqrt(d);
                       rfPct = Math.sqrt(Math.max(0, 1 / d - 1)) * 100;
+                      subNote = `Vds=${liveSimState.voltages.vDeviceDrop.toFixed(2)}V`;
                     }
                   } else if (activeTopic === 'scr') {
                     const aRad = (scrFiringAlpha * Math.PI) / 180;
@@ -12058,7 +12249,11 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                   }
 
                   return (
-                    <div className="bg-[#0d1117] border border-[#30363d] rounded-xl p-2 grid grid-cols-2 gap-1.5 text-xs font-mono shadow-md">
+                    <div
+                      onClick={() => setCenterWorkbenchTab('theory')}
+                      className="bg-[#0d1117] border border-[#30363d] hover:border-sky-400/60 rounded-xl p-2 grid grid-cols-2 gap-1.5 text-xs font-mono shadow-md cursor-pointer transition-colors"
+                      title="Click any telemetry tile to open Theory & Formulas"
+                    >
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d]">
                         <div className="text-[9px] text-[#8b949e] flex items-center justify-between">
                           <span>OUTPUT Vdc:</span>
@@ -12070,16 +12265,24 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                       </div>
 
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d]">
-                        <div className="text-[9px] text-[#8b949e]">FORM FACTOR (FF):</div>
+                        <div className="text-[9px] text-[#8b949e]">
+                          {activeTopic === 'transistor' ? 'DUTY / fsw:' : 'FORM FACTOR (FF):'}
+                        </div>
                         <div className="text-sm font-black text-[#58a6ff]">
-                          {ff.toFixed(2)}
+                          {activeTopic === 'transistor'
+                            ? (gateMode === 'manual' ? '100% DC' : `${pwmDuty}% · ${(pwmFreq / 1000).toFixed(1)}kHz`)
+                            : ff.toFixed(2)}
                         </div>
                       </div>
 
                       <div className="bg-[#161b22] p-1.5 rounded-lg border border-[#21262d]">
-                        <div className="text-[9px] text-[#8b949e]">RIPPLE FACTOR (RF):</div>
-                        <div className={`text-sm font-black ${rfPct > 60 ? 'text-[#f85149]' : rfPct > 20 ? 'text-amber-400' : 'text-[#3fb950]'}`}>
-                          {rfPct.toFixed(1)} %
+                        <div className="text-[9px] text-[#8b949e]">
+                          {activeTopic === 'transistor' ? 'Pcond + Psw / Esw:' : 'RIPPLE FACTOR (RF):'}
+                        </div>
+                        <div className={`text-sm font-black ${activeTopic === 'transistor' ? 'text-amber-300 text-[11px]' : rfPct > 60 ? 'text-[#f85149]' : rfPct > 20 ? 'text-amber-400' : 'text-[#3fb950]'}`}>
+                          {activeTopic === 'transistor'
+                            ? `${liveSimState.losses.pCond.toFixed(1)}W + ${liveSimState.losses.pSw.toFixed(1)}W`
+                            : `${rfPct.toFixed(1)} %`}
                         </div>
                       </div>
 

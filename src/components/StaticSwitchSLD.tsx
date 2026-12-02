@@ -113,18 +113,10 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
     setInternalBypassSource(source);
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (zoomLevel > 1) {
-      setIsDragging(true);
-      setDragStart({ x: e.clientX - panPos.x, y: e.clientY - panPos.y });
-    }
-  };
+  // Fixed non-movable SLD canvas
+  const handleMouseDown = (_e: React.MouseEvent) => {};
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging && zoomLevel > 1) {
-      setPanPos({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-    }
-  };
+  const handleMouseMove = (_e: React.MouseEvent) => {};
 
   const handleMouseUp = () => setIsDragging(false);
 
