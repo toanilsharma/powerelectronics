@@ -631,7 +631,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
   };
 
   return (
-    <div className="flex flex-col w-full h-[calc(100dvh-64px)] overflow-hidden bg-[#070b14] text-slate-100 font-sans relative select-none">
+    <div className="flex flex-col w-full flex-1 min-h-[640px] bg-[#070b14] text-slate-100 font-sans relative select-none">
       {/* ==========================================
           1. COMPACT STICKY SUB-HEADER (SINGLE SLIM ROW)
           ========================================== */}
@@ -729,7 +729,7 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
       </div>
 
       {chargerSubTab === 'dual' ? (
-        <div className="flex-1 w-full overflow-hidden">
+        <div className="flex-1 w-full flex flex-col min-h-[580px]">
           <DualBatteryChargerContainer
             voltageIn={voltageIn}
             isRunning={isRunning}
@@ -740,12 +740,12 @@ export const SingleChargerSimulatorHMI: React.FC<SingleChargerSimulatorHMIProps>
           {/* ==========================================
               2. MAIN SCADA AREA (MAXIMIZED VERTICAL SPACE)
               ========================================== */}
-          <div className="flex-1 w-full overflow-hidden p-2 sm:p-2.5 relative font-sans">
+          <div className="flex-1 w-full min-h-[580px] p-2 sm:p-2.5 relative font-sans">
             {/* DESKTOP LAYOUT GRID: Collapsible Left | 1fr Center SLD | Collapsible Right */}
             <div 
-              className="hidden lg:grid gap-2.5 w-full h-full transition-all duration-300"
+              className="hidden lg:grid gap-2.5 w-full h-full min-h-[560px] transition-all duration-300"
               style={{
-                gridTemplateColumns: `${leftPanelCollapsed ? '42px' : 'clamp(340px, 22vw, 400px)'} 1fr ${rightPanelCollapsed ? '42px' : 'clamp(380px, 26vw, 460px)'}`
+                gridTemplateColumns: `${leftPanelCollapsed ? '42px' : 'clamp(285px, 21vw, 380px)'} 1fr ${rightPanelCollapsed ? '42px' : 'clamp(320px, 24vw, 430px)'}`
               }}
             >
               {/* ==========================================

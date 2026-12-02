@@ -512,7 +512,7 @@ export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerPr
   };
 
   return (
-    <div className={`flex flex-col w-full overflow-hidden bg-[#070b14] text-slate-100 font-sans relative select-none ${isFullScreen ? 'fixed inset-0 z-50 w-screen h-screen' : 'h-full'}`}>
+    <div className={`flex flex-col w-full bg-[#070b14] text-slate-100 font-sans relative select-none ${isFullScreen ? 'fixed inset-0 z-50 w-screen h-screen overflow-hidden' : 'flex-1 min-h-[620px]'}`}>
       
       {/* ============================================================
           TOP COMPACT HEADER BAR (MOBILE & DESKTOP TELEMETRY)
@@ -595,11 +595,11 @@ export const DualBatteryChargerContainer: React.FC<DualBatteryChargerContainerPr
       {/* ============================================================
           DESKTOP 3-PANEL LAYOUT (LEFT | CENTER SLD | RIGHT)
           ============================================================ */}
-      <div className="flex-1 w-full overflow-hidden p-2 relative font-sans">
+      <div className="flex-1 w-full min-h-[560px] p-2 relative font-sans">
         <div
-          className="hidden lg:grid gap-2.5 w-full h-full transition-all duration-300"
+          className="hidden lg:grid gap-2.5 w-full h-full min-h-[540px] transition-all duration-300"
           style={{
-            gridTemplateColumns: `${leftPanelCollapsed ? '42px' : 'clamp(350px, 23vw, 420px)'} 1fr ${rightPanelCollapsed ? '42px' : 'clamp(380px, 26vw, 460px)'}`,
+            gridTemplateColumns: `${leftPanelCollapsed ? '42px' : 'clamp(290px, 21vw, 380px)'} 1fr ${rightPanelCollapsed ? '42px' : 'clamp(320px, 24vw, 430px)'}`,
           }}
         >
           {/* LEFT PANEL: CONTROLS & PARAMETERS */}

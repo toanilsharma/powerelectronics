@@ -2616,7 +2616,7 @@ export default function App() {
       </header>
 
       {/* MAIN CONTENT AREA */}
-      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `!p-0 !m-0 ${isEmbedded ? 'h-[calc(100vh-48px)]' : 'h-[calc(100vh-64px)]'} overflow-hidden` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
+      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `!p-0 !m-0 ${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
         {activeTab === null ? (
           /* 2. LANDING PAGE */
           (() => {
@@ -3374,7 +3374,7 @@ export default function App() {
           </div>
         ) : (
           /* 3. CONTENT AREA (SIMULATOR ENGINE VIEW) */
-          <div className="w-full h-full overflow-y-auto overflow-x-hidden flex flex-col">
+          <div className="w-full flex-1 flex flex-col overflow-x-hidden">
             {activeTab !== 'foundation-lab' && currentSim && (
               <SimulatorTopBar
                 simId={currentSim.id}

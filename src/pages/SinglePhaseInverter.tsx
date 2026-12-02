@@ -114,7 +114,7 @@ export const SinglePhaseInverterContent: React.FC = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#040812] text-slate-100 flex flex-col font-sans select-none">
+    <div className="w-full flex-1 min-h-[620px] bg-[#040812] text-slate-100 flex flex-col font-sans select-none">
       <Helmet>
         <title>Single-Phase Full-Bridge SPWM Inverter Simulator | Power Electronics Lab</title>
         <meta
@@ -252,7 +252,7 @@ export const SinglePhaseInverterContent: React.FC = () => {
       </div>
 
       {/* MAIN WORKBENCH LAYOUT */}
-      <main className="flex-1 w-full p-2 sm:p-3.5 flex flex-col lg:flex-row gap-3 overflow-hidden">
+      <main className="flex-1 w-full min-h-[560px] p-2 sm:p-3.5 flex flex-col lg:flex-row gap-3">
         {/* LEFT COLUMN: CONTROLS & SOP */}
         <aside
           className={`${mobileSection === 'controls' ? 'flex' : 'hidden lg:flex'} h-full flex-col transition-all duration-200 ${

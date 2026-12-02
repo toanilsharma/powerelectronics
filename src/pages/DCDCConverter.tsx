@@ -260,7 +260,7 @@ export const DCDCConverterContent: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-full max-h-full bg-[#07090e] text-slate-100 font-sans select-none overflow-hidden flex flex-col">
+    <div className="w-full flex-1 min-h-[620px] bg-[#07090e] text-slate-100 font-sans select-none flex flex-col">
       {/* ========================================================================= */}
       {/* 1. COMPACT ETAP/MATLAB-GRADE TOP SUB-NAVIGATION & TELEMETRY BAR */}
       {/* ========================================================================= */}
@@ -516,7 +516,7 @@ export const DCDCConverterContent: React.FC = () => {
       {/* ========================================================================= */}
       {/* 2. THREE-COLUMN WORKBENCH (100% LAPTOP SCREEN OPTIMIZATION WITH NO SCROLL) */}
       {/* ========================================================================= */}
-      <main className="flex-1 w-full min-h-0 overflow-hidden flex flex-col lg:flex-row gap-2 p-2 relative bg-[#040812]">
+      <main className="flex-1 w-full min-h-[560px] flex flex-col lg:flex-row gap-2 p-2 relative bg-[#040812]">
         {/* LEFT COLUMN: CONTROLS & TELEMETRY */}
         <aside
           className={`${mobileTab === 'controls' ? 'flex' : 'hidden lg:flex'} h-full flex-col transition-all duration-200 ${

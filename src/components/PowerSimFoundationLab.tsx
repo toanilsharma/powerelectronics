@@ -4113,49 +4113,6 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
 
           {activeTopic !== null && (
             <>
-              {/* DSO QUICK CONTROLS: Volts/Div & Timebase */}
-              <div className="hidden xl:flex h-9 items-center gap-1 bg-[#0a0e14] border border-emerald-500/40 px-2 rounded-lg font-mono text-xs">
-                <span className="text-[10px] font-bold text-emerald-400 px-1">V/DIV:</span>
-                {[
-                  { val: 0.5, label: '0.5x' },
-                  { val: 1.0, label: '1.0x' },
-                  { val: 2.0, label: '2.0x' }
-                ].map((v) => (
-                  <button
-                    key={v.val}
-                    onClick={() => setVoltsPerDiv(v.val)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
-                      voltsPerDiv === v.val
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'text-emerald-300 hover:text-white hover:bg-emerald-950/60'
-                    }`}
-                  >
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="hidden xl:flex h-9 items-center gap-1 bg-[#0a0e14] border border-sky-500/40 px-2 rounded-lg font-mono text-xs">
-                <span className="text-[10px] font-bold text-sky-400 px-1">TIME:</span>
-                {[
-                  { val: 0.5, label: '0.5x' },
-                  { val: 1.0, label: '1.0x' },
-                  { val: 2.0, label: '2.0x' }
-                ].map((tb) => (
-                  <button
-                    key={tb.val}
-                    onClick={() => setTimePerDiv(tb.val)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
-                      timePerDiv === tb.val
-                        ? 'bg-sky-400 text-slate-950'
-                        : 'text-sky-300 hover:text-white hover:bg-sky-950/60'
-                    }`}
-                  >
-                    {tb.label}
-                  </button>
-                ))}
-              </div>
-
               {/* SLOW MOTION & MICRO-STEPPING SPEED SELECTOR */}
               <div className="h-9 px-2 flex items-center gap-1 bg-[#0a0e14] border border-amber-500/40 rounded-lg font-mono">
                 <Gauge className="w-3.5 h-3.5 text-amber-400 mr-0.5" />
@@ -4301,26 +4258,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
 
       {/* MAIN CONTENT 3-COLUMN GRID LAYOUT */}
       {activeTopic ? (
-        <div className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-hidden">
-          {/* WORKSHOP CONTROL BANNER */}
-          <div className="flex items-center justify-between bg-[#161b22] border-l-4 border border-[#30363d] rounded-xl px-3 py-2 shadow-sm transition-all duration-300 shrink-0" style={{ borderLeftColor: activeMeta.colorHex }}>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <span className="text-[11px] font-mono text-[#8b949e] uppercase tracking-wider font-extrabold">Active Workshop:</span>
-              <span className="text-xs font-mono font-extrabold text-white flex items-center gap-1.5">
-                <span>{activeMeta.icon}</span>
-                <span style={{ color: activeMeta.colorHex }}>{activeMeta.title}</span>
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1f6beb]/10 border border-[#1f6beb]/30 text-[#58a6ff] font-bold">
-                Interactive Simulator Active
-              </span>
-            </div>
-            <button
-              onClick={() => setActiveTopic(null)}
-              className="px-3 py-1 rounded-lg bg-[#21262d] hover:bg-red-950 border border-[#30363d] hover:border-red-500 text-[11px] font-mono font-extrabold text-[#c9d1d9] hover:text-red-200 transition-all cursor-pointer flex items-center gap-1"
-            >
-              <span>✕ Close</span>
-            </button>
-          </div>
+        <div className="flex flex-col gap-2.5 flex-1 min-h-[620px]">
 
           {/* PROMINENT COLOR-CODED 3-SECTION MOBILE NAVIGATION BAR (<1024px) */}
           <div className="flex lg:hidden flex-col gap-1.5 w-full bg-[#111620] border-2 border-[#1e293b] p-2 rounded-2xl shadow-xl shrink-0">
@@ -4390,9 +4328,9 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-2.5 items-stretch w-full flex-1 min-h-0 overflow-hidden">
+          <div className="flex flex-col lg:flex-row gap-2.5 items-stretch w-full flex-1 min-h-[580px]">
             {/* COLUMN 1 (LEFT): CONTROLS & THEORY */}
-            <div className={`${activeMobileTab === 'controls' ? 'flex' : shouldHideSidePanels ? 'hidden' : 'hidden lg:flex'} flex-col bg-[#141a24] border border-[#1e293b] rounded-2xl shadow-xl border-t-4 w-full lg:w-[310px] xl:w-[330px] lg:shrink-0 h-full overflow-hidden`} style={{ borderTopColor: activeMeta.colorHex }}>
+            <div className={`${activeMobileTab === 'controls' ? 'flex' : shouldHideSidePanels ? 'hidden' : 'hidden lg:flex'} flex-col bg-[#141a24] border border-[#1e293b] rounded-2xl shadow-xl border-t-4 w-full lg:w-[310px] xl:w-[330px] lg:shrink-0`} style={{ borderTopColor: activeMeta.colorHex }}>
               <div className="flex items-center justify-between border-b border-[#1e293b] p-3.5 bg-[#0a0e14] rounded-t-xl shrink-0 border-l-4" style={{ borderLeftColor: activeMeta.colorHex }}>
                 <h3 className="text-[13.5px] font-extrabold text-white font-mono uppercase tracking-wider flex items-center gap-2">
                   <Sliders className="w-4.5 h-4.5" style={{ color: activeMeta.colorHex }} />
@@ -4408,38 +4346,38 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
                 <button
                   type="button"
                   onClick={() => setLeftControlsTab('params')}
-                  className={`py-2 px-1 rounded-lg text-[13px] font-mono font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                  className={`py-2 px-1.5 rounded-lg text-xs font-mono font-bold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                     leftControlsTab === 'params'
                       ? 'bg-amber-400 text-slate-950 border border-white shadow-md'
                       : 'bg-[#161f30] text-amber-300 border border-amber-500/30 hover:bg-[#1c273c]'
                   }`}
                 >
-                  <span className="text-sm">⚡</span>
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
                   <span>Params</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setLeftControlsTab('hardware')}
-                  className={`py-2 px-1 rounded-lg text-[13px] font-mono font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                  className={`py-2 px-1.5 rounded-lg text-xs font-mono font-bold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                     leftControlsTab === 'hardware'
                       ? 'bg-sky-400 text-slate-950 border border-white shadow-md'
                       : 'bg-[#161f30] text-sky-300 border border-sky-500/30 hover:bg-[#1c273c]'
                   }`}
                 >
-                  <span className="text-sm">🔧</span>
+                  <Sliders className="w-3.5 h-3.5 shrink-0" />
                   <span>Hardware</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setLeftControlsTab('faults')}
-                  className={`py-2 px-1 rounded-lg text-[13px] font-mono font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                  className={`py-2 px-1.5 rounded-lg text-xs font-mono font-bold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                     leftControlsTab === 'faults'
                       ? 'bg-rose-500 text-white border border-white shadow-md'
                       : 'bg-[#161f30] text-rose-300 border border-rose-500/30 hover:bg-[#1c273c]'
                   }`}
                 >
-                  <span className="text-sm">⚠️</span>
-                  <span>Faults &amp; Th</span>
+                  <Flame className="w-3.5 h-3.5 shrink-0" />
+                  <span>Faults</span>
                 </button>
               </div>
 
@@ -11169,7 +11107,7 @@ export const PowerSimFoundationLab: React.FC<PowerSimFoundationLabProps> = ({ on
         </div>
 
         {/* COLUMN 3 (RIGHT 3.5 COLS): OSCILLOSCOPE WAVEFORMS + DYNAMIC IV CURVE */}
-        <div className={`${activeMobileTab === 'scope' ? 'flex' : shouldHideSidePanels ? 'hidden' : 'hidden lg:flex'} flex-col bg-[#141a24] border border-[#1e293b] rounded-2xl shadow-xl border-t-4 border-t-[#8957e5] w-full lg:w-[330px] xl:w-[360px] lg:shrink-0 h-full overflow-hidden`}>
+        <div className={`${activeMobileTab === 'scope' ? 'flex' : shouldHideSidePanels ? 'hidden' : 'hidden lg:flex'} flex-col bg-[#141a24] border border-[#1e293b] rounded-2xl shadow-xl border-t-4 border-t-[#8957e5] w-full lg:w-[330px] xl:w-[360px] lg:shrink-0`}>
           <div className="flex items-center justify-between border-b border-[#1e293b] p-3 bg-[#0a0e14] rounded-t-xl shrink-0 border-l-4 border-l-[#8957e5]">
             <h3 className="text-xs sm:text-sm font-extrabold text-white font-mono uppercase tracking-wider flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#d2a8ff]" />
