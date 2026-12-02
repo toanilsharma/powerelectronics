@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ChevronDown, Zap, BookOpen, HelpCircle, Sun, Moon, Search, ArrowRight, ShieldCheck, Activity, Cpu, Sliders, Sparkles, CheckCircle2, Loader2, Info, Award, FlaskConical, BarChart3, Settings2, ChevronRight, GraduationCap, Play, SlidersHorizontal, LayoutGrid, Table, Command, ExternalLink } from 'lucide-react';
+import { Menu, X, ChevronDown, Zap, BookOpen, HelpCircle, Sun, Moon, Search, ArrowRight, ShieldCheck, Activity, Cpu, Sliders, Sparkles, CheckCircle2, Loader2, Info, Award, FlaskConical, BarChart3, Settings2, ChevronRight, GraduationCap, Play, SlidersHorizontal, LayoutGrid, Table, Command, ExternalLink, BatteryCharging, Repeat, ArrowLeftRight, Gauge, Globe, Bell } from 'lucide-react';
 import { WaveformBackground } from './components/WaveformBackground';
 import { MethodologyView } from './components/MethodologyView';
 import { ContactView } from './components/ContactView';
@@ -364,19 +364,75 @@ const STANDARDS_DATA = [
   { code: 'NFPA 70E', title: 'Standard for Electrical Safety in the Workplace' }
 ];
 
+const renderSimIcon = (simId: string, sizeClass = 'w-4 h-4') => {
+  switch (simId) {
+    case 'foundation-lab':
+      return <FlaskConical className={`${sizeClass} text-emerald-500`} />;
+    case 'dc-dc-converter':
+      return <Cpu className={`${sizeClass} text-sky-500`} />;
+    case 'single-phase-inverter':
+      return <Repeat className={`${sizeClass} text-indigo-500`} />;
+    case 'single-charger':
+      return <Zap className={`${sizeClass} text-amber-500`} />;
+    case 'dual-charger':
+      return <BatteryCharging className={`${sizeClass} text-yellow-500`} />;
+    case 'static-switch':
+      return <ArrowLeftRight className={`${sizeClass} text-rose-500`} />;
+    case 'soft-starter':
+      return <Gauge className={`${sizeClass} text-teal-500`} />;
+    case 'harmonics':
+      return <BarChart3 className={`${sizeClass} text-purple-500`} />;
+    default:
+      return <Zap className={`${sizeClass} text-blue-500`} />;
+  }
+};
+
 export default function App() {
-  // Theme state
+  // Detect whether the app is embedded inside livesimulators.com (iframe or ?embed=1)
+  const [isEmbedded] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('embed') === '1' || params.get('embed') === 'true') return true;
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  });
+
+  // Theme state — defaults to Light Mode to align with livesimulators.com
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const saved = localStorage.getItem('theme-mode');
-        return saved !== 'light';
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const urlTheme = params.get('theme');
+        if (urlTheme === 'dark') return true;
+        if (urlTheme === 'light') return false;
+        if (window.localStorage) {
+          const saved = localStorage.getItem('theme-mode');
+          if (saved === 'dark') return true;
+          if (saved === 'light') return false;
+        }
       }
     } catch {
       // Fallback if localStorage is restricted
     }
-    return true;
+    return false;
   });
+
+  // Sync theme if parent livesimulators.com window broadcasts a theme change
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'THEME_CHANGE' || data.type === 'livesimulators:theme') {
+        if (data.theme === 'dark' || data.isDark === true) setIsDarkMode(true);
+        if (data.theme === 'light' || data.isDark === false) setIsDarkMode(false);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   const toggleTheme = () => {
     setIsDarkMode(prev => {
@@ -1893,168 +1949,273 @@ export default function App() {
         <meta name="twitter:description" content={currentSeo.description} />
         <meta name="twitter:image" content="https://powerelectronics.livesimulators.com/og-image.png" />
       </Helmet>
-      {/* 1. TOP NAVIGATION BAR — Premium Light Glass Header */}
+      {/* 1. TOP NAVIGATION BAR — Aligned with LiveSimulators.com (Slim Lab Sub-Bar when embedded) */}
       <header
         className="app-header sticky top-0 z-50 w-full flex items-center justify-between px-4 sm:px-6 transition-colors duration-300 relative"
         style={{
-          height: '68px',
+          height: isEmbedded ? '48px' : '64px',
           backdropFilter: 'blur(20px) saturate(180%)',
           WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-          background: isDarkMode ? 'rgba(10,16,32,0.97)' : 'rgba(255,255,255,0.97)',
-          borderBottom: isDarkMode ? '1px solid rgba(30,41,59,0.8)' : '1px solid rgba(226,232,240,0.95)',
-          boxShadow: isDarkMode ? '0 2px 24px rgba(0,0,0,0.4)' : '0 2px 20px rgba(15,23,42,0.07)',
+          background: isDarkMode ? 'rgba(10,16,32,0.96)' : 'rgba(255,255,255,0.97)',
+          borderBottom: isDarkMode ? '1px solid rgba(30,41,59,0.85)' : '1px solid rgba(226,232,240,0.95)',
+          boxShadow: isEmbedded
+            ? 'none'
+            : isDarkMode
+              ? '0 2px 20px rgba(0,0,0,0.35)'
+              : '0 1px 12px rgba(15,23,42,0.05)',
         }}
       >
-        {/* Top 2px Gradient Accent Line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-blue-500 via-indigo-500 to-sky-400" />
-
-        {/* Left Side: Logo & Name */}
+        {/* Left Side: Brand Lockup (Standalone) or Compact Lab Title (Embedded) */}
         <div className="flex items-center gap-3">
           <motion.button
-            className="flex items-center gap-2.5 cursor-pointer select-none group bg-transparent border-none p-0"
+            className="flex items-center gap-2.5 cursor-pointer select-none group bg-transparent border-none p-0 text-left"
             onClick={() => { setActiveTab(null); setMobileMenuOpen(false); }}
-            title="Return to Suite Landing Page"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            title="Return to Power Electronics Lab Overview"
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.98 }}
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-600/25 group-hover:shadow-blue-600/40 transition-all duration-300">
-              <Zap style={{ width: 18, height: 18, color: 'white', fill: 'rgba(255,255,255,0.18)' }} />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className={`font-black text-[15px] tracking-tight transition-colors ${isDarkMode ? 'text-white group-hover:text-blue-400' : 'text-slate-900 group-hover:text-blue-600'}`}>
-                PowerElectronics
-              </span>
-              <span className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider shadow-sm">
-                LAB
-              </span>
-            </div>
+            {isEmbedded ? (
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 flex items-center justify-center shadow-sm">
+                <Zap style={{ width: 14, height: 14, color: 'white', fill: 'rgba(255,255,255,0.2)' }} />
+              </div>
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 flex items-center justify-center shadow-sm shadow-blue-600/20 group-hover:shadow-blue-600/35 transition-all duration-300">
+                <Zap style={{ width: 18, height: 18, color: 'white', fill: 'rgba(255,255,255,0.2)' }} />
+              </div>
+            )}
+
+            {isEmbedded ? (
+              <div className="flex items-center gap-2">
+                <span className={`font-bold text-[13px] tracking-tight transition-colors ${isDarkMode ? 'text-slate-100 group-hover:text-blue-400' : 'text-slate-900 group-hover:text-blue-600'}`}>
+                  Power Electronics
+                </span>
+                <span className="bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300 text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">
+                  LAB
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-col leading-none">
+                <div className="flex items-center gap-1.5">
+                  <span className={`font-extrabold text-[14.5px] tracking-tight transition-colors ${isDarkMode ? 'text-white group-hover:text-sky-400' : 'text-slate-900 group-hover:text-blue-600'}`}>
+                    POWER ELECTRONICS
+                  </span>
+                  <span className="text-sky-600 dark:text-sky-400 font-extrabold text-[14.5px] tracking-tight">
+                    LAB
+                  </span>
+                </div>
+                <span className={`text-[9px] font-bold uppercase tracking-[0.14em] mt-0.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-400'}`}>
+                  LIVESIMULATORS · FIRST-PRINCIPLES LAB
+                </span>
+              </div>
+            )}
           </motion.button>
-          <span className={`hidden xl:inline-flex items-center text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border select-none ${isDarkMode ? 'text-slate-400 bg-slate-800/80 border-slate-700/60' : 'text-slate-500 bg-slate-100 border-slate-200'}`}>
-            Educational Suite
-          </span>
-          {/* LiveSimulators Ecosystem Switcher Dropdown */}
-          <div
-            className="relative hidden lg:flex items-center"
-            onMouseEnter={() => setActiveNavDropdown('network')}
-            onMouseLeave={() => setActiveNavDropdown(null)}
-          >
-            <button
-              onClick={() => setActiveNavDropdown(activeNavDropdown === 'network' ? null : 'network')}
-              title="Explore LiveSimulators Engineering Suite"
-              className={`h-7 px-2.5 flex items-center gap-1.5 text-[11px] font-mono font-bold rounded-full border select-none transition-all cursor-pointer ${
-                isDarkMode
-                  ? activeNavDropdown === 'network'
-                    ? 'bg-cyan-900/60 border-cyan-500 text-cyan-200 shadow-sm shadow-cyan-500/20'
-                    : 'bg-cyan-950/40 border-cyan-800/60 text-cyan-400 hover:bg-cyan-900/50 hover:border-cyan-600'
-                  : activeNavDropdown === 'network'
-                    ? 'bg-cyan-100 border-cyan-400 text-cyan-900'
-                    : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100 hover:border-cyan-400'
-              }`}
+
+          {/* Standalone-only LiveSimulators Ecosystem Switcher (subtle, aligned with main site) */}
+          {!isEmbedded && (
+            <div
+              className="relative hidden lg:flex items-center ml-1"
+              onMouseEnter={() => setActiveNavDropdown('network')}
+              onMouseLeave={() => setActiveNavDropdown(null)}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-              <span>livesimulators.com</span>
-              <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${activeNavDropdown === 'network' ? 'rotate-180' : ''}`} />
-            </button>
+              <button
+                onClick={() => setActiveNavDropdown(activeNavDropdown === 'network' ? null : 'network')}
+                title="Explore LiveSimulators Engineering Suite"
+                className={`h-8 px-2.5 flex items-center gap-1.5 text-[11px] font-semibold rounded-lg border select-none transition-all cursor-pointer ${
+                  isDarkMode
+                    ? activeNavDropdown === 'network'
+                      ? 'bg-slate-800 border-slate-600 text-white'
+                      : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    : activeNavDropdown === 'network'
+                      ? 'bg-slate-100 border-slate-300 text-slate-900'
+                      : 'bg-slate-50 border-slate-200/90 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                <span>LiveSimulators</span>
+                <ChevronDown className={`w-3 h-3 opacity-60 transition-transform ${activeNavDropdown === 'network' ? 'rotate-180' : ''}`} />
+              </button>
 
-            <AnimatePresence>
-              {activeNavDropdown === 'network' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                  transition={{ duration: 0.14 }}
-                  className={`absolute top-[calc(100%+6px)] left-0 w-72 rounded-2xl p-2.5 flex flex-col gap-1.5 z-50 shadow-2xl border backdrop-blur-md ${
-                    isDarkMode ? 'bg-[#0a1222]/95 border-cyan-900/60 text-slate-200' : 'bg-white/95 border-slate-200 text-slate-800'
-                  }`}
-                >
-                  <div className={`px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-between border-b pb-1.5 ${
-                    isDarkMode ? 'text-slate-400 border-slate-800' : 'text-slate-500 border-slate-100'
-                  }`}>
-                    <span>LiveSimulators Ecosystem</span>
-                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-400 font-bold">NETWORK</span>
-                  </div>
-
-                  {/* Active Site */}
-                  <div className={`px-3 py-2 rounded-xl border flex items-center justify-between ${
-                    isDarkMode ? 'bg-blue-950/40 border-blue-800/60 text-white' : 'bg-blue-50 border-blue-200 text-blue-900'
-                  }`}>
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-base">⚡</span>
-                      <div>
-                        <div className="text-xs font-bold font-sans">Power Electronics Lab</div>
-                        <div className="text-[10px] font-mono text-cyan-400">Current Simulator (powerelectronics)</div>
-                      </div>
-                    </div>
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">ACTIVE</span>
-                  </div>
-
-                  {/* UPS Lab */}
-                  <a
-                    href="https://upslab.livesimulators.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`px-3 py-2 rounded-xl flex items-center justify-between transition-all group ${
-                      isDarkMode ? 'hover:bg-slate-800/70 text-slate-200' : 'hover:bg-slate-50 text-slate-700'
+              <AnimatePresence>
+                {activeNavDropdown === 'network' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                    transition={{ duration: 0.14 }}
+                    className={`absolute top-[calc(100%+6px)] left-0 w-72 rounded-2xl p-2.5 flex flex-col gap-1.5 z-50 shadow-2xl border backdrop-blur-md ${
+                      isDarkMode ? 'bg-[#0a1222]/95 border-slate-800 text-slate-200' : 'bg-white/98 border-slate-200 text-slate-800'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-base">🔋</span>
-                      <div>
-                        <div className="text-xs font-bold font-sans group-hover:text-cyan-400 transition-colors flex items-center gap-1">
-                          SafeOps UPS Lab
-                          <ExternalLink className="w-2.5 h-2.5 opacity-50 group-hover:opacity-100" />
-                        </div>
-                        <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Substation UPS &amp; Bypass Inverter</div>
-                      </div>
+                    <div className={`px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-between border-b pb-1.5 ${
+                      isDarkMode ? 'text-slate-400 border-slate-800' : 'text-slate-500 border-slate-100'
+                    }`}>
+                      <span>LiveSimulators Ecosystem</span>
+                      <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 font-bold">HUB</span>
                     </div>
-                  </a>
 
-                  {/* LiveSimulators Portal */}
-                  <a
-                    href="https://livesimulators.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`px-3 py-2 rounded-xl flex items-center justify-between transition-all group border-t ${
-                      isDarkMode ? 'border-slate-800 hover:bg-cyan-950/40 text-cyan-300' : 'border-slate-100 hover:bg-cyan-50 text-cyan-800'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-base">🌐</span>
-                      <div>
-                        <div className="text-xs font-bold font-sans group-hover:underline flex items-center gap-1">
-                          LiveSimulators Engineering Hub
-                          <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                    {/* Active Site */}
+                    <div className={`px-3 py-2 rounded-xl border flex items-center justify-between ${
+                      isDarkMode ? 'bg-blue-950/40 border-blue-800/60 text-white' : 'bg-blue-50/80 border-blue-200 text-blue-900'
+                    }`}>
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-blue-500/20' : 'bg-blue-100'}`}>
+                          <Zap className="w-3.5 h-3.5 text-blue-500" />
                         </div>
-                        <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>20+ Physics &amp; Industrial Engines</div>
+                        <div>
+                          <div className="text-xs font-bold font-sans">Power Electronics Lab</div>
+                          <div className="text-[10px] font-mono text-sky-600 dark:text-sky-400">Current Simulator</div>
+                        </div>
                       </div>
+                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">ACTIVE</span>
                     </div>
-                  </a>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+
+                    {/* UPS Lab */}
+                    <a
+                      href="https://upslab.livesimulators.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`px-3 py-2 rounded-xl flex items-center justify-between transition-all group ${
+                        isDarkMode ? 'hover:bg-slate-800/70 text-slate-200' : 'hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-emerald-500/15' : 'bg-emerald-50'}`}>
+                          <BatteryCharging className="w-3.5 h-3.5 text-emerald-500" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold font-sans group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors flex items-center gap-1">
+                            SafeOps UPS Lab
+                            <ExternalLink className="w-2.5 h-2.5 opacity-50 group-hover:opacity-100" />
+                          </div>
+                          <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Substation UPS &amp; Bypass Inverter</div>
+                        </div>
+                      </div>
+                    </a>
+
+                    {/* LiveSimulators Portal */}
+                    <a
+                      href="https://livesimulators.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`px-3 py-2 rounded-xl flex items-center justify-between transition-all group border-t ${
+                        isDarkMode ? 'border-slate-800 hover:bg-slate-800/70 text-sky-400' : 'border-slate-100 hover:bg-slate-50 text-blue-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-sky-500/15' : 'bg-sky-50'}`}>
+                          <Globe className="w-3.5 h-3.5 text-sky-500" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold font-sans group-hover:underline flex items-center gap-1">
+                            LiveSimulators.com
+                            <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                          </div>
+                          <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>52+ Physics &amp; Industrial Labs</div>
+                        </div>
+                      </div>
+                    </a>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
         </div>
 
         {/* Center Navigation Tabs (Desktop) */}
         <nav className="header-nav-links hidden md:flex items-center h-full gap-0.5">
-          {/* Foundation Lab & DC-DC Dropdown */}
+          {/* All Simulators (8) Mega Dropdown — mirrors LiveSimulators "Simulators [N]" */}
+          <div className="relative h-full flex items-center"
+            onMouseEnter={() => setActiveNavDropdown('all-sims')}
+            onMouseLeave={() => setActiveNavDropdown(null)}
+          >
+            <button
+              onClick={() => setActiveNavDropdown(activeNavDropdown === 'all-sims' ? null : 'all-sims')}
+              className={`relative ${isEmbedded ? 'h-[48px]' : 'h-[64px]'} px-3 flex items-center gap-1.5 text-[12.5px] font-semibold tracking-tight transition-all cursor-pointer ${
+                activeNavDropdown === 'all-sims'
+                  ? isDarkMode ? 'text-sky-400' : 'text-blue-600'
+                  : isDarkMode ? 'text-slate-200 hover:text-white' : 'text-slate-700 hover:text-slate-900'
+              }`}
+              style={{ background: 'transparent', border: 'none' }}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 opacity-80" />
+              <span>Simulators</span>
+              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+                isDarkMode ? 'bg-slate-800 text-sky-400' : 'bg-slate-100 text-slate-700'
+              }`}>
+                {SIMULATORS.length}
+              </span>
+              <ChevronDown className={`w-3 h-3 opacity-50 transition-transform ${activeNavDropdown === 'all-sims' ? 'rotate-180' : ''}`} />
+            </button>
+            <AnimatePresence>
+              {activeNavDropdown === 'all-sims' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.14 }}
+                  className={`absolute top-[calc(100%+2px)] left-0 w-[540px] max-w-[90vw] rounded-2xl p-3 z-50 shadow-2xl border ${
+                    isDarkMode ? 'bg-[#0c1526] border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div className={`flex items-center justify-between px-2 pb-2 mb-2 border-b text-[10px] font-mono font-bold uppercase tracking-wider ${
+                    isDarkMode ? 'text-slate-400 border-slate-800' : 'text-slate-500 border-slate-100'
+                  }`}>
+                    <span>All Power Electronics Simulators ({SIMULATORS.length})</span>
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab(null); setActiveNavDropdown(null); }}
+                      className="text-blue-600 dark:text-sky-400 hover:underline bg-transparent border-none p-0 cursor-pointer font-sans font-bold text-[11px] normal-case"
+                    >
+                      Overview Grid →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SIMULATORS.map(sim => (
+                      <button
+                        key={sim.id}
+                        onClick={() => { setActiveTab(sim.id); setActiveNavDropdown(null); }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-start gap-2.5 cursor-pointer transition-all ${
+                          activeTab === sim.id
+                            ? isDarkMode ? 'bg-blue-950/60 text-blue-400' : 'bg-blue-50 text-blue-700'
+                            : isDarkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                        style={{ border: 'none', background: activeTab === sim.id ? undefined : 'transparent' }}
+                      >
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                          isDarkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                        }`}>
+                          {renderSimIcon(sim.id, 'w-3.5 h-3.5')}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">{sim.tabName}</div>
+                          <div className={`text-[10px] font-mono truncate mt-0.5 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                            {sim.specSummary}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Foundation, DC-DC & Inverter Dropdown */}
           <div className="relative h-full flex items-center"
             onMouseEnter={() => setActiveNavDropdown('foundation')}
             onMouseLeave={() => setActiveNavDropdown(null)}
           >
             <button
-              className={`relative h-[68px] px-3.5 flex items-center gap-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
-                activeTab === 'foundation-lab' || activeTab === 'dc-dc-converter'
-                  ? isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                  : isDarkMode ? 'text-slate-400 hover:text-slate-100' : 'text-slate-600 hover:text-slate-900'
+              className={`relative ${isEmbedded ? 'h-[48px]' : 'h-[64px]'} px-3 flex items-center gap-1.5 text-[12.5px] font-semibold tracking-tight transition-all cursor-pointer ${
+                activeTab === 'foundation-lab' || activeTab === 'dc-dc-converter' || activeTab === 'single-phase-inverter'
+                  ? isDarkMode ? 'text-sky-400' : 'text-blue-600'
+                  : isDarkMode ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
               style={{ background: 'transparent', border: 'none' }}
             >
-              <FlaskConical className="w-3.5 h-3.5" />
-              <span>Foundation Lab</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-              {(activeTab === 'foundation-lab' || activeTab === 'dc-dc-converter') && (
-                <motion.div layoutId="nav-active-bar" className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-gradient-to-r from-blue-500 to-indigo-500 rounded-t-full" />
+              <FlaskConical className="w-3.5 h-3.5 opacity-80" />
+              <span>Converters</span>
+              <ChevronDown className="w-3 h-3 opacity-50" />
+              {(activeTab === 'foundation-lab' || activeTab === 'dc-dc-converter' || activeTab === 'single-phase-inverter') && (
+                <motion.div layoutId="nav-active-bar" className="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-blue-600 to-sky-500 rounded-t-full" />
               )}
             </button>
             <AnimatePresence>
@@ -2062,12 +2223,13 @@ export default function App() {
                 <motion.div
                   initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.14 }}
-                  className={`absolute top-[calc(100%+2px)] left-0 w-68 rounded-2xl p-2 flex flex-col gap-1 z-50 shadow-2xl border ${isDarkMode ? 'bg-[#0c1526] border-slate-800' : 'bg-white border-slate-200'}`}
-                  style={{ width: '260px' }}
+                  className={`absolute top-[calc(100%+2px)] left-0 rounded-2xl p-2 flex flex-col gap-1 z-50 shadow-2xl border ${isDarkMode ? 'bg-[#0c1526] border-slate-800' : 'bg-white border-slate-200'}`}
+                  style={{ width: '275px' }}
                 >
                   {[
-                    { id: 'foundation-lab', icon: '🧪', label: 'Foundation Lab', sub: 'Diode & SCR Rectifiers' },
-                    { id: 'dc-dc-converter', icon: '⚡', label: 'DC-DC Converter Lab', sub: '12V - 400V Buck/Boost/SEPIC' },
+                    { id: 'foundation-lab', label: 'Foundation Lab', sub: 'Diode & SCR Rectifiers' },
+                    { id: 'dc-dc-converter', label: 'DC-DC Converter Lab', sub: '12V - 400V Buck/Boost/SEPIC' },
+                    { id: 'single-phase-inverter', label: 'Single-Phase SPWM Inverter', sub: '400V DC / 230V AC 50Hz' },
                   ].map(item => (
                     <button key={item.id} onClick={() => { setActiveTab(item.id); setActiveNavDropdown(null); }}
                       className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2.5 cursor-pointer transition-all font-semibold ${
@@ -2076,7 +2238,11 @@ export default function App() {
                           : isDarkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-50'
                       }`} style={{ border: 'none', background: activeTab === item.id ? undefined : 'transparent' }}
                     >
-                      <span className="text-base mt-0.5">{item.icon}</span>
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                        isDarkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                      }`}>
+                        {renderSimIcon(item.id, 'w-3.5 h-3.5')}
+                      </div>
                       <div><div className="font-bold">{item.label}</div>
                         <div className={`text-[10px] font-mono mt-0.5 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>{item.sub}</div>
                       </div>
@@ -2093,17 +2259,17 @@ export default function App() {
             onMouseLeave={() => setActiveNavDropdown(null)}
           >
             <button
-              className={`relative h-[68px] px-3.5 flex items-center gap-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
+              className={`relative ${isEmbedded ? 'h-[48px]' : 'h-[64px]'} px-3 flex items-center gap-1.5 text-[12.5px] font-semibold tracking-tight transition-all cursor-pointer ${
                 activeTab === 'single-charger' || activeTab === 'dual-charger'
-                  ? isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                  : isDarkMode ? 'text-slate-400 hover:text-slate-100' : 'text-slate-600 hover:text-slate-900'
+                  ? isDarkMode ? 'text-sky-400' : 'text-blue-600'
+                  : isDarkMode ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
               style={{ background: 'transparent', border: 'none' }}
             >
-              <span>🔋</span><span>Charger Schemes</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <BatteryCharging className="w-3.5 h-3.5 opacity-80" /><span>Chargers</span>
+              <ChevronDown className="w-3 h-3 opacity-50" />
               {(activeTab === 'single-charger' || activeTab === 'dual-charger') && (
-                <motion.div layoutId="nav-active-bar" className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-gradient-to-r from-blue-500 to-indigo-500 rounded-t-full" />
+                <motion.div layoutId="nav-active-bar" className="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-blue-600 to-sky-500 rounded-t-full" />
               )}
             </button>
             <AnimatePresence>
@@ -2114,8 +2280,8 @@ export default function App() {
                   className={`absolute top-[calc(100%+2px)] left-0 w-64 rounded-2xl p-2 flex flex-col gap-1 z-50 shadow-2xl border ${isDarkMode ? 'bg-[#0c1526] border-slate-800' : 'bg-white border-slate-200'}`}
                 >
                   {[
-                    { id: 'single-charger', icon: '⚡', label: 'Single 6-Pulse Charger', sub: '415VAC / 110VDC 100A' },
-                    { id: 'dual-charger', icon: '🔋', label: 'Dual Charger Scheme', sub: '2×415VAC / 2×220VDC' },
+                    { id: 'single-charger', label: 'Single 6-Pulse Charger', sub: '415VAC / 110VDC 100A' },
+                    { id: 'dual-charger', label: 'Dual Charger Scheme', sub: '2×415VAC / 2×220VDC' },
                   ].map(item => (
                     <button key={item.id} onClick={() => { setActiveTab(item.id); setActiveNavDropdown(null); }}
                       className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2.5 cursor-pointer transition-all font-semibold ${
@@ -2124,7 +2290,11 @@ export default function App() {
                           : isDarkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-50'
                       }`} style={{ border: 'none', background: activeTab === item.id ? undefined : 'transparent' }}
                     >
-                      <span className="text-base mt-0.5">{item.icon}</span>
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                        isDarkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                      }`}>
+                        {renderSimIcon(item.id, 'w-3.5 h-3.5')}
+                      </div>
                       <div><div className="font-bold">{item.label}</div>
                         <div className={`text-[10px] font-mono mt-0.5 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>{item.sub}</div>
                       </div>
@@ -2141,17 +2311,17 @@ export default function App() {
             onMouseLeave={() => setActiveNavDropdown(null)}
           >
             <button
-              className={`relative h-[68px] px-3.5 flex items-center gap-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
+              className={`relative ${isEmbedded ? 'h-[48px]' : 'h-[64px]'} px-3 flex items-center gap-1.5 text-[12.5px] font-semibold tracking-tight transition-all cursor-pointer ${
                 activeTab === 'static-switch' || activeTab === 'soft-starter' || activeTab === 'harmonics'
-                  ? isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                  : isDarkMode ? 'text-slate-400 hover:text-slate-100' : 'text-slate-600 hover:text-slate-900'
+                  ? isDarkMode ? 'text-sky-400' : 'text-blue-600'
+                  : isDarkMode ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
               style={{ background: 'transparent', border: 'none' }}
             >
-              <Settings2 className="w-3.5 h-3.5" /><span>STS / Aux</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <Settings2 className="w-3.5 h-3.5 opacity-80" /><span>STS / Aux</span>
+              <ChevronDown className="w-3 h-3 opacity-50" />
               {(activeTab === 'static-switch' || activeTab === 'soft-starter' || activeTab === 'harmonics') && (
-                <motion.div layoutId="nav-active-bar" className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-gradient-to-r from-blue-500 to-indigo-500 rounded-t-full" />
+                <motion.div layoutId="nav-active-bar" className="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-blue-600 to-sky-500 rounded-t-full" />
               )}
             </button>
             <AnimatePresence>
@@ -2159,13 +2329,13 @@ export default function App() {
                 <motion.div
                   initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.14 }}
-                  className={`absolute top-[calc(100%+2px)] right-0 w-68 rounded-2xl p-2 flex flex-col gap-1 z-50 shadow-2xl border ${isDarkMode ? 'bg-[#0c1526] border-slate-800' : 'bg-white border-slate-200'}`}
+                  className={`absolute top-[calc(100%+2px)] right-0 rounded-2xl p-2 flex flex-col gap-1 z-50 shadow-2xl border ${isDarkMode ? 'bg-[#0c1526] border-slate-800' : 'bg-white border-slate-200'}`}
                   style={{ width: '270px' }}
                 >
                   {[
-                    { id: 'static-switch', icon: '⚡', label: 'Static Transfer Switch', sub: '415VAC / <4ms transfer' },
-                    { id: 'soft-starter', icon: '🚀', label: 'Solid-State Soft Starter', sub: '415VAC / 6.6kV' },
-                    { id: 'harmonics', icon: '📊', label: 'Harmonic Filter & Quality', sub: 'IEEE 519 / APF' },
+                    { id: 'static-switch', label: 'Static Transfer Switch', sub: '415VAC / <4ms transfer' },
+                    { id: 'soft-starter', label: 'Solid-State Soft Starter', sub: '415VAC / 6.6kV' },
+                    { id: 'harmonics', label: 'Harmonic Filter & Quality', sub: 'IEEE 519 / APF' },
                   ].map(item => (
                     <button key={item.id} onClick={() => { setActiveTab(item.id); setActiveNavDropdown(null); }}
                       className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2.5 cursor-pointer transition-all font-semibold ${
@@ -2174,7 +2344,11 @@ export default function App() {
                           : isDarkMode ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white' : 'text-slate-700 hover:bg-slate-50'
                       }`} style={{ border: 'none', background: activeTab === item.id ? undefined : 'transparent' }}
                     >
-                      <span className="text-base mt-0.5">{item.icon}</span>
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                        isDarkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                      }`}>
+                        {renderSimIcon(item.id, 'w-3.5 h-3.5')}
+                      </div>
                       <div><div className="font-bold">{item.label}</div>
                         <div className={`text-[10px] font-mono mt-0.5 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>{item.sub}</div>
                       </div>
@@ -2186,43 +2360,23 @@ export default function App() {
           </div>
         </nav>
 
-        {/* Right Side: Actions */}
+        {/* Right Side: Clean Actions Aligned with LiveSimulators */}
         <div className="flex items-center gap-2">
-          {/* Live Engine Badge */}
-          <div className={`live-badge hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold select-none border h-8 ${
-            isDarkMode ? 'bg-emerald-950/50 border-emerald-800/50 text-emerald-400' : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-          }`}>
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="hidden sm:inline">Engine: Live</span>
-          </div>
-
-          {/* Theme Toggle */}
-          <motion.button
-            onClick={toggleTheme} whileTap={{ scale: 0.88 }}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer border transition-all ${
-              isDarkMode ? 'bg-slate-800 hover:bg-slate-700 border-slate-700/60' : 'bg-slate-100 hover:bg-slate-200 border-slate-200'
-            }`}
-            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
-            {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
-          </motion.button>
-
-          {/* Quick Command Palette Button */}
+          {/* Quick Command Palette Search Pill */}
           <button
             type="button"
-            className={`hidden md:flex h-8 px-2.5 items-center gap-1.5 text-[11px] font-mono cursor-pointer rounded-lg border transition-all ${
-              isDarkMode ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700/60' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+            className={`hidden md:flex ${isEmbedded ? 'h-7 px-2.5' : 'h-8 px-3'} items-center gap-2 text-[11.5px] cursor-pointer rounded-full border transition-all ${
+              isDarkMode
+                ? 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border-slate-700/70'
+                : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-slate-200/90'
             }`}
             onClick={() => setShowCommandPalette(true)}
             title="Search & Jump to Simulator (Ctrl+K)"
           >
-            <Search className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="font-sans font-medium text-[11px]">Quick Jump</span>
-            <kbd className={`px-1 py-0.2 rounded text-[9.5px] font-mono font-bold border ${
-              isDarkMode ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-white text-slate-600 border-slate-200'
+            <Search className="w-3.5 h-3.5 opacity-60" />
+            <span className="font-sans font-medium">Quick Jump...</span>
+            <kbd className={`px-1.5 py-0.2 rounded text-[9.5px] font-mono font-semibold border ${
+              isDarkMode ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-white text-slate-500 border-slate-200'
             }`}>
               Ctrl+K
             </kbd>
@@ -2231,13 +2385,15 @@ export default function App() {
           {/* Standards Dropdown */}
           <div className="hidden sm:block relative">
             <button
-              className={`h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer rounded-lg border transition-all ${
-                isDarkMode ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-200 border-slate-700/60' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+              className={`${isEmbedded ? 'h-7 px-2.5' : 'h-8 px-3'} flex items-center gap-1.5 text-[11.5px] font-semibold cursor-pointer rounded-lg border transition-all ${
+                isDarkMode
+                  ? 'bg-transparent hover:bg-slate-800/80 text-slate-300 border-transparent hover:border-slate-700'
+                  : 'bg-transparent hover:bg-slate-100 text-slate-600 border-transparent hover:border-slate-200'
               }`}
               onClick={() => { setShowStandards(!showStandards); setActiveNavDropdown(null); }}
             >
-              <Award className="w-3.5 h-3.5" /><span>Standards</span>
-              <ChevronDown className={`w-3 h-3 transition-transform ${showStandards ? 'rotate-180' : ''}`} />
+              <Award className="w-3.5 h-3.5 opacity-75" /><span>Standards</span>
+              <ChevronDown className={`w-3 h-3 opacity-60 transition-transform ${showStandards ? 'rotate-180' : ''}`} />
             </button>
             <AnimatePresence>
               {showStandards && (
@@ -2262,25 +2418,43 @@ export default function App() {
 
           {/* Help */}
           <button
-            className={`hidden sm:inline-flex h-8 px-3 items-center gap-1.5 text-[11px] font-semibold cursor-pointer rounded-lg border transition-all ${
-              isDarkMode ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-200 border-slate-700/60' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+            className={`hidden sm:inline-flex ${isEmbedded ? 'h-7 px-2.5' : 'h-8 px-3'} items-center gap-1.5 text-[11.5px] font-semibold cursor-pointer rounded-lg border transition-all ${
+              isDarkMode
+                ? 'bg-transparent hover:bg-slate-800/80 text-slate-300 border-transparent hover:border-slate-700'
+                : 'bg-transparent hover:bg-slate-100 text-slate-600 border-transparent hover:border-slate-200'
             }`}
             onClick={() => { setShowHelp(true); setActiveNavDropdown(null); }}
           >
-            <HelpCircle className="w-3.5 h-3.5" /><span>Help</span>
+            <HelpCircle className="w-3.5 h-3.5 opacity-75" /><span>Help</span>
           </button>
 
-          {/* User Avatar */}
-          <button
-            className={`hidden sm:flex w-8 h-8 items-center justify-center rounded-lg border cursor-pointer p-0 transition-all ${
-              isDarkMode ? 'bg-slate-800 border-slate-700/60 hover:bg-slate-700' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'
-            }`}
-            onClick={() => alert('Engineer: Anil Sharma | PowerElectronics Lab (Educational)')}
-          >
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black select-none font-mono ${isDarkMode ? 'bg-blue-900/50 border border-blue-500/30 text-blue-300' : 'bg-blue-100 border border-blue-200 text-blue-700'}`}>
-              AS
-            </div>
-          </button>
+          {/* Theme Toggle (Standalone only — embedded mode inherits/syncs with parent LiveSimulators header) */}
+          {!isEmbedded && (
+            <motion.button
+              onClick={toggleTheme} whileTap={{ scale: 0.88 }}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer border transition-all ${
+                isDarkMode ? 'bg-slate-800/80 hover:bg-slate-700 border-slate-700/60' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+            </motion.button>
+          )}
+
+          {/* Primary CTA (Standalone only — matches LiveSimulators "Explore ->" pill) */}
+          {!isEmbedded && (
+            <button
+              onClick={() => { setActiveTab('foundation-lab'); setMobileMenuOpen(false); }}
+              className={`hidden sm:inline-flex h-8 px-3.5 items-center gap-1.5 text-[11.5px] font-bold rounded-full cursor-pointer border-none transition-all shadow-sm ${
+                isDarkMode
+                  ? 'bg-blue-600 hover:bg-blue-500 text-white'
+                  : 'bg-slate-900 hover:bg-slate-800 text-white'
+              }`}
+            >
+              <span>Explore</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {/* Mobile Menu Toggle */}
           <button
@@ -2328,17 +2502,19 @@ export default function App() {
                 {/* Drawer Links */}
                 <div className="flex-1 p-4 flex flex-col gap-5 overflow-y-auto">
                   {[
-                    { heading: 'Principles & Labs', items: [
-                      { id: 'foundation-lab', icon: '🧪', label: 'Foundation Lab', sub: 'Diode / SCR / BJT / Rectifiers' },
+                    { heading: 'Fundamentals & Converters', items: [
+                      { id: 'foundation-lab', label: 'Foundation Lab', sub: 'Diode / SCR / BJT / Rectifiers' },
+                      { id: 'dc-dc-converter', label: 'DC-DC Converter Lab', sub: '12V - 400V Buck / Boost / SEPIC' },
+                      { id: 'single-phase-inverter', label: 'Single-Phase SPWM Inverter', sub: '400V DC / 230V AC 50Hz' },
                     ]},
                     { heading: 'Thyristor Charger Schemes', items: [
-                      { id: 'single-charger', icon: '⚡', label: 'Single 6-Pulse Charger', sub: '415VAC / 110VDC 100A' },
-                      { id: 'dual-charger', icon: '🔋', label: 'Dual Charger Scheme', sub: '2×415VAC / 2×220VDC' },
+                      { id: 'single-charger', label: 'Single 6-Pulse Charger', sub: '415VAC / 110VDC 100A' },
+                      { id: 'dual-charger', label: 'Dual Charger Scheme', sub: '2×415VAC / 2×220VDC' },
                     ]},
-                    { heading: 'Auxiliary Systems', items: [
-                      { id: 'static-switch', icon: '⚡', label: 'Static Transfer Switch', sub: '415VAC / <4ms' },
-                      { id: 'soft-starter', icon: '🚀', label: 'Solid-State Soft Starter', sub: '415VAC / 6.6kV' },
-                      { id: 'harmonics', icon: '📊', label: 'Harmonics & Power Quality', sub: 'IEEE 519 / APF Filter' },
+                    { heading: 'Auxiliary & Power Quality', items: [
+                      { id: 'static-switch', label: 'Static Transfer Switch', sub: '415VAC / <4ms' },
+                      { id: 'soft-starter', label: 'Solid-State Soft Starter', sub: '415VAC / 6.6kV' },
+                      { id: 'harmonics', label: 'Harmonics & Power Quality', sub: 'IEEE 519 / APF Filter' },
                     ]},
                   ].map(section => (
                     <div key={section.heading}>
@@ -2352,10 +2528,14 @@ export default function App() {
                                 : isDarkMode ? 'bg-slate-800/40 border-slate-700/60 text-slate-300 hover:bg-slate-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                             }`}
                           >
-                            <span className="text-xl">{item.icon}</span>
-                            <div className="flex-1">
-                              <div className="text-xs font-bold">{item.label}</div>
-                              <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>{item.sub}</div>
+                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
+                              isDarkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200'
+                            }`}>
+                              {renderSimIcon(item.id, 'w-4 h-4')}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-xs font-bold truncate">{item.label}</div>
+                              <div className={`text-[10px] font-mono truncate ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>{item.sub}</div>
                             </div>
                             {activeTab === item.id && <span className="text-[9px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold shrink-0">ACTIVE</span>}
                           </button>
@@ -2379,13 +2559,15 @@ export default function App() {
                           isDarkMode ? 'bg-cyan-950/20 border-cyan-800/40 text-cyan-300 hover:bg-cyan-900/30' : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
                         }`}
                       >
-                        <span className="text-lg">🌐</span>
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-sky-500/15' : 'bg-white border border-cyan-200'}`}>
+                          <Globe className="w-4 h-4 text-sky-500" />
+                        </div>
                         <div className="flex-1">
                           <div className="text-xs font-bold flex items-center gap-1.5">
                             LiveSimulators Hub
                             <ExternalLink className="w-2.5 h-2.5 opacity-60" />
                           </div>
-                          <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>20+ Physics &amp; Engineering Labs</div>
+                          <div className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>52+ Physics &amp; Engineering Labs</div>
                         </div>
                       </a>
                       <a
@@ -2396,7 +2578,9 @@ export default function App() {
                           isDarkMode ? 'bg-slate-800/40 border-slate-700/60 text-slate-300 hover:bg-slate-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        <span className="text-lg">🔋</span>
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-emerald-500/15' : 'bg-white border border-slate-200'}`}>
+                          <BatteryCharging className="w-4 h-4 text-emerald-500" />
+                        </div>
                         <div className="flex-1">
                           <div className="text-xs font-bold flex items-center gap-1.5">
                             SafeOps UPS Lab
@@ -2421,7 +2605,7 @@ export default function App() {
                   </button>
                   <button className={`flex-1 h-11 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border cursor-pointer ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'}`}
                     onClick={() => { setShowAlarmsModal(true); setMobileMenuOpen(false); }}>
-                    🔔 Alarms
+                    <Bell className="w-3.5 h-3.5 text-amber-500" /> Alarms
                   </button>
                 </div>
               </motion.div>
@@ -2431,14 +2615,14 @@ export default function App() {
       </header>
 
       {/* MAIN CONTENT AREA */}
-      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? '!p-0 !m-0 h-[calc(100vh-68px)] overflow-hidden' : 'min-h-[calc(100vh-68px)] flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8'}`}>
+      <main className={`content-area w-full ${(activeTab !== null && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer') ? `!p-0 !m-0 ${isEmbedded ? 'h-[calc(100vh-48px)]' : 'h-[calc(100vh-64px)]'} overflow-hidden` : `${isEmbedded ? 'min-h-[calc(100vh-48px)]' : 'min-h-[calc(100vh-64px)]'} flex flex-col items-center justify-start py-4 sm:py-6 px-3 sm:px-6 lg:px-8`}`}>
         {activeTab === null ? (
           /* 2. LANDING PAGE */
           (() => {
             const landingSimulators = SIMULATORS.filter((sim) => {
-              if (activeCategory === 'Fundamentals' && sim.id !== 'foundation-lab') return false;
+              if (activeCategory === 'Fundamentals' && sim.id !== 'foundation-lab' && sim.id !== 'dc-dc-converter' && sim.id !== 'single-phase-inverter') return false;
               if (activeCategory === 'Chargers' && !sim.id.includes('charger')) return false;
-              if (activeCategory === 'Switching' && sim.id !== 'static-switch') return false;
+              if (activeCategory === 'Switching' && sim.id !== 'static-switch' && sim.id !== 'dc-dc-converter' && sim.id !== 'single-phase-inverter') return false;
               if (activeCategory === 'Motor Control' && sim.id !== 'soft-starter') return false;
               if (activeCategory === 'Power Quality' && sim.id !== 'harmonics') return false;
 
@@ -2455,221 +2639,211 @@ export default function App() {
             });
 
             return (
-              <div className="flex flex-col items-center gap-5 sm:gap-6 flex-1 w-full max-w-7xl mx-auto self-center px-3 sm:px-6 lg:px-8 py-5 sm:py-10 font-sans overflow-x-hidden max-w-full relative">
-                {/* ── ANIMATED HERO SECTION ── */}
-                <div className="text-center max-w-4xl flex flex-col items-center gap-4 sm:gap-7 px-1 sm:px-4 mx-auto pt-2 sm:pt-4 pb-2 w-full relative overflow-hidden rounded-3xl border border-slate-800/60 p-6 sm:p-10 shadow-2xl backdrop-blur-md">
+              <div className="flex flex-col items-center gap-5 sm:gap-6 flex-1 w-full max-w-[1680px] mx-auto self-center px-3 sm:px-6 lg:px-10 2xl:px-12 py-4 sm:py-6 font-sans overflow-x-hidden relative">
+                {/* ── EXECUTIVE 2-COLUMN HERO CARD (100% Above-the-Fold) ── */}
+                <div className={`w-full relative overflow-hidden rounded-3xl border p-5 sm:p-7 lg:p-9 backdrop-blur-md transition-all ${
+                  isDarkMode
+                    ? 'bg-[#091020]/90 border-slate-800/80 shadow-2xl shadow-black/50'
+                    : 'bg-gradient-to-br from-white via-slate-50/90 to-blue-50/40 border-slate-200/90 shadow-xl shadow-slate-200/60'
+                }`}>
                   <WaveformBackground isDarkMode={isDarkMode} />
-                  
-                  {/* Badge: POWER ELECTRONICS LAB */}
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="z-10 relative"
-                  >
-                    <span className={`inline-flex items-center gap-2 text-xs font-mono font-bold tracking-widest uppercase px-4 py-1.5 rounded-full border shadow-sm backdrop-blur-md select-none ${isDarkMode ? 'bg-blue-950/80 border-blue-800/80 text-blue-400 shadow-blue-900/20 ring-1 ring-blue-500/20' : 'bg-blue-50 border-blue-200 text-blue-700 shadow-blue-100'}`}>
-                      <Zap className="w-3.5 h-3.5 text-blue-400 animate-pulse" />
-                      POWER ELECTRONICS LAB
-                    </span>
-                  </motion.div>
 
-                  {/* Headline: Power Electronics Lab | Learn Power Electronics by Running the Circuit */}
-                  <motion.h1
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.1 }}
-                    className={`hero-title text-3xl sm:text-5xl lg:text-6xl font-black leading-tight sm:leading-tight tracking-tight text-center max-w-3xl sm:max-w-4xl mx-auto break-words select-none z-10 relative ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
-                  >
-                    Learn Power Electronics by
-                    <span className="animated-gradient-text block text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-normal mt-1.5 sm:mt-2">
-                      Running the Circuit
-                    </span>
-                  </motion.h1>
-
-                  {/* Subtitle */}
-                  <motion.p
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                    className={`text-base sm:text-lg lg:text-xl max-w-2xl leading-relaxed text-center font-medium mx-auto z-10 relative ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}
-                  >
-                    Run real power circuits in your browser. No install, real physics, industry standards.
-                  </motion.p>
-
-                  {/* Interactive Live Circuit Teaser (Suggestion 5) */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.3 }}
-                    className="w-full max-w-3xl mx-auto z-10 relative"
-                  >
-                    <div className={`p-3.5 sm:p-5 rounded-2xl border backdrop-blur-md shadow-2xl flex flex-col gap-3.5 ${
-                      isDarkMode ? 'bg-[#090e1a]/95 border-slate-800/90 shadow-black/50' : 'bg-white/95 border-slate-200 shadow-slate-200/70'
-                    }`}>
-                      {/* Teaser Header Telemetry */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-2.5 w-2.5 relative">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                          </span>
-                          <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-                            <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                            Live Client-Side ODE Solver
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 font-mono text-[11px]">
-                          <span className="text-slate-400">Vdc Output:</span>
-                          <span className={`px-2 py-0.5 rounded font-black ${
-                            heroAlpha < 90 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800/80' : 'bg-rose-950/80 text-rose-300 border border-rose-800/80'
-                          }`}>
-                            {Math.round(1.35 * 415 * Math.cos((heroAlpha * Math.PI) / 180))} V
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Live Flowing CRT Oscilloscope Waveform Display */}
-                      <HeroLiveOscilloscope heroAlpha={heroAlpha} isDarkMode={isDarkMode} />
-
-                      {/* Interactive Controls: Slider + Presets */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-0.5">
-                        <div className="flex items-center gap-2.5 w-full sm:w-auto flex-1">
-                          <label className="text-xs font-mono font-bold text-slate-300 shrink-0 flex items-center gap-1.5">
-                            <Sliders className="w-3.5 h-3.5 text-blue-400" />
-                            <span>Firing Angle α:</span>
-                            <span className="text-cyan-400 w-10 text-right font-black">{heroAlpha}°</span>
-                          </label>
-                          <input
-                            type="range"
-                            min="0"
-                            max="150"
-                            step="1"
-                            value={heroAlpha}
-                            onChange={(e) => setHeroAlpha(Number(e.target.value))}
-                            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
-                            aria-label="SCR Firing Angle Slider"
-                          />
-                        </div>
-
-                        {/* Quick Presets */}
-                        <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-end">
-                          {[
-                            { label: '0° Diode', val: 0 },
-                            { label: '30° Float', val: 30 },
-                            { label: '60° Boost', val: 60 },
-                            { label: '90° Null', val: 90 },
-                          ].map(preset => (
-                            <button
-                              key={preset.val}
-                              type="button"
-                              onClick={() => setHeroAlpha(preset.val)}
-                              className={`px-2 py-0.8 rounded-lg text-[10.5px] font-mono font-bold transition-all cursor-pointer border ${
-                                heroAlpha === preset.val
-                                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md shadow-cyan-500/30 font-black'
-                                  : isDarkMode
-                                    ? 'bg-slate-900/90 text-slate-300 border-slate-700 hover:border-slate-500'
-                                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
-                              }`}
-                            >
-                              {preset.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-
-                  {/* Primary & Secondary CTAs */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.4 }}
-                    className="flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto pt-1"
-                  >
-                    <button
-                      onClick={() => setActiveTab('foundation-lab')}
-                      className="w-full sm:w-auto px-7 py-3.5 min-h-[48px] h-12 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-600/30 hover:shadow-blue-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 cursor-pointer border border-blue-400/40 group select-none"
-                    >
-                      <Play className="w-4 h-4 fill-white transition-transform group-hover:scale-110" />
-                      <span>Start a Simulation</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        const el = document.getElementById('simulators-grid');
-                        if (el) {
-                          el.scrollIntoView({ behavior: 'smooth' });
-                        }
-                      }}
-                      className={`w-full sm:w-auto px-7 py-3.5 min-h-[48px] h-12 rounded-xl font-bold text-sm sm:text-base border shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 cursor-pointer group select-none ${
-                        isDarkMode
-                          ? 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-700/80 hover:border-slate-600 shadow-slate-950/50'
-                          : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300 hover:border-slate-400 shadow-slate-200'
-                      }`}
-                    >
-                      <SlidersHorizontal className="w-4 h-4 text-blue-400 transition-transform group-hover:rotate-90 duration-300" />
-                      <span>Explore All Labs</span>
-                    </button>
-                  </motion.div>
-
-                  {/* Trust Line & Lab Count */}
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5, delay: 0.5 }}
-                    className={`flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-mono font-medium px-4 py-2 rounded-full border shadow-inner backdrop-blur-md select-none w-full max-w-2xl mx-auto ${
-                      isDarkMode ? 'bg-slate-950/70 border-slate-800/80 text-slate-400' : 'bg-slate-100/90 border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    <span className={`flex items-center gap-1.5 font-bold ${isDarkMode ? 'text-cyan-400' : 'text-blue-700'}`}>
-                      8 Industrial Power Labs
-                    </span>
-                    <span className={isDarkMode ? 'text-slate-700' : 'text-slate-300'}>·</span>
-                    <span className={`flex items-center gap-1.5 font-semibold ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                      60 FPS Real-Time ODE Solver
-                    </span>
-                    <span className={isDarkMode ? 'text-slate-700' : 'text-slate-300'}>·</span>
-                    <span className={`flex items-center gap-1.5 font-semibold ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                      IEEE / IEC Standards Concordance
-                    </span>
-                  </motion.div>
-
-                  {/* ── REAL-TIME PHYSICS TELEMETRY STATUS TICKER (Suggestion 10) ── */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.55 }}
-                    className="w-full max-w-4xl mx-auto overflow-hidden rounded-xl border border-cyan-500/30 bg-[#070d1a]/85 backdrop-blur-md px-3 py-2 shadow-inner z-10 relative"
-                  >
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-5 text-[10.5px] font-mono text-slate-300">
-                      <div className="flex items-center gap-1.5 text-cyan-400 font-bold">
-                        <span className="flex h-2 w-2 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center relative z-10">
+                    {/* Left Column: Editorial Headline, Value Prop & CTAs */}
+                    <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left gap-3.5 sm:gap-4">
+                      {/* Eyebrow Badge */}
+                      <motion.div
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.4 }}
+                      >
+                        <span className={`inline-flex items-center gap-2 text-[11px] font-mono font-bold tracking-widest uppercase px-3.5 py-1 rounded-full border select-none ${
+                          isDarkMode
+                            ? 'bg-blue-950/80 border-blue-800/80 text-sky-400'
+                            : 'bg-blue-50 border-blue-200 text-blue-700'
+                        }`}>
+                          <Zap className="w-3.5 h-3.5 text-blue-500" />
+                          <span>POWER ELECTRONICS LAB · 8 MODULES</span>
                         </span>
-                        <span>RK4 ODE Solver: 60 FPS</span>
-                      </div>
-                      <span className="text-slate-700 hidden sm:inline">|</span>
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-medium">
-                        <Activity className="w-3.5 h-3.5 shrink-0" />
-                        <span>Commutation Overlap: Active</span>
-                      </div>
-                      <span className="text-slate-700 hidden sm:inline">|</span>
-                      <div className="flex items-center gap-1.5 text-amber-400 font-medium">
-                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                        <span>Formulas Aligned: IEEE 519 / IEC 60146</span>
-                      </div>
-                      <span className="text-slate-700 hidden sm:inline">|</span>
-                      <div className="flex items-center gap-1.5 text-rose-400 font-medium">
-                        <Award className="w-3.5 h-3.5 shrink-0" />
-                        <span>Safety Drills: NFPA 70E / OSHA 1910.147</span>
-                      </div>
+                      </motion.div>
+
+                      {/* Headline */}
+                      <motion.h1
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: 0.05 }}
+                        className={`hero-title text-3xl sm:text-4xl xl:text-[44px] font-black leading-[1.12] tracking-tight select-none m-0 ${
+                          isDarkMode ? 'text-white' : 'text-slate-900'
+                        }`}
+                      >
+                        Learn Power Electronics by{' '}
+                        <span className="block mt-1 text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500">
+                          Running the Circuit
+                        </span>
+                      </motion.h1>
+
+                      {/* Subtitle */}
+                      <motion.p
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: 0.1 }}
+                        className={`text-sm sm:text-base max-w-xl leading-relaxed font-medium m-0 ${
+                          isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        Run real power circuits in your browser. Zero install, 60 FPS client-side RK4 physics, and IEEE / IEC industry standards concordance.
+                      </motion.p>
+
+                      {/* Primary & Secondary CTAs */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: 0.15 }}
+                        className="flex flex-wrap items-center justify-center lg:justify-start gap-3 w-full sm:w-auto pt-1"
+                      >
+                        <button
+                          onClick={() => setActiveTab('foundation-lab')}
+                          className={`group/cta px-6 h-11 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border-none select-none active:scale-[0.98] ${
+                            isDarkMode
+                              ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/25'
+                              : 'bg-slate-900 hover:bg-blue-600 text-white shadow-md hover:shadow-lg hover:shadow-blue-600/20'
+                          }`}
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Start a Simulation</span>
+                          <ArrowRight className="w-4 h-4 opacity-85 group-hover/cta:translate-x-0.5 transition-transform" />
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            const el = document.getElementById('simulators-grid');
+                            if (el) el.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className={`px-5 h-11 rounded-xl font-bold text-sm border transition-all flex items-center justify-center gap-2 cursor-pointer select-none active:scale-[0.98] ${
+                            isDarkMode
+                              ? 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-700'
+                              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400 shadow-xs'
+                          }`}
+                        >
+                          <SlidersHorizontal className="w-4 h-4 text-blue-500" />
+                          <span>Explore All 8 Labs</span>
+                        </button>
+                      </motion.div>
+
+                      {/* Compact Trust & Telemetry Strip */}
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.5, delay: 0.2 }}
+                        className={`flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1.5 pt-2 text-[11px] font-mono ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
+                        <span className={`flex items-center gap-1.5 font-semibold ${isDarkMode ? 'text-cyan-400' : 'text-blue-700'}`}>
+                          <span className="flex h-2 w-2 relative">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                          </span>
+                          RK4 ODE Solver: 60 FPS
+                        </span>
+                        <span className="opacity-40">·</span>
+                        <span className="flex items-center gap-1">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                          IEEE 519 / IEC 60146
+                        </span>
+                        <span className="opacity-40">·</span>
+                        <span className="flex items-center gap-1">
+                          <Award className="w-3.5 h-3.5 text-amber-500" />
+                          NFPA 70E Drills
+                        </span>
+                      </motion.div>
                     </div>
-                  </motion.div>
+
+                    {/* Right Column: Live Digital Oscilloscope Instrument Console */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, delay: 0.15 }}
+                      className="lg:col-span-6 w-full"
+                    >
+                      <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-800/90 bg-[#070d1a] shadow-2xl shadow-slate-900/25 flex flex-col gap-3">
+                        {/* Instrument Header Telemetry */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-2 w-2 relative">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                            </span>
+                            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+                              <Activity className="w-3.5 h-3.5 text-cyan-400" />
+                              Live Client-Side ODE Solver
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 font-mono text-[11px]">
+                            <span className="text-slate-400">Vdc Output:</span>
+                            <span className={`px-2 py-0.5 rounded font-black border ${
+                              heroAlpha < 90
+                                ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80'
+                                : 'bg-rose-950/80 text-rose-300 border-rose-800/80'
+                            }`}>
+                              {Math.round(1.35 * 415 * Math.cos((heroAlpha * Math.PI) / 180))} V
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Live Flowing CRT Oscilloscope Waveform Display */}
+                        <HeroLiveOscilloscope heroAlpha={heroAlpha} isDarkMode={true} />
+
+                        {/* Interactive Controls: Slider + Presets */}
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-0.5">
+                          <div className="flex items-center gap-2 w-full sm:w-auto flex-1">
+                            <label className="text-[11px] font-mono font-bold shrink-0 flex items-center gap-1.5 text-slate-300">
+                              <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+                              <span>α:</span>
+                              <span className="w-8 text-right font-black text-cyan-400">{heroAlpha}°</span>
+                            </label>
+                            <input
+                              type="range"
+                              min="0"
+                              max="150"
+                              step="1"
+                              value={heroAlpha}
+                              onChange={(e) => setHeroAlpha(Number(e.target.value))}
+                              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-cyan-400 bg-slate-800"
+                              aria-label="SCR Firing Angle Slider"
+                            />
+                          </div>
+
+                          {/* Quick Presets */}
+                          <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-end">
+                            {[
+                              { label: '0° Diode', val: 0 },
+                              { label: '30° Float', val: 30 },
+                              { label: '60° Boost', val: 60 },
+                              { label: '90° Null', val: 90 },
+                            ].map(preset => (
+                              <button
+                                key={preset.val}
+                                type="button"
+                                onClick={() => setHeroAlpha(preset.val)}
+                                className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border ${
+                                  heroAlpha === preset.val
+                                    ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm shadow-cyan-500/30 font-black'
+                                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                                }`}
+                              >
+                                {preset.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </div>
                 </div>
 
                 {/* ── FILTER & SEARCH BAR WITH DUAL VIEW TOGGLE (Suggestion 6) ── */}
-                <div id="simulators-grid" className={`search-filter-bar sticky top-[68px] z-40 w-full flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 backdrop-blur-md border p-2.5 sm:p-3 rounded-xl shadow-lg ${isDarkMode ? 'bg-[#0d1424]/95 border-[#1e293b]' : 'bg-white/95 border-slate-200'}`}>
+                <div id="simulators-grid" className={`search-filter-bar sticky ${isEmbedded ? 'top-[48px]' : 'top-[64px]'} z-40 w-full flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 backdrop-blur-md border p-2.5 sm:p-3 rounded-xl shadow-lg ${isDarkMode ? 'bg-[#0d1424]/95 border-[#1e293b]' : 'bg-white/95 border-slate-200'}`}>
                   {/* Search Input Box with Bordered Search Button */}
                   <div className="relative flex-1 flex items-center gap-2">
                     <div className="relative flex-1">
@@ -2728,14 +2902,16 @@ export default function App() {
                     </div>
 
                     {/* View Mode Toggle: Cards vs Matrix (Suggestion 6) */}
-                    <div className="flex items-center gap-1 bg-[#090e1a] border border-slate-700/80 p-1 rounded-xl shrink-0">
+                    <div className={`flex items-center gap-1 border p-1 rounded-xl shrink-0 ${
+                      isDarkMode ? 'bg-[#090e1a] border-slate-700/80' : 'bg-slate-100 border-slate-200'
+                    }`}>
                       <button
                         type="button"
                         onClick={() => setViewMode('cards')}
                         className={`px-2.5 py-1.5 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
                           viewMode === 'cards'
                             ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-white bg-transparent border-none'
+                            : isDarkMode ? 'text-slate-400 hover:text-white bg-transparent border-none' : 'text-slate-600 hover:text-slate-900 bg-transparent border-none'
                         }`}
                         title="Visual Cards View"
                       >
@@ -2748,7 +2924,7 @@ export default function App() {
                         className={`px-2.5 py-1.5 rounded-lg text-xs font-bold font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
                           viewMode === 'matrix'
                             ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-white bg-transparent border-none'
+                            : isDarkMode ? 'text-slate-400 hover:text-white bg-transparent border-none' : 'text-slate-600 hover:text-slate-900 bg-transparent border-none'
                         }`}
                         title="Engineering Parametric Matrix"
                       >
@@ -2781,63 +2957,54 @@ export default function App() {
                         transition: { staggerChildren: 0.08 }
                       }
                     }}
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full mt-2 justify-items-stretch"
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 w-full mt-2 justify-items-stretch"
                   >
                     {landingSimulators.map((sim) => {
-                      const themeMap: Record<string, { topBar: string; badge: string; btn: string; borderHover: string }> = {
+                      const themeMap: Record<string, { topBar: string; badge: string; borderHover: string }> = {
                         emerald: {
                           topBar: 'bg-emerald-500',
-                          badge: 'bg-emerald-950/70 text-emerald-400 border-emerald-800/60',
-                          btn: 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/30 ring-1 ring-emerald-400/40',
-                          borderHover: 'hover:border-emerald-500/50 hover:shadow-emerald-950/30'
+                          badge: isDarkMode ? 'bg-emerald-950/70 text-emerald-400 border-emerald-800/60' : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                          borderHover: isDarkMode ? 'hover:border-emerald-500/50 hover:shadow-emerald-950/30' : 'hover:border-emerald-300'
                         },
                         amber: {
                           topBar: 'bg-amber-500',
-                          badge: 'bg-amber-950/70 text-amber-400 border-amber-800/60',
-                          btn: 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white shadow-amber-600/30 ring-1 ring-amber-400/40',
-                          borderHover: 'hover:border-amber-500/50 hover:shadow-amber-950/30'
+                          badge: isDarkMode ? 'bg-amber-950/70 text-amber-400 border-amber-800/60' : 'bg-amber-50 text-amber-700 border-amber-200',
+                          borderHover: isDarkMode ? 'hover:border-amber-500/50 hover:shadow-amber-950/30' : 'hover:border-amber-300'
                         },
                         yellow: {
                           topBar: 'bg-yellow-500',
-                          badge: 'bg-yellow-950/70 text-yellow-300 border-yellow-800/60',
-                          btn: 'bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-slate-950 font-black shadow-yellow-600/30 ring-1 ring-yellow-400/50',
-                          borderHover: 'hover:border-yellow-500/50 hover:shadow-yellow-950/30'
+                          badge: isDarkMode ? 'bg-yellow-950/70 text-yellow-300 border-yellow-800/60' : 'bg-amber-50 text-amber-800 border-amber-200',
+                          borderHover: isDarkMode ? 'hover:border-yellow-500/50 hover:shadow-yellow-950/30' : 'hover:border-amber-300'
                         },
                         blue: {
                           topBar: 'bg-blue-500',
-                          badge: 'bg-blue-950/70 text-blue-400 border-blue-800/60',
-                          btn: 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-600/30 ring-1 ring-blue-400/40',
-                          borderHover: 'hover:border-blue-500/50 hover:shadow-blue-950/30'
+                          badge: isDarkMode ? 'bg-blue-950/70 text-blue-400 border-blue-800/60' : 'bg-blue-50 text-blue-700 border-blue-200',
+                          borderHover: isDarkMode ? 'hover:border-blue-500/50 hover:shadow-blue-950/30' : 'hover:border-blue-300'
                         },
                         indigo: {
                           topBar: 'bg-indigo-500',
-                          badge: 'bg-indigo-950/70 text-indigo-300 border-indigo-800/60',
-                          btn: 'bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-indigo-600/30 ring-1 ring-indigo-400/40',
-                          borderHover: 'hover:border-indigo-500/50 hover:shadow-indigo-950/30'
+                          badge: isDarkMode ? 'bg-indigo-950/70 text-indigo-300 border-indigo-800/60' : 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                          borderHover: isDarkMode ? 'hover:border-indigo-500/50 hover:shadow-indigo-950/30' : 'hover:border-indigo-300'
                         },
                         rose: {
                           topBar: 'bg-rose-500',
-                          badge: 'bg-rose-950/70 text-rose-400 border-rose-800/60',
-                          btn: 'bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white shadow-rose-600/30 ring-1 ring-rose-400/40',
-                          borderHover: 'hover:border-rose-500/50 hover:shadow-rose-950/30'
+                          badge: isDarkMode ? 'bg-rose-950/70 text-rose-400 border-rose-800/60' : 'bg-rose-50 text-rose-700 border-rose-200',
+                          borderHover: isDarkMode ? 'hover:border-rose-500/50 hover:shadow-rose-950/30' : 'hover:border-rose-300'
                         },
                         sky: {
                           topBar: 'bg-sky-500',
-                          badge: 'bg-sky-950/70 text-sky-400 border-sky-800/60',
-                          btn: 'bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white shadow-cyan-600/30 ring-1 ring-cyan-400/40',
-                          borderHover: 'hover:border-sky-500/50 hover:shadow-sky-950/30'
+                          badge: isDarkMode ? 'bg-sky-950/70 text-sky-400 border-sky-800/60' : 'bg-sky-50 text-sky-700 border-sky-200',
+                          borderHover: isDarkMode ? 'hover:border-sky-500/50 hover:shadow-sky-950/30' : 'hover:border-sky-300'
                         },
                         teal: {
                           topBar: 'bg-teal-500',
-                          badge: 'bg-teal-950/70 text-teal-300 border-teal-800/60',
-                          btn: 'bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-teal-600/30 ring-1 ring-teal-400/40',
-                          borderHover: 'hover:border-teal-500/50 hover:shadow-teal-950/30'
+                          badge: isDarkMode ? 'bg-teal-950/70 text-teal-300 border-teal-800/60' : 'bg-teal-50 text-teal-700 border-teal-200',
+                          borderHover: isDarkMode ? 'hover:border-teal-500/50 hover:shadow-teal-950/30' : 'hover:border-teal-300'
                         },
                         purple: {
                           topBar: 'bg-purple-500',
-                          badge: 'bg-purple-950/70 text-purple-300 border-purple-800/60',
-                          btn: 'bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 text-white shadow-purple-600/30 ring-1 ring-purple-400/40',
-                          borderHover: 'hover:border-purple-500/50 hover:shadow-purple-950/30'
+                          badge: isDarkMode ? 'bg-purple-950/70 text-purple-300 border-purple-800/60' : 'bg-purple-50 text-purple-700 border-purple-200',
+                          borderHover: isDarkMode ? 'hover:border-purple-500/50 hover:shadow-purple-950/30' : 'hover:border-purple-300'
                         },
                       };
                       const theme = themeMap[sim.colorTheme] || themeMap.blue;
@@ -2845,41 +3012,57 @@ export default function App() {
                       return (
                         <motion.div
                           key={sim.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleLaunchSim(sim.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleLaunchSim(sim.id);
+                            }
+                          }}
                           variants={{
                             hidden: { opacity: 0, y: 16 },
                             show: { opacity: 1, y: 0, transition: { duration: 0.4 } }
                           }}
                           whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                          className={`sim-card-container group h-full flex flex-col justify-between rounded-2xl p-4 sm:p-5 transition-all duration-300 relative overflow-hidden border shadow-sm ${
+                          className={`sim-card-container group h-full flex flex-col justify-between rounded-2xl p-4 sm:p-5 transition-all duration-300 relative overflow-hidden border shadow-sm cursor-pointer ${
                             isDarkMode
                               ? 'bg-[#0d1424] border-slate-800/80 shadow-black/40 hover:shadow-blue-900/15'
-                              : 'bg-white border-slate-200 shadow-slate-200/50 hover:shadow-xl hover:shadow-blue-500/10'
+                              : 'bg-white border-slate-200/90 shadow-slate-200/50 hover:shadow-xl hover:shadow-slate-900/5'
                           } ${theme.borderHover}`}
                         >
                           {/* Top Accent Strip */}
-                          <div className={`absolute top-0 left-0 right-0 h-1 ${theme.topBar}`} />
+                          <div className={`absolute top-0 left-0 right-0 h-[3px] ${theme.topBar}`} />
                           
                           <div className="flex flex-col gap-2.5 pt-0.5">
-                            {/* SVG Circuit Topology Preview (Suggestion 1) */}
-                            <div className="w-full rounded-xl overflow-hidden border border-slate-800/60 bg-[#070b14] shadow-inner transition-transform duration-300 group-hover:scale-[1.01]">
+                            {/* SVG Circuit Topology Preview */}
+                            <div className={`w-full rounded-xl overflow-hidden border shadow-inner transition-transform duration-300 group-hover:scale-[1.01] ${
+                              isDarkMode ? 'border-slate-800/60 bg-[#070b14]' : 'border-slate-200/80 bg-[#080d18]'
+                            }`}>
                               <TopologyPreviewSVG simId={sim.id} className="w-full h-24" />
                             </div>
 
                             {/* Card Top Badges Row */}
                             <div className="flex items-center justify-between gap-1.5 pt-1">
-                              <div className="flex items-center gap-2">
-                                <span className={`px-2.5 py-0.5 rounded-full text-[9.5px] font-mono font-bold tracking-wider uppercase border ${theme.badge}`}>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-mono font-bold tracking-wider uppercase border shrink-0 ${theme.badge}`}>
                                   {sim.categoryBadge}
                                 </span>
-                                <span className="px-2 py-0.5 rounded-md text-[9.5px] font-mono font-semibold bg-slate-900/80 text-slate-300 border border-slate-700/60">
+                                <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-mono font-semibold border truncate ${
+                                  isDarkMode ? 'bg-slate-900/80 text-slate-300 border-slate-700/60' : 'bg-slate-100 text-slate-600 border-slate-200'
+                                }`}>
                                   {sim.voltage}
                                 </span>
                               </div>
-                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-wider uppercase border ${
-                                sim.difficulty === 'Beginner' ? 'bg-emerald-950/70 text-emerald-400 border-emerald-800/60' :
-                                sim.difficulty === 'Intermediate' ? 'bg-amber-950/70 text-amber-400 border-amber-800/60' :
-                                sim.difficulty === 'Industrial' ? 'bg-yellow-950/70 text-yellow-300 border-yellow-800/60' :
-                                'bg-indigo-950/70 text-indigo-300 border-indigo-800/60'
+                              <span className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-bold tracking-wider uppercase border shrink-0 ${
+                                sim.difficulty === 'Beginner'
+                                  ? isDarkMode ? 'bg-emerald-950/70 text-emerald-400 border-emerald-800/60' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : sim.difficulty === 'Intermediate'
+                                    ? isDarkMode ? 'bg-amber-950/70 text-amber-400 border-amber-800/60' : 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : sim.difficulty === 'Industrial'
+                                      ? isDarkMode ? 'bg-yellow-950/70 text-yellow-300 border-yellow-800/60' : 'bg-orange-50 text-orange-700 border-orange-200'
+                                      : isDarkMode ? 'bg-indigo-950/70 text-indigo-300 border-indigo-800/60' : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                               }`}>
                                 {sim.difficulty}
                               </span>
@@ -2887,11 +3070,18 @@ export default function App() {
 
                             {/* Title & 1-line Description */}
                             <div className="flex flex-col gap-1">
-                              <h3 className={`sim-card-title font-bold text-base transition-colors leading-snug tracking-tight ${
-                                isDarkMode ? 'text-white group-hover:text-blue-400' : 'text-slate-900 group-hover:text-blue-600'
-                              }`}>
-                                {sim.tabName}
-                              </h3>
+                              <div className="flex items-center gap-2">
+                                <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${
+                                  isDarkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                                }`}>
+                                  {renderSimIcon(sim.id, 'w-3.5 h-3.5')}
+                                </div>
+                                <h3 className={`sim-card-title font-bold text-base transition-colors leading-snug tracking-tight m-0 ${
+                                  isDarkMode ? 'text-white group-hover:text-blue-400' : 'text-slate-900 group-hover:text-blue-600'
+                                }`}>
+                                  {sim.tabName}
+                                </h3>
+                              </div>
                               <p className={`text-xs line-clamp-2 leading-relaxed font-normal ${
                                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
                               }`}>
@@ -2914,40 +3104,51 @@ export default function App() {
                             </div>
                           </div>
 
-                          {/* Card Action Bar (Suggestion 2 & 4) */}
-                          <div className={`flex items-center gap-2 mt-3 pt-2.5 border-t ${
+                          {/* Card Action Bar */}
+                          <div className={`flex items-center gap-2 mt-3 pt-3 border-t ${
                             isDarkMode ? 'border-slate-800/80' : 'border-slate-100'
                           }`}>
                             <button
                               type="button"
-                              onClick={() => handleLaunchSim(sim.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleLaunchSim(sim.id);
+                              }}
                               disabled={launchingSimId === sim.id}
-                              className={`sim-card-action-btn flex-1 h-11 min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 ${theme.btn} transition-all select-none shrink-0 cursor-pointer border-none active:scale-[0.98]`}
+                              className={`sim-card-action-btn group/btn flex-1 h-10 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all select-none shrink-0 cursor-pointer border-none active:scale-[0.98] ${
+                                isDarkMode
+                                  ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-600/25'
+                                  : 'bg-slate-900 hover:bg-blue-600 text-white shadow-sm hover:shadow-md hover:shadow-blue-600/20'
+                              }`}
                             >
                               {launchingSimId === sim.id ? (
                                 <>
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  <span>Launching...</span>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin pointer-events-none" />
+                                  <span className="pointer-events-none">Launching...</span>
                                 </>
                               ) : (
                                 <>
-                                  <Play className="w-3.5 h-3.5 fill-current" />
-                                  <span>Launch Simulator</span>
-                                  <ChevronRight className="w-4 h-4 opacity-90 group-hover:translate-x-0.5 transition-transform" />
+                                  <Play className="w-3 h-3 fill-current opacity-90 pointer-events-none" />
+                                  <span className="pointer-events-none">Launch Lab</span>
+                                  <ArrowRight className="w-3.5 h-3.5 opacity-80 group-hover/btn:translate-x-0.5 transition-transform pointer-events-none" />
                                 </>
                               )}
                             </button>
                             <button
                               type="button"
-                              onClick={() => setSpecModalSim(sim)}
-                              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition-all ${
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSpecModalSim(sim);
+                              }}
+                              className={`h-10 px-3 rounded-xl border flex items-center justify-center gap-1.5 text-[11px] font-semibold shrink-0 cursor-pointer transition-all ${
                                 isDarkMode
-                                  ? 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400 hover:text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-600 hover:text-slate-900'
+                                  ? 'bg-slate-900/90 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-white'
+                                  : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
                               }`}
                               title="View Equations, Parameters & Standards"
                             >
-                              <Info className="w-4 h-4" />
+                              <Info className="w-3.5 h-3.5 pointer-events-none" />
+                              <span className="pointer-events-none">Specs</span>
                             </button>
                           </div>
                         </motion.div>
@@ -4236,7 +4437,7 @@ export default function App() {
 
       {/* REUSABLE COMMON FOOTER (Visible across landing page, text pages, and all simulators) */}
       {activeTab && activeTab !== 'overview' && activeTab !== 'methodology' && activeTab !== 'contact' && activeTab !== 'about' && activeTab !== 'privacy' && activeTab !== 'terms' && activeTab !== 'standards' && activeTab !== 'disclaimer' ? (
-        <CommonFooter />
+        <CommonFooter isDarkMode={isDarkMode} />
       ) : (
         <Footer
           isDarkMode={isDarkMode}
