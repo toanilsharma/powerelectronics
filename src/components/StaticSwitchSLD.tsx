@@ -79,7 +79,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
   const [relay25Override, setRelay25Override] = useState<boolean>(false);
   const [transferDrillState, setTransferDrillState] = useState<'idle' | 'bumpless' | 'blocked' | 'flashover'>('idle');
   const [fusesBlown, setFusesBlown] = useState<boolean>(false);
-  const [showTransferScope, setShowTransferScope] = useState<boolean>(true);
+  const [showTransferScope, setShowTransferScope] = useState<boolean>(false);
 
   const handleInitiateTransfer = (target: 'A' | 'B') => {
     if (fusesBlown) return;
@@ -460,9 +460,9 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
   };
 
   return (
-    <div className="relative w-full bg-[#0b0f17] border-2 border-[#1e293b] rounded-2xl p-3 sm:p-4 select-none shadow-2xl font-mono text-slate-100 overflow-hidden">
+    <div className="relative w-full h-full flex flex-col bg-[#0b0f17] border-2 border-[#1e293b] rounded-2xl p-2.5 sm:p-3 select-none shadow-2xl font-mono text-slate-100 overflow-hidden">
       {/* HEADER STATUS BAR & CONTROL ROW */}
-      <div className="flex flex-col gap-2 border-b border-[#1e293b] pb-3 mb-2 text-xs">
+      <div className="flex flex-col gap-1.5 border-b border-[#1e293b] pb-2 mb-1.5 text-xs shrink-0">
         {/* Top Row: STS Status Badge & Interactive Nominal Voltage Rating Selector */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -793,12 +793,12 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         </div>
       )}
 
-      {/* ZOOMABLE & FIT-TO-SCREEN SLD SVG CONTAINER (COMPACT HEIGHT 545px FOR ZERO SCROLLING) */}
+      {/* ZOOMABLE & FIT-TO-SCREEN SLD SVG CONTAINER */}
       <div
-        className="w-full flex items-center justify-center transition-transform duration-75 overflow-hidden"
+        className="w-full flex-1 min-h-0 flex items-center justify-center transition-transform duration-75 overflow-hidden"
         style={{
           transform: `scale(${zoomLevel}) translate(${panPos.x / zoomLevel}px, ${panPos.y / zoomLevel}px)`,
-          transformOrigin: 'center center',
+          transformOrigin: 'center top',
           cursor: zoomLevel > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default',
         }}
         onMouseDown={handleMouseDown}
@@ -806,7 +806,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
-        <svg viewBox="-10 -10 1000 545" preserveAspectRatio="xMidYMin meet" className="w-full h-auto max-h-[76vh] block mx-auto select-none">
+        <svg viewBox="-10 -10 1000 545" preserveAspectRatio="xMidYMin meet" className="w-full h-full max-h-full block mx-auto select-none">
         <defs>
           <pattern id="stsDotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
             <circle cx="3" cy="3" r="1.2" fill="#1e293b" />

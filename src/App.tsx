@@ -756,6 +756,7 @@ export default function App() {
   const [stsBypassSource, setStsBypassSource] = useState<'A' | 'B'>('A');
   const [stsActiveBridge, setStsActiveBridge] = useState<ActiveSource>('A');
   const [stsTransferMode, setStsTransferMode] = useState<STSTransferMode>('MAKE_BEFORE_BREAK');
+  const [stsLeftTab, setStsLeftTab] = useState<'operate' | 'sync' | 'faults'>('operate');
   const [stsIsPaused, setStsIsPaused] = useState<boolean>(false);
   const [stsTimeDilation, setStsTimeDilation] = useState<number>(1);
 
@@ -3401,10 +3402,10 @@ export default function App() {
               />
             )}
 
-            <div className={activeTab === 'foundation-lab' || activeTab === 'soft-starter' || activeTab === 'harmonics' || activeTab === 'dc-dc-converter' || activeTab === 'single-phase-inverter' ? "w-full" : "simulator-grid"}>
+            <div className={activeTab === 'foundation-lab' || activeTab === 'soft-starter' || activeTab === 'harmonics' || activeTab === 'dc-dc-converter' || activeTab === 'single-phase-inverter' ? "w-full" : activeTab === 'static-switch' ? "w-full flex-1 min-h-0 flex flex-col lg:flex-row gap-3 lg:overflow-hidden p-2 sm:p-3" : "simulator-grid"}>
               {/* Controls Column */}
               {activeTab !== 'foundation-lab' && activeTab !== 'soft-starter' && activeTab !== 'harmonics' && activeTab !== 'dc-dc-converter' && activeTab !== 'single-phase-inverter' && (
-                <div className="control-panel flex flex-col gap-3 font-mono">
+                <div className={activeTab === 'static-switch' ? "control-panel w-full lg:w-[320px] xl:w-[340px] shrink-0 lg:h-full lg:overflow-y-auto flex flex-col gap-2.5 font-mono" : "control-panel flex flex-col gap-3 font-mono"}>
                   <div className="panel-heading flex justify-between items-center pb-2 border-b border-[#21262d]">
                     <span className="font-bold text-xs uppercase tracking-wider text-[#c9d1d9]">⚙️ Control Parameters</span>
                     <span className="badge text-[10px] px-2 py-0.5 rounded bg-[#022c22] text-[#3fb950] border border-[#00ff88]/40">ACTIVE</span>
@@ -3412,6 +3413,30 @@ export default function App() {
 
                   {activeTab === 'static-switch' ? (
                     <>
+                      {/* Compact Left Tabs: Operate | Sync/Disturb | Faults/Relays */}
+                      <div className="grid grid-cols-3 gap-1 bg-[#0d1117] p-1 rounded-lg border border-[#21262d] shrink-0">
+                        {([
+                          { id: 'operate', label: 'Operate' },
+                          { id: 'sync', label: 'Sync/Disturb' },
+                          { id: 'faults', label: 'Faults/Relays' },
+                        ] as const).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setStsLeftTab(t.id)}
+                            className={`py-1 px-1.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                              stsLeftTab === t.id
+                                ? 'bg-cyan-600 text-white shadow'
+                                : 'text-[#8b949e] hover:text-white'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {stsLeftTab === 'operate' && (
+                        <>
                       {/* System Load Demand Slider */}
                       <div className="control-group bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-1.5">
                         <div className="control-label flex justify-between text-xs font-semibold">
@@ -3546,111 +3571,231 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* OEM SYNC TOLERANCE RANGE INPUTS CARD (ANSI 25 RELAY) */}
-                      <div className="flex flex-col gap-2 bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d]">
-                        <div className="flex justify-between items-center border-b border-slate-800 pb-1 text-xs font-bold text-[#c9d1d9]">
-                          <span className="flex items-center gap-1 text-amber-400">
-                            🛡️ ANSI 25 Sync Permissive Limits
-                          </span>
-                          <span className="text-[9px] text-slate-400 font-mono">OEM Standard</span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5 text-xs">
-                          {/* Voltage Tol Limit */}
-                          <div className="flex flex-col gap-0.5 bg-[#161b22] p-1.5 rounded border border-[#21262d]">
-                            <span className="text-[#8b949e] text-[9px] font-bold">Volt ΔV:</span>
-                            <div className="flex items-center gap-0.5">
-                              <span className="text-amber-400 font-bold text-[10px]">±</span>
-                              <input
-                                type="number"
-                                min="0.5"
-                                max="15"
-                                step="0.5"
-                                value={stsVoltTolerance}
-                                onChange={(e) => setStsVoltTolerance(Math.max(0.5, Math.min(15, Number(e.target.value))))}
-                                className="w-full bg-[#0d1117] border border-slate-700 rounded px-1 py-0.5 text-amber-300 font-bold text-xs text-center focus:outline-none focus:border-amber-400"
-                              />
-                              <span className="text-slate-400 text-[9px]">%</span>
-                            </div>
-                          </div>
-
-                          {/* Freq Tol Limit */}
-                          <div className="flex flex-col gap-0.5 bg-[#161b22] p-1.5 rounded border border-[#21262d]">
-                            <span className="text-[#8b949e] text-[9px] font-bold">Freq Δf:</span>
-                            <div className="flex items-center gap-0.5">
-                              <span className="text-amber-400 font-bold text-[10px]">±</span>
-                              <input
-                                type="number"
-                                min="0.01"
-                                max="1.0"
-                                step="0.01"
-                                value={stsFreqTolerance}
-                                onChange={(e) => setStsFreqTolerance(Math.max(0.01, Math.min(1.0, Number(e.target.value))))}
-                                className="w-full bg-[#0d1117] border border-slate-700 rounded px-1 py-0.5 text-amber-300 font-bold text-xs text-center focus:outline-none focus:border-amber-400"
-                              />
-                              <span className="text-slate-400 text-[9px]">Hz</span>
-                            </div>
-                          </div>
-
-                          {/* Phase Angle Tol Limit */}
-                          <div className="flex flex-col gap-0.5 bg-[#161b22] p-1.5 rounded border border-[#21262d]">
-                            <span className="text-[#8b949e] text-[9px] font-bold">Phase Δθ:</span>
-                            <div className="flex items-center gap-0.5">
-                              <span className="text-amber-400 font-bold text-[10px]">±</span>
-                              <input
-                                type="number"
-                                min="0.5"
-                                max="15"
-                                step="0.5"
-                                value={stsPhaseTolerance}
-                                onChange={(e) => setStsPhaseTolerance(Math.max(0.5, Math.min(15, Number(e.target.value))))}
-                                className="w-full bg-[#0d1117] border border-slate-700 rounded px-1 py-0.5 text-amber-300 font-bold text-xs text-center focus:outline-none focus:border-amber-400"
-                              />
-                              <span className="text-slate-400 text-[9px]">°</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* System Nominal Voltage Selector */}
-                      <div className="metric-card bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-1.5">
-                        <div className="flex justify-between items-center">
-                          <span className="metric-label text-xs text-slate-400 font-bold uppercase">System AC Rating</span>
-                          <span className={`text-xs px-2 py-0.5 rounded font-bold ${isStsSyncOk ? 'bg-[#022c22] text-[#3fb950] border border-[#00ff88]/40' : 'bg-[#450a0a] text-[#f85149] border border-[#f85149]/40'}`}>
-                            {isStsSyncOk ? 'PERMISSIVE' : 'UNSYNC'}
+                      {/* Transfer Mode & Manual Transfer Controls */}
+                      <div className="bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-2">
+                        <div className="flex justify-between items-center text-[11px] font-bold text-[#c9d1d9]">
+                          <span>Thyristor Transfer Mode</span>
+                          <span className="text-[10px] text-emerald-400">
+                            {stsTransferMode === 'MAKE_BEFORE_BREAK' ? 'MBB' : 'BBM'}
                           </span>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="grid grid-cols-2 gap-1.5">
                           <button
-                            onClick={() => {
-                              setStsNominalVoltage('110V');
-                              setStsVoltage1(110);
-                              setStsVoltage2(110);
-                            }}
-                            className={`flex-1 py-1 rounded text-xs font-bold transition-all ${
-                              stsNominalVoltage === '110V'
-                                ? 'bg-amber-500/20 text-amber-300 border border-amber-400 font-extrabold'
-                                : 'bg-slate-800 text-slate-400 hover:text-white'
+                            type="button"
+                            onClick={() => stsTransferMode !== 'MAKE_BEFORE_BREAK' && setStsTransferMode('MAKE_BEFORE_BREAK')}
+                            className={`py-1.5 px-2 rounded text-[10px] font-bold border cursor-pointer ${
+                              stsTransferMode === 'MAKE_BEFORE_BREAK'
+                                ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300'
+                                : 'bg-[#161b22] border-[#30363d] text-[#8b949e]'
                             }`}
                           >
-                            110V AC
+                            Make-Before-Break
                           </button>
                           <button
-                            onClick={() => {
-                              setStsNominalVoltage('220V');
-                              setStsVoltage1(220);
-                              setStsVoltage2(220);
-                            }}
-                            className={`flex-1 py-1 rounded text-xs font-bold transition-all ${
-                              stsNominalVoltage === '220V'
-                                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400 font-extrabold'
-                                : 'bg-slate-800 text-slate-400 hover:text-white'
+                            type="button"
+                            onClick={() => stsTransferMode !== 'BREAK_BEFORE_MAKE' && setStsTransferMode('BREAK_BEFORE_MAKE')}
+                            className={`py-1.5 px-2 rounded text-[10px] font-bold border cursor-pointer ${
+                              stsTransferMode === 'BREAK_BEFORE_MAKE'
+                                ? 'bg-amber-600/25 border-amber-500 text-amber-300'
+                                : 'bg-[#161b22] border-[#30363d] text-[#8b949e]'
                             }`}
                           >
-                            220V AC
+                            Break-Before-Make
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleStsTransferToB}
+                            className="py-1.5 px-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            A → B
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleStsTransferToA}
+                            className="py-1.5 px-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            B → A
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleStsEmergencyTransfer}
+                            className="py-1.5 px-1.5 rounded bg-rose-700 hover:bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            Fast &lt;4ms
                           </button>
                         </div>
                       </div>
+
+                      {/* Maintenance Bypass (52-Q3) & Source */}
+                      <div className="bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-1.5">
+                        <div className="flex justify-between items-center text-[11px] font-bold text-amber-300">
+                          <span>Maintenance Bypass (52-Q3)</span>
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded ${stsQ3BypassClosed ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'}`}>
+                            {stsQ3BypassClosed ? 'CLOSED' : 'ISOLATED'}
+                          </span>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setStsBypassSource('A')}
+                            className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                              stsBypassSource === 'A' ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300' : 'bg-[#161b22] border-[#30363d] text-[#8b949e]'
+                            }`}
+                          >
+                            SRC A
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStsBypassSource('B')}
+                            className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                              stsBypassSource === 'B' ? 'bg-cyan-600/25 border-cyan-500 text-cyan-300' : 'bg-[#161b22] border-[#30363d] text-[#8b949e]'
+                            }`}
+                          >
+                            SRC B
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStsQ3BypassClosed(!stsQ3BypassClosed)}
+                            className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                              stsQ3BypassClosed ? 'bg-amber-600 text-white border-amber-400' : 'bg-[#161b22] text-slate-300 border-[#30363d]'
+                            }`}
+                          >
+                            {stsQ3BypassClosed ? 'OPEN Q3' : 'CLOSE Q3'}
+                          </button>
+                        </div>
+                      </div>
+                      </>
+                      )}
+
+                      {stsLeftTab === 'sync' && (
+                        <>
+                          {/* OEM SYNC TOLERANCE RANGE INPUTS CARD (ANSI 25 RELAY) */}
+                          <div className="flex flex-col gap-2 bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d]">
+                            <div className="flex justify-between items-center border-b border-slate-800 pb-1 text-xs font-bold text-[#c9d1d9]">
+                              <span className="flex items-center gap-1 text-amber-400">
+                                ANSI 25 Sync Permissive Limits
+                              </span>
+                              <span className="text-[9px] text-slate-400 font-mono">OEM Standard</span>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5 text-xs">
+                              <div className="flex flex-col gap-0.5 bg-[#161b22] p-1.5 rounded border border-[#21262d]">
+                                <span className="text-[#8b949e] text-[9px] font-bold">Volt ΔV:</span>
+                                <div className="flex items-center gap-0.5">
+                                  <span className="text-amber-400 font-bold text-[10px]">±</span>
+                                  <input
+                                    type="number"
+                                    min="0.5"
+                                    max="15"
+                                    step="0.5"
+                                    value={stsVoltTolerance}
+                                    onChange={(e) => setStsVoltTolerance(Math.max(0.5, Math.min(15, Number(e.target.value))))}
+                                    className="w-full bg-[#0d1117] border border-slate-700 rounded px-1 py-0.5 text-amber-300 font-bold text-xs text-center focus:outline-none focus:border-amber-400"
+                                  />
+                                  <span className="text-slate-400 text-[9px]">%</span>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col gap-0.5 bg-[#161b22] p-1.5 rounded border border-[#21262d]">
+                                <span className="text-[#8b949e] text-[9px] font-bold">Freq Δf:</span>
+                                <div className="flex items-center gap-0.5">
+                                  <span className="text-amber-400 font-bold text-[10px]">±</span>
+                                  <input
+                                    type="number"
+                                    min="0.01"
+                                    max="1.0"
+                                    step="0.01"
+                                    value={stsFreqTolerance}
+                                    onChange={(e) => setStsFreqTolerance(Math.max(0.01, Math.min(1.0, Number(e.target.value))))}
+                                    className="w-full bg-[#0d1117] border border-slate-700 rounded px-1 py-0.5 text-amber-300 font-bold text-xs text-center focus:outline-none focus:border-amber-400"
+                                  />
+                                  <span className="text-slate-400 text-[9px]">Hz</span>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col gap-0.5 bg-[#161b22] p-1.5 rounded border border-[#21262d]">
+                                <span className="text-[#8b949e] text-[9px] font-bold">Phase Δθ:</span>
+                                <div className="flex items-center gap-0.5">
+                                  <span className="text-amber-400 font-bold text-[10px]">±</span>
+                                  <input
+                                    type="number"
+                                    min="0.5"
+                                    max="15"
+                                    step="0.5"
+                                    value={stsPhaseTolerance}
+                                    onChange={(e) => setStsPhaseTolerance(Math.max(0.5, Math.min(15, Number(e.target.value))))}
+                                    className="w-full bg-[#0d1117] border border-slate-700 rounded px-1 py-0.5 text-amber-300 font-bold text-xs text-center focus:outline-none focus:border-amber-400"
+                                  />
+                                  <span className="text-slate-400 text-[9px]">°</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Source B Sync Offsets */}
+                          <div className="bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-2">
+                            <div className="flex justify-between items-center text-[11px] font-bold text-[#c9d1d9]">
+                              <span>Source B Sync Offsets</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStsPhaseBOffset(0);
+                                  setStsFreqBOffset(0);
+                                  setStsVoltageBOffset(0);
+                                }}
+                                className="text-[10px] text-cyan-400 hover:underline cursor-pointer"
+                              >
+                                Zero Offsets
+                              </button>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <div className="flex justify-between text-[11px]">
+                                <span className="text-[#8b949e]">Phase Offset (Δθ)</span>
+                                <span className="font-bold text-cyan-300">{stsPhaseBOffset >= 0 ? '+' : ''}{stsPhaseBOffset.toFixed(1)}°</span>
+                              </div>
+                              <input type="range" min="-30" max="30" step="0.5" value={stsPhaseBOffset} onChange={(e) => setStsPhaseBOffset(Number(e.target.value))} className="w-full h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-cyan-500" />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <div className="flex justify-between text-[11px]">
+                                <span className="text-[#8b949e]">Freq Offset (Δf)</span>
+                                <span className="font-bold text-cyan-300">{stsFreqBOffset >= 0 ? '+' : ''}{stsFreqBOffset.toFixed(2)} Hz</span>
+                              </div>
+                              <input type="range" min="-0.5" max="0.5" step="0.01" value={stsFreqBOffset} onChange={(e) => setStsFreqBOffset(Number(e.target.value))} className="w-full h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-cyan-500" />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <div className="flex justify-between text-[11px]">
+                                <span className="text-[#8b949e]">Voltage Offset (ΔV)</span>
+                                <span className="font-bold text-cyan-300">{stsVoltageBOffset >= 0 ? '+' : ''}{stsVoltageBOffset.toFixed(1)}%</span>
+                              </div>
+                              <input type="range" min="-15" max="15" step="0.5" value={stsVoltageBOffset} onChange={(e) => setStsVoltageBOffset(Number(e.target.value))} className="w-full h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-cyan-500" />
+                            </div>
+                          </div>
+
+                          {/* 1-Click Grid Disturbance Scenarios */}
+                          <div className="bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-1.5">
+                            <span className="text-[11px] font-bold text-amber-300">1-Click Grid Disturbances</span>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button type="button" onClick={() => { setStsVoltageBOffset(0); setStsPhaseBOffset(0); setStsFreqBOffset(0); }} className="py-1.5 px-2 rounded bg-emerald-900/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold cursor-pointer">Normal Sync</button>
+                              <button type="button" onClick={() => setStsVoltageBOffset(-20)} className="py-1.5 px-2 rounded bg-amber-900/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold cursor-pointer">Sag (-20%)</button>
+                              <button type="button" onClick={() => setStsVoltageBOffset(15)} className="py-1.5 px-2 rounded bg-amber-900/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold cursor-pointer">Swell (+15%)</button>
+                              <button type="button" onClick={() => setStsPhaseBOffset(30)} className="py-1.5 px-2 rounded bg-rose-900/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold cursor-pointer">Phase (+30°)</button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {stsLeftTab === 'faults' && (
+                        <div className="flex flex-col gap-2">
+                          <StaticSwitchFaultPanel
+                            faults={stsFaults}
+                            onTriggerFault={(faultKey) => handleTriggerStsFault(faultKey)}
+                            onResetFaults={handleResetStsFaults}
+                            relays={stsRelays}
+                          />
+                        </div>
+                      )}
                     </>
                   ) : (
                     <>
@@ -3694,7 +3839,7 @@ export default function App() {
               )}
 
               {/* Output / Waveform Visualizer & SLD Diagram */}
-              <div className="output-panel w-full max-w-full" style={{ overflow: 'visible' }}>
+              <div className={activeTab === 'static-switch' ? "output-panel flex-1 min-w-0 lg:h-full flex flex-col lg:overflow-hidden" : "output-panel w-full max-w-full"} style={{ overflow: activeTab === 'static-switch' ? undefined : 'visible' }}>
                 {activeTab === 'foundation-lab' ? (
                   <PowerSimFoundationLab
                     onNavigateToOverview={() => setActiveTab(null)}
@@ -3940,9 +4085,9 @@ export default function App() {
                     )}
                   </div>
                 ) : activeTab === 'static-switch' ? (
-                  <div className="flex flex-col gap-6 w-full items-start">
+                  <div className="flex flex-col gap-2.5 w-full lg:h-full lg:overflow-hidden items-stretch">
                     {/* SUB-TAB NAVIGATION BAR */}
-                    <div className="w-full flex flex-col md:flex-row items-center justify-between bg-[#161b22] border border-[#30363d] rounded-xl p-3 gap-3 shadow-md">
+                    <div className="w-full flex flex-col md:flex-row items-center justify-between bg-[#161b22] border border-[#30363d] rounded-xl px-3 py-2 gap-2 shadow-md shrink-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           onClick={() => setStsSubTab('sld')}
@@ -4004,13 +4149,11 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* SUB-TAB 1: INTEGRATED WORKBENCH MATCHING SINGLE 6-PULSE CHARGER LAYOUT */}
+                    {/* SUB-TAB 1: LOCKED 100vh 3-COLUMN WORKBENCH (NO 4-PAGE SCROLL) */}
                     {stsSubTab === 'sld' && (
-                      <div className="flex flex-col gap-6 w-full">
-                        {/* TOP ROW: SLD on LEFT 70%, Synchroscope, Dual Waveforms & Telemetry on RIGHT 30% */}
-                        <div className="flex flex-col xl:flex-row gap-5 w-full items-start">
-                          {/* LEFT 70%: Single Line Diagram */}
-                          <div className="w-full xl:w-[70%] min-w-0">
+                      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-3 w-full lg:overflow-hidden">
+                        {/* CENTER: Single Line Diagram */}
+                        <div className="w-full h-full min-h-0 overflow-hidden">
                             <StaticSwitchSLD
                               qaClosed={stsQAClosed}
                               qbClosed={stsQBClosed}
@@ -4039,7 +4182,7 @@ export default function App() {
                           </div>
 
                           {/* RIGHT 30%: Synchroscope, Live Dual Input Waveforms & Conduction Results */}
-                          <div className="w-full xl:w-[30%] flex flex-col gap-3 shrink-0 pb-14">
+                          <div className="w-full h-full overflow-y-auto flex flex-col gap-3 shrink-0 pb-14">
                             {/* SYNCHROSCOPE DISPLAY & LIVE DUAL INPUT AC WAVEFORMS */}
                             <StaticSwitchSynchroscope
                               voltageA={stsVoltageAUpstream}
@@ -4182,64 +4325,6 @@ export default function App() {
                             </div>
                           </div>
                         </div>
-
-                        {/* MIDDLE ROW: CONTROL PANEL (LEFT) + SOP PANEL (RIGHT) */}
-                        <div className="w-full">
-                          <StaticSwitchControlsAndSOP
-                            v1={stsVoltage1}
-                            onV1Change={setStsVoltage1}
-                            f1={stsFreq1}
-                            onF1Change={setStsFreq1}
-                            phase1={stsPhase1}
-                            onPhase1Change={setStsPhase1}
-                            v2={stsVoltage2}
-                            onV2Change={setStsVoltage2}
-                            f2={stsFreq2}
-                            onF2Change={setStsFreq2}
-                            phase2={stsPhase2}
-                            onPhase2Change={setStsPhase2}
-                            voltTolerance={stsVoltTolerance}
-                            onVoltToleranceChange={setStsVoltTolerance}
-                            freqTolerance={stsFreqTolerance}
-                            onFreqToleranceChange={setStsFreqTolerance}
-                            phaseTolerance={stsPhaseTolerance}
-                            onPhaseToleranceChange={setStsPhaseTolerance}
-                            phaseBOffset={stsPhaseBOffset}
-                            onPhaseBChange={setStsPhaseBOffset}
-                            freqBOffset={stsFreqBOffset}
-                            onFreqBChange={setStsFreqBOffset}
-                            voltageBOffset={stsVoltageBOffset}
-                            onVoltageBChange={setStsVoltageBOffset}
-                            nominalVoltageRating={stsNominalVoltage}
-                            onSelectNominalVoltage={(v) => setStsNominalVoltage(v)}
-                            transferMode={stsTransferMode}
-                            onToggleTransferMode={() =>
-                              setStsTransferMode(
-                                stsTransferMode === 'MAKE_BEFORE_BREAK' ? 'BREAK_BEFORE_MAKE' : 'MAKE_BEFORE_BREAK'
-                              )
-                            }
-                            activeBridge={stsActiveBridge}
-                            isSyncOk={isStsSyncOk}
-                            onTransferToB={handleStsTransferToB}
-                            onTransferToA={handleStsTransferToA}
-                            onEmergencyTransfer={handleStsEmergencyTransfer}
-                            q3Closed={stsQ3BypassClosed}
-                            onToggleQ3={() => setStsQ3BypassClosed(!stsQ3BypassClosed)}
-                            bypassSource={stsBypassSource}
-                            onSelectBypassSource={(src) => setStsBypassSource(src)}
-                          />
-                        </div>
-
-                        {/* BOTTOM ROW: FAULT INJECTION & PROTECTION LOGIC PANEL */}
-                        <div className="w-full">
-                          <StaticSwitchFaultPanel
-                            faults={stsFaults}
-                            onTriggerFault={(faultKey) => handleTriggerStsFault(faultKey)}
-                            onResetFaults={handleResetStsFaults}
-                            relays={stsRelays}
-                          />
-                        </div>
-                      </div>
                     )}
 
                     {/* SUB-TAB 2: TRANSFER QUALIFICATION MATRIX & SYNCHROSCOPE */}
