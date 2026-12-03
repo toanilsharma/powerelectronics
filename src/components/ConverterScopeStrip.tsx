@@ -26,6 +26,9 @@ interface ConverterScopeStripProps {
   isEngineRunning: boolean;
   visualPhase?: 'ON' | 'OFF';
   learnMode?: boolean;
+  isFrozen?: boolean;
+  onToggleFreeze?: () => void;
+  timeDilation?: number;
 }
 
 export const ConverterScopeStrip: React.FC<ConverterScopeStripProps> = ({
@@ -41,10 +44,18 @@ export const ConverterScopeStrip: React.FC<ConverterScopeStripProps> = ({
   isEngineRunning,
   visualPhase = 'ON',
   learnMode = true,
+  isFrozen: controlledFrozen,
+  onToggleFreeze,
+  timeDilation = 1.0,
 }) => {
   const Iout = propIout !== undefined && !isNaN(propIout) ? propIout : Math.max(0.1, Math.abs(Vout) / 10);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [isFrozen, setIsFrozen] = useState(false);
+  const [localFrozen, setLocalFrozen] = useState(false);
+  const isFrozen = controlledFrozen !== undefined ? controlledFrozen : localFrozen;
+  const handleToggleFreeze = () => {
+    if (onToggleFreeze) onToggleFreeze();
+    else setLocalFrozen((f) => !f);
+  };
   const [autoZoomRipple, setAutoZoomRipple] = useState(true);
   const [showLegend, setShowLegend] = useState(true);
   const [cursorX, setCursorX] = useState(200);
@@ -65,8 +76,9 @@ export const ConverterScopeStrip: React.FC<ConverterScopeStripProps> = ({
     let startTime = performance.now();
 
     const updateCursor = (now: number) => {
-      const elapsed = (now - startTime) % 1300; // 1300ms cycle matching SLD phase
-      const ratio = elapsed / 1300;
+      const cycleMs = 1300 / Math.max(0.0001, timeDilation);
+      const elapsed = (now - startTime) % cycleMs;
+      const ratio = elapsed / cycleMs;
       const x = 70 + ratio * 680;
       setCursorX(x);
       animId = requestAnimationFrame(updateCursor);
@@ -74,7 +86,7 @@ export const ConverterScopeStrip: React.FC<ConverterScopeStripProps> = ({
 
     animId = requestAnimationFrame(updateCursor);
     return () => cancelAnimationFrame(animId);
-  }, [isFrozen, isEngineRunning]);
+  }, [isFrozen, isEngineRunning, timeDilation]);
 
   // Waveform Path Definitions (x: 70 to 750, 2 full PWM periods = 2 * Tsw)
   // Waveform Path Definitions (x: 70 to 750, 2 full PWM periods = 2 * Tsw)
@@ -242,7 +254,7 @@ export const ConverterScopeStrip: React.FC<ConverterScopeStripProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setIsFrozen(!isFrozen)}
+            onClick={handleToggleFreeze}
             className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 min-h-[32px] ${
               isFrozen
                 ? 'bg-amber-500 text-black border-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.4)]'

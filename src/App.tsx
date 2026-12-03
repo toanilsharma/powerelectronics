@@ -756,6 +756,8 @@ export default function App() {
   const [stsBypassSource, setStsBypassSource] = useState<'A' | 'B'>('A');
   const [stsActiveBridge, setStsActiveBridge] = useState<ActiveSource>('A');
   const [stsTransferMode, setStsTransferMode] = useState<STSTransferMode>('MAKE_BEFORE_BREAK');
+  const [stsIsPaused, setStsIsPaused] = useState<boolean>(false);
+  const [stsTimeDilation, setStsTimeDilation] = useState<number>(1);
 
   const [stsAutoTransferEnabled, setStsAutoTransferEnabled] = useState<boolean>(true);
   const [stsSourceAPowerStopped, setStsSourceAPowerStopped] = useState<boolean>(false);
@@ -4029,11 +4031,15 @@ export default function App() {
                               faults={stsFaults}
                               nominalVoltageRating={stsNominalVoltage}
                               onSelectNominalVoltage={(v) => setStsNominalVoltage(v)}
+                              isPaused={stsIsPaused}
+                              onTogglePause={() => setStsIsPaused((p) => !p)}
+                              timeDilation={stsTimeDilation}
+                              onTimeDilationChange={setStsTimeDilation}
                             />
                           </div>
 
                           {/* RIGHT 30%: Synchroscope, Live Dual Input Waveforms & Conduction Results */}
-                          <div className="w-full xl:w-[30%] flex flex-col gap-3 shrink-0">
+                          <div className="w-full xl:w-[30%] flex flex-col gap-3 shrink-0 pb-14">
                             {/* SYNCHROSCOPE DISPLAY & LIVE DUAL INPUT AC WAVEFORMS */}
                             <StaticSwitchSynchroscope
                               voltageA={stsVoltageAUpstream}
@@ -4049,6 +4055,8 @@ export default function App() {
                               deltaVoltPct={stsDeltaVoltPct}
                               nominalVoltage={stsNominalVoltage}
                               phaseTolerance={stsPhaseTolerance}
+                              isPaused={stsIsPaused}
+                              timeDilation={stsTimeDilation}
                             />
 
                             {/* REAL-TIME TELEMETRY & RESULTS CARD */}

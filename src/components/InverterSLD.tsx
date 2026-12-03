@@ -413,27 +413,40 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-2 w-full h-full min-h-[460px] font-mono select-none">
-      {/* 1. UNIVERSAL SIMULATION CONTROL HUD (Rec 2 & 3: 0.0001x to 1x, Stepping, Live Clock) */}
-      <SimulationControlHUD
-        isPaused={isPaused}
-        onTogglePause={() => setIsPaused(!isPaused)}
-        timeDilation={timeDilation}
-        onTimeDilationChange={(d) => setTimeDilation(d)}
-        simTimeUs={simTimeUs}
-        onStepForward={handleStepForward}
-        onStepBackward={handleStepBackward}
-        onResetTime={handleResetTime}
-        switchingFreqHz={fc}
-        periodProgressPct={((spwmAngleRad % (2 * Math.PI)) / (2 * Math.PI)) * 100}
-        activeStateText={
-          isFreewheeling
-            ? '⚡ BODY DIODES FREEWHEELING (REGEN)'
-            : isPositivePhase
-            ? '⚡ S1/S2 CONDUCTING (+HALF CYCLE)'
-            : '⚡ S3/S4 CONDUCTING (-HALF CYCLE)'
-        }
-      />
+    <div className="flex flex-col gap-1.5 w-full h-full min-h-0 font-mono select-none">
+      {/* 1. COMPACT PLAYBACK & SPEED STRIP (replaces tall HUD to fit 100vh) */}
+      <div className="flex items-center justify-between gap-2 px-2.5 py-1 bg-[#070b14] border border-[#1e293b] rounded-xl text-xs shrink-0">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsPaused(!isPaused)}
+            className={`px-2 py-0.5 rounded text-[10px] font-mono font-extrabold border cursor-pointer ${
+              !isPaused ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-amber-600 text-white border-amber-400'
+            }`}
+          >
+            {!isPaused ? '⏸ LIVE' : '▶ PAUSED'}
+          </button>
+          {[1, 0.1, 0.01, 0.001, 0.0001].map((spd) => (
+            <button
+              key={spd}
+              type="button"
+              onClick={() => setTimeDilation(spd)}
+              className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold border cursor-pointer ${
+                timeDilation === spd ? 'bg-cyan-600 text-white border-cyan-400' : 'bg-[#0d1117] text-slate-400 border-slate-700 hover:text-white'
+              }`}
+            >
+              {spd === 1 ? '1x' : spd}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 text-[10px] text-slate-300">
+          <span className="text-amber-300 font-bold">
+            {isFreewheeling ? 'BODY DIODES FREEWHEELING' : isPositivePhase ? 'S1/S2 (+HALF)' : 'S3/S4 (-HALF)'}
+          </span>
+          <span className="text-slate-500">|</span>
+          <span className="text-slate-400">t: {simTimeUs.toFixed(0)}µs</span>
+        </div>
+      </div>
 
       {/* TOP CANVAS CONTROLS & HEADER STRIP */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-[#070b14] border-2 border-[#1e293b] rounded-xl text-xs shrink-0">
@@ -804,7 +817,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
             <line x1="50" y1="167" x2="50" y2="181" stroke={ENERGIZED_COLOR} strokeWidth="2.5" />
             <line x1="40" y1="187" x2="60" y2="187" stroke="#94a3b8" strokeWidth="2.5" />
             <text x="50" y="220" fill="#00e5a0" fontSize="11" fontWeight="bold" textAnchor="middle">+{Vdc}V DC</text>
-            <text x="50" y="233" fill="#64748b" fontSize="8" fontWeight="bold" textAnchor="middle">DC SOURCE</text>
+            <text x="50" y="233" fill="#64748b" fontSize="10" fontWeight="bold" textAnchor="middle">DC SOURCE</text>
           </g>
 
           {/* 2. BREAKER 52-Q1 (DC INPUT) */}
@@ -869,8 +882,8 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 <text x="216" y="185">−</text>
               </g>
             )}
-            <text x="200" y="198" fill="#34d399" fontSize="8.5" fontWeight="bold" textAnchor="middle">Cdc 2200µF</text>
-            <text x="200" y="209" fill="#38bdf8" fontSize="7.5" fontWeight="bold" textAnchor="middle">
+            <text x="200" y="198" fill="#34d399" fontSize="10" fontWeight="bold" textAnchor="middle">Cdc 2200µF</text>
+            <text x="200" y="209" fill="#38bdf8" fontSize="9.5" fontWeight="bold" textAnchor="middle">
               {fmt(0.5 * (2200 * 1e-6) * Math.pow(Vdc, 2), 1)}J
             </text>
           </g>
@@ -890,10 +903,10 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
               filter={isS1On ? 'url(#glow-emerald)' : undefined}
             />
             <text x="280" y="120" fill="#ffffff" fontSize="11" fontWeight="extrabold" textAnchor="middle">S1</text>
-            <text x="280" y="133" fill={isS1On ? '#00e5a0' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+            <text x="280" y="133" fill={isS1On ? '#00e5a0' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
               {isS1On ? 'ON' : 'OFF'}
             </text>
-            <text x="280" y="86" fill="#38bdf8" fontSize="9" fontWeight="bold" textAnchor="middle">LEG A (TOP)</text>
+            <text x="280" y="86" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">LEG A (TOP)</text>
 
             {/* Antiparallel Body Diode D1 (Rec 15: Glowing Halo on Freewheeling) */}
             <g opacity={isD1Conducting ? 1.0 : 0.7}>
@@ -909,7 +922,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 filter={isD1Conducting ? 'url(#glow-amber)' : undefined}
               />
               <line x1="233" y1="112" x2="247" y2="112" stroke={isD1Conducting ? '#fef08a' : '#64748b'} strokeWidth={isD1Conducting ? '2.5' : '2'} />
-              <text x="238" y="104" fill={isD1Conducting ? '#fef08a' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+              <text x="238" y="104" fill={isD1Conducting ? '#fef08a' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
                 {isD1Conducting ? 'D1 ⚡ REGEN' : 'D1'}
               </text>
             </g>
@@ -930,10 +943,10 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
               filter={isS2On ? 'url(#glow-emerald)' : undefined}
             />
             <text x="280" y="240" fill="#ffffff" fontSize="11" fontWeight="extrabold" textAnchor="middle">S2</text>
-            <text x="280" y="253" fill={isS2On ? '#00e5a0' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+            <text x="280" y="253" fill={isS2On ? '#00e5a0' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
               {isS2On ? 'ON' : 'OFF'}
             </text>
-            <text x="280" y="280" fill="#64748b" fontSize="8" fontWeight="bold" textAnchor="middle">LEG A (BTM)</text>
+            <text x="280" y="280" fill="#64748b" fontSize="10" fontWeight="bold" textAnchor="middle">LEG A (BTM)</text>
 
             {/* Antiparallel Body Diode D2 (Rec 15: Glowing Halo on Freewheeling) */}
             <g opacity={isD2Conducting ? 1.0 : 0.7}>
@@ -949,7 +962,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 filter={isD2Conducting ? 'url(#glow-amber)' : undefined}
               />
               <line x1="233" y1="232" x2="247" y2="232" stroke={isD2Conducting ? '#fef08a' : '#64748b'} strokeWidth={isD2Conducting ? '2.5' : '2'} />
-              <text x="238" y="224" fill={isD2Conducting ? '#fef08a' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+              <text x="238" y="224" fill={isD2Conducting ? '#fef08a' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
                 {isD2Conducting ? 'D2 ⚡ REGEN' : 'D2'}
               </text>
             </g>
@@ -970,10 +983,10 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
               filter={isS3On ? 'url(#glow-emerald)' : undefined}
             />
             <text x="380" y="120" fill="#ffffff" fontSize="11" fontWeight="extrabold" textAnchor="middle">S3</text>
-            <text x="380" y="133" fill={isS3On ? '#00e5a0' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+            <text x="380" y="133" fill={isS3On ? '#00e5a0' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
               {isS3On ? 'ON' : 'OFF'}
             </text>
-            <text x="380" y="86" fill="#38bdf8" fontSize="9" fontWeight="bold" textAnchor="middle">LEG B (TOP)</text>
+            <text x="380" y="86" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">LEG B (TOP)</text>
 
             {/* Antiparallel Body Diode D3 (Rec 15: Glowing Halo on Freewheeling) */}
             <g opacity={isD3Conducting ? 1.0 : 0.7}>
@@ -989,7 +1002,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 filter={isD3Conducting ? 'url(#glow-amber)' : undefined}
               />
               <line x1="413" y1="112" x2="427" y2="112" stroke={isD3Conducting ? '#fef08a' : '#64748b'} strokeWidth={isD3Conducting ? '2.5' : '2'} />
-              <text x="420" y="104" fill={isD3Conducting ? '#fef08a' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+              <text x="420" y="104" fill={isD3Conducting ? '#fef08a' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
                 {isD3Conducting ? 'D3 ⚡ REGEN' : 'D3'}
               </text>
             </g>
@@ -1010,10 +1023,10 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
               filter={isS4On ? 'url(#glow-emerald)' : undefined}
             />
             <text x="380" y="240" fill="#ffffff" fontSize="11" fontWeight="extrabold" textAnchor="middle">S4</text>
-            <text x="380" y="253" fill={isS4On ? '#00e5a0' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+            <text x="380" y="253" fill={isS4On ? '#00e5a0' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
               {isS4On ? 'ON' : 'OFF'}
             </text>
-            <text x="380" y="280" fill="#64748b" fontSize="8" fontWeight="bold" textAnchor="middle">LEG B (BTM)</text>
+            <text x="380" y="280" fill="#64748b" fontSize="10" fontWeight="bold" textAnchor="middle">LEG B (BTM)</text>
 
             {/* Antiparallel Body Diode D4 (Rec 15: Glowing Halo on Freewheeling) */}
             <g opacity={isD4Conducting ? 1.0 : 0.7}>
@@ -1029,7 +1042,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 filter={isD4Conducting ? 'url(#glow-amber)' : undefined}
               />
               <line x1="413" y1="232" x2="427" y2="232" stroke={isD4Conducting ? '#fef08a' : '#64748b'} strokeWidth={isD4Conducting ? '2.5' : '2'} />
-              <text x="420" y="224" fill={isD4Conducting ? '#fef08a' : '#64748b'} fontSize="8" fontWeight="bold" textAnchor="middle">
+              <text x="420" y="224" fill={isD4Conducting ? '#fef08a' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
                 {isD4Conducting ? 'D4 ⚡ REGEN' : 'D4'}
               </text>
             </g>
@@ -1166,10 +1179,10 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 <text x="280" y="174" fill="#ffffff" fontSize="9.5" fontWeight="900" textAnchor="middle">
                   🚨 HIGH-ENERGY PLASMA ARC FLASH!
                 </text>
-                <text x="280" y="188" fill="#fca5a5" fontSize="8" fontWeight="bold" textAnchor="middle">
+                <text x="280" y="188" fill="#fca5a5" fontSize="10" fontWeight="bold" textAnchor="middle">
                   DC BUS SHOOT-THROUGH (I_pk &gt; 2500A)
                 </text>
-                <text x="280" y="199" fill="#fef08a" fontSize="7" fontWeight="bold" textAnchor="middle">
+                <text x="280" y="199" fill="#fef08a" fontSize="9.5" fontWeight="bold" textAnchor="middle">
                   CROSS-CONDUCTION DIELECTRIC BREAKDOWN
                 </text>
               </g>
@@ -1201,7 +1214,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                 stroke="#f59e0b"
                 strokeWidth="1.5"
               />
-              <text x="390" y="52.5" fill="#fef08a" fontSize="8" fontWeight="900" textAnchor="middle">
+              <text x="390" y="52.5" fill="#fef08a" fontSize="10" fontWeight="900" textAnchor="middle">
                 ⚡ REGEN: REVERSE REACTIVE ENERGY
               </text>
             </g>
@@ -1235,14 +1248,14 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
             />
             <path d="M 476 150 Q 484 135, 492 150 Q 500 135, 508 150 Q 516 135, 524 150" fill="none" stroke={ENERGIZED_COLOR} strokeWidth="3" />
             {/* Terminal Lenz's Law Dynamic Polarity Tags */}
-            <text x="473" y="142" fill="#38bdf8" fontSize="8" fontWeight="bold">
+            <text x="473" y="142" fill="#38bdf8" fontSize="10" fontWeight="bold">
               {isPositivePhase ? '(+)' : '(-)'}
             </text>
-            <text x="522" y="142" fill="#38bdf8" fontSize="8" fontWeight="bold">
+            <text x="522" y="142" fill="#38bdf8" fontSize="10" fontWeight="bold">
               {isPositivePhase ? '(-)' : '(+)'}
             </text>
             <text x="500" y="123" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">Lf = {inductanceMh}mH</text>
-            <text x="500" y="184" fill="#38bdf8" fontSize="8" fontWeight="bold" textAnchor="middle">LINE A CHOKE</text>
+            <text x="500" y="184" fill="#38bdf8" fontSize="10" fontWeight="bold" textAnchor="middle">LINE A CHOKE</text>
           </g>
 
           {/* 9. OUTPUT LC FILTER CAPACITOR Cf (WITH DYNAMIC AC REVERSING CHARGES & E-FIELD) */}
@@ -1294,8 +1307,8 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
               </g>
             )}
 
-            <text x="590" y="217" fill="#34d399" fontSize="8.5" fontWeight="bold" textAnchor="middle">Cf {capacitanceUf}µF</text>
-            <text x="590" y="227" fill="#38bdf8" fontSize="7.5" fontWeight="bold" textAnchor="middle">
+            <text x="590" y="217" fill="#34d399" fontSize="10" fontWeight="bold" textAnchor="middle">Cf {capacitanceUf}µF</text>
+            <text x="590" y="227" fill="#38bdf8" fontSize="9.5" fontWeight="bold" textAnchor="middle">
               {isPositivePhase ? 'E-FIELD ↓' : 'E-FIELD ↑'}
             </text>
           </g>
@@ -1390,9 +1403,9 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
             <circle cx="850" cy="150" r="4" fill={isLoadLive ? ENERGIZED_COLOR : DEENERGIZED_COLOR} />
             <circle cx="850" cy="240" r="4" fill={isLoadLive ? ENERGIZED_COLOR : DEENERGIZED_COLOR} />
             <path d="M 875 145 L 865 155 L 885 170 L 865 185 L 875 195 M 875 195 Q 885 205, 875 215 Q 865 225, 875 235" fill="none" stroke={isLoadLive ? '#06b6d4' : '#64748b'} strokeWidth="2.5" />
-            <text x="875" y="118" fill="#ffffff" fontSize="9" fontWeight="extrabold" textAnchor="middle">AC LOAD (R-L)</text>
+            <text x="875" y="118" fill="#ffffff" fontSize="10.5" fontWeight="extrabold" textAnchor="middle">AC LOAD (R-L)</text>
             <text x="875" y="274" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">{fmt(Vout_rms, 1)}V AC</text>
-            <text x="875" y="287" fill="#f59e0b" fontSize="9" fontWeight="bold" textAnchor="middle">{fmt(Pout, 0)}W ({fmt(Iout_rms, 1)}A)</text>
+            <text x="875" y="287" fill="#f59e0b" fontSize="10.5" fontWeight="bold" textAnchor="middle">{fmt(Pout, 0)}W ({fmt(Iout_rms, 1)}A)</text>
           </g>
 
           {/* LIVE PROBES & AC OUTPUT WAVEFORM MINI MONITOR */}
@@ -1410,7 +1423,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
               {/* LIVE AC OUTPUT SINUSOIDAL WAVEFORM MINIATURE OSCILLOSCOPE */}
               <g transform="translate(0, 0)">
                 <rect x="740" y="10" width="170" height="75" rx="8" fill="#030712" stroke="#00e5a0" strokeWidth="1.5" />
-                <text x="825" y="22" fill="#34d399" fontSize="8" fontWeight="bold" textAnchor="middle">CH3: AC Output Vout(t) Waveform</text>
+                <text x="825" y="22" fill="#34d399" fontSize="10" fontWeight="bold" textAnchor="middle">CH3: AC Output Vout(t) Waveform</text>
                 <line x1="745" y1="48" x2="905" y2="48" stroke="#1e293b" strokeWidth="1" strokeDasharray="2,2" />
                 <path
                   d={Array.from({ length: 31 }, (_, i) => {
@@ -1425,7 +1438,7 @@ export const InverterSLD: React.FC<InverterSLDProps> = ({
                   stroke="#00e5a0"
                   strokeWidth="2"
                 />
-                <text x="830" y="76" fill="#f59e0b" fontSize="8" fontWeight="bold" textAnchor="middle">
+                <text x="830" y="76" fill="#f59e0b" fontSize="10" fontWeight="bold" textAnchor="middle">
                   {fmt(Vout_rms, 1)}V RMS ({f1}Hz) | THD: {fmt(thdPercent, 2)}%
                 </text>
               </g>

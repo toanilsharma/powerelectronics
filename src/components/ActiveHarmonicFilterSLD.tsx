@@ -257,14 +257,14 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
               stroke="#38bdf8"
               strokeWidth="2.5"
             />
-            <text x="0" y="38" fill="#94a3b8" fontSize="9" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+            <text x="0" y="38" fill="#94a3b8" fontSize="10.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
               UTILITY 11kV
             </text>
 
             {/* Step Down Transformer Substation */}
             <circle cx="50" cy="0" r="16" fill="none" stroke="#60a5fa" strokeWidth="2" />
             <circle cx="70" cy="0" r="16" fill="none" stroke="#60a5fa" strokeWidth="2" />
-            <text x="60" y="-22" fill="#93c5fd" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+            <text x="60" y="-22" fill="#93c5fd" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
               XFMR 11kV/415V
             </text>
 
@@ -275,7 +275,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
               stroke="#64748b"
               strokeWidth="2.5"
             />
-            <text x="125" y="-12" fill="#94a3b8" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+            <text x="125" y="-12" fill="#94a3b8" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
               Zs (Grid Impedance)
             </text>
           </g>
@@ -305,7 +305,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             {/* PCC Measurement Probe Badge */}
             <g transform="translate(230, 60)">
               <rect x="0" y="0" width="130" height="34" rx="5" fill="#031525" stroke="#38bdf8" strokeWidth="1.5" />
-              <text x="8" y="14" fill="#38bdf8" fontSize="9" fontWeight="bold" fontFamily="monospace">
+              <text x="8" y="14" fill="#38bdf8" fontSize="10.5" fontWeight="bold" fontFamily="monospace">
                 PROBE: PCC BUS
               </text>
               <text x="8" y="27" fill="#ffffff" fontSize="10" fontWeight="black" fontFamily="monospace">
@@ -341,7 +341,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
           {/* Grid Current Measurement CT */}
           <g transform="translate(270, 110)">
             <ellipse cx="0" cy="0" rx="6" ry="12" fill="none" stroke="#eab308" strokeWidth="2" />
-            <text x="0" y="-16" fill="#facc15" fontSize="8" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+            <text x="0" y="-16" fill="#facc15" fontSize="10" fontWeight="black" textAnchor="middle" fontFamily="monospace">
               CT-1 (Grid)
             </text>
           </g>
@@ -365,7 +365,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             )}
             {/* Load Current CT */}
             <ellipse cx="0" cy="40" rx="12" ry="6" fill="none" stroke="#eab308" strokeWidth="2" />
-            <text x="18" y="44" fill="#facc15" fontSize="8" fontWeight="black" fontFamily="monospace">
+            <text x="18" y="44" fill="#facc15" fontSize="10" fontWeight="black" fontFamily="monospace">
               CT-2 (Load)
             </text>
 
@@ -394,19 +394,19 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
                 <rect x="-50" y="0" width="100" height="60" fill="#0f172a" stroke="#ef4444" strokeWidth="1.5" rx="4" />
                 <path d="M -30 40 L -30 20 L -10 20 M -10 10 L 10 30 L -10 50 Z" fill="#ef4444" opacity="0.8" />
                 <path d="M 30 20 L 30 40 L 10 40 M 10 50 L -10 30 L 10 10 Z" fill="#ef4444" opacity="0.8" />
-                <text x="0" y="75" fill="#fca5a5" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                <text x="0" y="75" fill="#fca5a5" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   Harmonics: 5th, 7th, 11th, 13th
                 </text>
               </g>
             ) : selectedLoadType.includes('VFD') ? (
               <g transform="translate(0, 150)">
                 <rect x="-50" y="0" width="100" height="60" fill="#0f172a" stroke="#ef4444" strokeWidth="1.5" rx="4" />
-                <text x="-25" y="24" fill="#38bdf8" fontSize="8" fontWeight="black">AC</text>
-                <text x="-5" y="24" fill="#94a3b8" fontSize="8">→</text>
-                <text x="8" y="24" fill="#ef4444" fontSize="8" fontWeight="black">DC</text>
-                <text x="25" y="24" fill="#94a3b8" fontSize="8">→</text>
-                <text x="0" y="44" fill="#10b981" fontSize="9" fontWeight="black" textAnchor="middle">PWM VFD</text>
-                <text x="0" y="75" fill="#fca5a5" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                <text x="-25" y="24" fill="#38bdf8" fontSize="10" fontWeight="black">AC</text>
+                <text x="-5" y="24" fill="#94a3b8" fontSize="10">→</text>
+                <text x="8" y="24" fill="#ef4444" fontSize="10" fontWeight="black">DC</text>
+                <text x="25" y="24" fill="#94a3b8" fontSize="10">→</text>
+                <text x="0" y="44" fill="#10b981" fontSize="10.5" fontWeight="black" textAnchor="middle">PWM VFD</text>
+                <text x="0" y="75" fill="#fca5a5" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   High di/dt Rectifier + Inverter
                 </text>
               </g>
@@ -414,10 +414,10 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
               <g transform="translate(0, 150)">
                 <rect x="-50" y="0" width="100" height="60" fill="#0f172a" stroke="#ef4444" strokeWidth="1.5" rx="4" />
                 <path d="M -35 30 L -10 30 L 10 15 L 35 15" stroke="#ef4444" strokeWidth="2" fill="none" />
-                <text x="0" y="44" fill="#f87171" fontSize="9" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                <text x="0" y="44" fill="#f87171" fontSize="10.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   Switching SMPS
                 </text>
-                <text x="0" y="75" fill="#fca5a5" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                <text x="0" y="75" fill="#fca5a5" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   Harmonics: 3rd, 5th, 7th Triplens
                 </text>
               </g>
@@ -426,13 +426,13 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             {/* Load Probe Display */}
             <g transform="translate(0, 240)">
               <rect x="-70" y="0" width="140" height="42" rx="4" fill="#090505" stroke="#ef4444" strokeWidth="1" />
-              <text x="0" y="14" fill="#fca5a5" fontSize="8.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="14" fill="#fca5a5" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 I_LOAD: {fundamentalAmp}A (Distorted)
               </text>
-              <text x="0" y="27" fill="#ef4444" fontSize="9" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="27" fill="#ef4444" fontSize="10.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
                 LOAD THD_i: {activeCompliance?.thdPercent?.toFixed(1) || '28.5'}%
               </text>
-              <text x="0" y="38" fill="#94a3b8" fontSize="7.5" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="38" fill="#94a3b8" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
                 Harmonic Current: {iHarmTotal.toFixed(1)} A
               </text>
             </g>
@@ -466,7 +466,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
                 stroke={apfEnabled ? '#00e5ff' : '#64748b'}
                 strokeWidth="2.5"
               />
-              <text x="12" y="4" fill="#38bdf8" fontSize="7.5" fontWeight="bold" fontFamily="monospace">
+              <text x="12" y="4" fill="#38bdf8" fontSize="9.5" fontWeight="bold" fontFamily="monospace">
                 Lc (0.4mH)
               </text>
             </g>
@@ -490,7 +490,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
 
             {/* APF Header Bar with Toggle Button */}
             <rect x="-85" y="110" width="170" height="22" rx="3" fill={apfEnabled ? '#0369a1' : '#1e293b'} />
-            <text x="0" y="125" fill="#ffffff" fontSize="9" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+            <text x="0" y="125" fill="#ffffff" fontSize="10.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
               ⚡ SHUNT APF (INVERTER) {apfEnabled ? '[ACTIVE]' : '[STANDBY]'}
             </text>
 
@@ -498,16 +498,16 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             <g transform="translate(0, 155)">
               {/* IGBT Bridge Graphic */}
               <rect x="-70" y="0" width="65" height="50" fill="#0b1322" stroke={apfEnabled ? '#38bdf8' : '#334155'} strokeWidth="1.5" rx="4" />
-              <text x="-37" y="16" fill="#38bdf8" fontSize="8" fontWeight="bold" textAnchor="middle">VSI BRIDGE</text>
+              <text x="-37" y="16" fill="#38bdf8" fontSize="10" fontWeight="bold" textAnchor="middle">VSI BRIDGE</text>
               <path d="M -55 38 L -45 24 L -35 38 Z" fill={apfEnabled ? '#00e5ff' : '#475569'} />
               <path d="M -30 24 L -20 38 L -10 24 Z" fill={apfEnabled ? '#00e5ff' : '#475569'} />
 
               {/* DC Link Bulk Capacitor */}
               <rect x="10" y="0" width="60" height="50" fill="#0b1322" stroke={apfEnabled ? '#10b981' : '#334155'} strokeWidth="1.5" rx="4" />
-              <text x="40" y="15" fill="#34d399" fontSize="7.5" fontWeight="bold" textAnchor="middle">DC LINK</text>
+              <text x="40" y="15" fill="#34d399" fontSize="9.5" fontWeight="bold" textAnchor="middle">DC LINK</text>
               <line x1="25" y1="26" x2="55" y2="26" stroke="#10b981" strokeWidth="2.5" />
               <line x1="25" y1="32" x2="55" y2="32" stroke="#10b981" strokeWidth="2.5" />
-              <text x="40" y="44" fill="#a7f3d0" fontSize="7.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+              <text x="40" y="44" fill="#a7f3d0" fontSize="9.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 Vdc: 750V
               </text>
 
@@ -519,10 +519,10 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             {/* DSP Anti-Harmonic Injection Controller */}
             <g transform="translate(0, 225)">
               <rect x="-80" y="0" width="160" height="35" rx="4" fill="#041224" stroke="#0284c7" strokeWidth="1" />
-              <text x="0" y="14" fill="#38bdf8" fontSize="8" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="14" fill="#38bdf8" fontSize="10" fontWeight="black" textAnchor="middle" fontFamily="monospace">
                 p-q THEORY / d-q FFT CONTROLLER
               </text>
-              <text x="0" y="26" fill={apfEnabled ? '#34d399' : '#94a3b8'} fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="26" fill={apfEnabled ? '#34d399' : '#94a3b8'} fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 {apfEnabled ? `Compensating ${apfEfficiency}% Harmonics` : 'Standby Mode (Zero Injection)'}
               </text>
             </g>
@@ -530,7 +530,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             {/* APF Injection Probe Badge */}
             <g transform="translate(0, 270)">
               <rect x="-80" y="0" width="160" height="26" rx="4" fill="#020c1b" stroke="#38bdf8" strokeWidth="1" />
-              <text x="0" y="17" fill="#00e5ff" fontSize="9" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="17" fill="#00e5ff" fontSize="10.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
                 i_inj = -i_harm: {apfInjectedCurrent.toFixed(1)} A
               </text>
             </g>
@@ -570,14 +570,14 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
 
             {/* Header */}
             <rect x="-55" y="110" width="110" height="20" rx="3" fill={passiveFilterEnabled ? '#78350f' : '#1e293b'} />
-            <text x="0" y="124" fill="#fef08a" fontSize="8.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+            <text x="0" y="124" fill="#fef08a" fontSize="10" fontWeight="black" textAnchor="middle" fontFamily="monospace">
               LC TRAP {passiveFilterEnabled ? '[ON]' : '[OFF]'}
             </text>
 
             {/* Inductor L_trap */}
             <g transform="translate(0, 145)">
               <rect x="-24" y="0" width="48" height="22" fill="#0f172a" stroke="#f59e0b" strokeWidth="1.5" rx="3" />
-              <text x="0" y="14" fill="#fbbf24" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="14" fill="#fbbf24" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 L: {inductanceLmH}mH
               </text>
             </g>
@@ -587,7 +587,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
               <rect x="-24" y="0" width="48" height="22" fill="#0f172a" stroke="#f59e0b" strokeWidth="1.5" rx="3" />
               <line x1="-15" y1="7" x2="15" y2="7" stroke="#fbbf24" strokeWidth="2" />
               <line x1="-15" y1="13" x2="15" y2="13" stroke="#fbbf24" strokeWidth="2" />
-              <text x="0" y="32" fill="#fbbf24" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="32" fill="#fbbf24" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 C: {capacitanceuF}µF
               </text>
             </g>
@@ -595,13 +595,13 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
             {/* LC Info Badge */}
             <g transform="translate(0, 240)">
               <rect x="-55" y="0" width="110" height="40" rx="4" fill="#0d0902" stroke="#d97706" strokeWidth="1" />
-              <text x="0" y="14" fill="#fde68a" fontSize="8" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="14" fill="#fde68a" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 Tuned: {tunedHarmonic}th Harmonic
               </text>
-              <text x="0" y="27" fill="#fbbf24" fontSize="8" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="27" fill="#fbbf24" fontSize="10" fontWeight="black" textAnchor="middle" fontFamily="monospace">
                 f0: {(tunedHarmonic * frequencyHz * 0.98).toFixed(0)} Hz
               </text>
-              <text x="0" y="37" fill="#94a3b8" fontSize="7" textAnchor="middle" fontFamily="monospace">
+              <text x="0" y="37" fill="#94a3b8" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
                 {passiveFilterEnabled ? 'Trapping Harmonic' : 'Disconnected'}
               </text>
             </g>
@@ -612,7 +612,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
               ========================================================= */}
           <g id="kcl-summation-badge" transform="translate(480, 20)">
             <rect x="-220" y="0" width="440" height="32" rx="6" fill="#020c1b" stroke="#38bdf8" strokeWidth="1.5" />
-            <text x="0" y="14" fill="#38bdf8" fontSize="9" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+            <text x="0" y="14" fill="#38bdf8" fontSize="10.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
               KIRCHHOFF'S CURRENT LAW (KCL AT PCC SUMMATION NODE)
             </text>
             <text x="0" y="26" fill="#e2e8f0" fontSize="9.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
@@ -623,7 +623,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
           {/* Clean Grid Resulting Badge */}
           <g transform="translate(230, 140)">
             <rect x="0" y="0" width="130" height="34" rx="4" fill="#022c22" stroke="#10b981" strokeWidth="1.5" />
-            <text x="8" y="14" fill="#34d399" fontSize="8.5" fontWeight="bold" fontFamily="monospace">
+            <text x="8" y="14" fill="#34d399" fontSize="10" fontWeight="bold" fontFamily="monospace">
               GRID CURRENT (KCL)
             </text>
             <text x="8" y="27" fill="#ffffff" fontSize="9.5" fontWeight="black" fontFamily="monospace">
@@ -634,7 +634,7 @@ export const ActiveHarmonicFilterSLD: React.FC<ActiveHarmonicFilterSLDProps> = (
           {/* IEC 60617 Title Block */}
           <g transform="translate(16, 268)">
             <rect x="0" y="0" width="380" height="18" rx="3" fill="#070d18" stroke="#1e293b" strokeWidth="1" />
-            <text x="8" y="12" fill="#94a3b8" fontSize="7.5" fontFamily="monospace" fontWeight="bold">
+            <text x="8" y="12" fill="#94a3b8" fontSize="9.5" fontFamily="monospace" fontWeight="bold">
               DWG: PE-SIM-APF-001 | STD: IEC 60617 / IEC 61000-4-7 / IEEE 519-2022 | REV: 4.0
             </text>
           </g>

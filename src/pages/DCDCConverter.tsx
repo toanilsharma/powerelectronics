@@ -62,6 +62,8 @@ export const DCDCConverterContent: React.FC = () => {
   const [q2Closed, setQ2Closed] = useState<boolean>(true);
   const [q3Closed, setQ3Closed] = useState<boolean>(true);
   const [isEngineRunning, setIsEngineRunning] = useState<boolean>(true);
+  const [isPwmPaused, setIsPwmPaused] = useState<boolean>(false);
+  const [timeDilation, setTimeDilation] = useState<number>(1.0);
 
   // 3. Fault Injection States
   const [activeFault, setActiveFault] = useState<string | null>(null);
@@ -700,6 +702,10 @@ export const DCDCConverterContent: React.FC = () => {
                 onToggleQ3={() => setQ3Closed(!q3Closed)}
                 onDutyChange={setDuty}
                 onLoadRChange={setLoadR}
+                isPwmPaused={isPwmPaused}
+                onTogglePwmPause={() => setIsPwmPaused((p) => !p)}
+                timeDilation={timeDilation}
+                onTimeDilationChange={setTimeDilation}
               />
             )}
 
@@ -716,6 +722,9 @@ export const DCDCConverterContent: React.FC = () => {
                   isEngineRunning={isEngineRunning}
                   mode={mode}
                   topology={topology}
+                  isFrozen={isPwmPaused}
+                  onToggleFreeze={() => setIsPwmPaused((p) => !p)}
+                  timeDilation={timeDilation}
                 />
               </div>
             )}
@@ -754,7 +763,7 @@ export const DCDCConverterContent: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="h-full bg-[#070b14] border-2 border-[#1e293b] rounded-2xl p-2.5 flex flex-col gap-2 overflow-y-auto custom-scrollbar shadow-2xl">
+            <div className="h-full bg-[#070b14] border-2 border-[#1e293b] rounded-2xl p-2.5 pb-14 flex flex-col gap-2 overflow-y-auto custom-scrollbar shadow-2xl">
               <div className="flex items-center justify-between border-b border-[#1e293b] pb-1.5 shrink-0">
                 <span className="font-extrabold text-xs text-white uppercase tracking-wider flex items-center gap-1.5 font-mono">
                   <Sparkles className="w-4 h-4 text-amber-400" />

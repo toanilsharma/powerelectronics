@@ -496,7 +496,7 @@ export const SinglePhaseInverterContent: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="h-full bg-[#070b14] border-2 border-[#1e293b] rounded-2xl p-2.5 flex flex-col gap-2 overflow-y-auto custom-scrollbar shadow-2xl">
+            <div className="h-full bg-[#070b14] border-2 border-[#1e293b] rounded-2xl p-2.5 pb-14 flex flex-col gap-2 overflow-y-auto custom-scrollbar shadow-2xl">
               <div className="flex items-center justify-between border-b border-[#1e293b] pb-1.5 shrink-0 font-mono">
                 <span className="font-extrabold text-xs text-white uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-amber-400" />

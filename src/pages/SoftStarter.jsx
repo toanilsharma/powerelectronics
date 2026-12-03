@@ -226,10 +226,10 @@ export const SoftStarterContent = ({
       </div>
 
       {/* ROW 2: MAIN 3-COLUMN LAYOUT (Desktop: 300px 1fr 360px zero-scroll; Mobile: active section) */}
-      <main className="main-grid-3col w-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[300px_1fr_360px] gap-3 p-3 lg:overflow-hidden box-border">
+      <main className="main-grid-3col w-full flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[300px_1fr_360px] lg:grid-rows-[minmax(0,1fr)] gap-2.5 p-2 lg:overflow-hidden box-border">
         {/* COLUMN 1: LEFT CONTROLS (300px) */}
         <section
-          className={`left-panel w-full lg:w-[300px] h-full overflow-y-auto scrollbar-thin pr-0 lg:pr-1 flex-col gap-3 ${
+          className={`left-panel w-full lg:w-[300px] h-full min-h-0 overflow-y-auto scrollbar-thin pr-0 lg:pr-1 flex-col gap-3 ${
             mobileSection === 'controls' ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -263,7 +263,7 @@ export const SoftStarterContent = ({
 
         {/* COLUMN 2: CENTER SLD & BOTTOM TABS (1fr) */}
         <section
-          className={`center-panel w-full lg:flex-1 lg:min-w-0 h-full overflow-y-auto scrollbar-thin flex-col gap-3 pr-0 lg:pr-1 ${
+          className={`center-panel w-full lg:flex-1 lg:min-w-0 h-full min-h-0 overflow-y-auto scrollbar-thin flex-col gap-2 pr-0 lg:pr-1 ${
             mobileSection === 'sld' ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -387,7 +387,7 @@ export const SoftStarterContent = ({
 
         {/* COLUMN 3: RIGHT TELEMETRY & FAULTS (360px) */}
         <section
-          className={`right-panel w-full lg:w-[360px] h-full overflow-y-auto scrollbar-thin flex-col gap-3 pr-0 lg:pr-1 ${
+          className={`right-panel w-full lg:w-[360px] h-full min-h-0 pb-14 overflow-y-auto scrollbar-thin flex-col gap-3 pr-0 lg:pr-1 ${
             mobileSection === 'scope' ? 'flex' : 'hidden lg:flex'
           }`}
         >

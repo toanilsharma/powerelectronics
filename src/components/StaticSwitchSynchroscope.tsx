@@ -14,6 +14,8 @@ interface StaticSwitchSynchroscopeProps {
   deltaVoltPct: number;
   nominalVoltage?: '110V' | '220V';
   phaseTolerance?: number;
+  isPaused?: boolean;
+  timeDilation?: number;
 }
 
 export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> = ({
@@ -30,10 +32,14 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
   deltaVoltPct,
   nominalVoltage = '220V',
   phaseTolerance = 5.0,
+  isPaused = false,
+  timeDilation = 1,
 }) => {
   const effectivePhaseB = phaseB !== undefined ? phaseB : phaseBOffset;
   const synchroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const angleARef = useRef<number>((phaseA * Math.PI) / 180);
+  const timeOffsetRef = useRef<number>(0);
 
   // Render 25 Sync Dial Canvas
   useEffect(() => {
@@ -43,7 +49,6 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
     if (!ctx) return;
 
     let animFrameId: number;
-    let angleA = (phaseA * Math.PI) / 180;
 
     const render = () => {
       ctx.clearRect(0, 0, 160, 160);
@@ -87,8 +92,9 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      const dt = 0.03;
-      angleA = (angleA + 2 * Math.PI * (freqA / 60) * dt) % (2 * Math.PI);
+      const dt = isPaused ? 0 : 0.03 * timeDilation;
+      angleARef.current = (angleARef.current + 2 * Math.PI * (freqA / 60) * dt) % (2 * Math.PI);
+      const angleA = angleARef.current;
       const radOffsetB = (effectivePhaseB * Math.PI) / 180;
       const angleB = angleA + radOffsetB + (freqB - freqA) * 2 * Math.PI * dt;
 
@@ -179,12 +185,14 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
       }
 
       ctx.textAlign = 'left';
-      animFrameId = requestAnimationFrame(render);
+      if (!isPaused) {
+        animFrameId = requestAnimationFrame(render);
+      }
     };
 
     render();
     return () => cancelAnimationFrame(animFrameId);
-  }, [voltageA, freqA, phaseA, voltageB, freqB, effectivePhaseB, isSyncOk, deltaTheta, nominalVoltage]);
+  }, [voltageA, freqA, phaseA, voltageB, freqB, effectivePhaseB, isSyncOk, deltaTheta, nominalVoltage, phaseTolerance, isPaused, timeDilation]);
 
   // Render Dual Input Oscilloscope Waveform Canvas (Live Sync Overlay)
   useEffect(() => {
@@ -194,7 +202,6 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
     if (!ctx) return;
 
     let animFrameId: number;
-    let timeOffset = 0;
 
     const renderWaveforms = () => {
       const width = canvas.width;
@@ -227,7 +234,10 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
       ctx.lineTo(width, cy);
       ctx.stroke();
 
-      timeOffset += 0.05;
+      if (!isPaused) {
+        timeOffsetRef.current += 0.05 * timeDilation;
+      }
+      const timeOffset = timeOffsetRef.current;
 
       const vScale = nominalVoltage === '110V' ? 110 : 220;
       const ampA = (voltageA / vScale) * 35;
@@ -274,12 +284,14 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
       ctx.fillText(isSyncOk ? 'IN SYNC' : 'UNSYNC', width - 6, 12);
       ctx.textAlign = 'left';
 
-      animFrameId = requestAnimationFrame(renderWaveforms);
+      if (!isPaused) {
+        animFrameId = requestAnimationFrame(renderWaveforms);
+      }
     };
 
     renderWaveforms();
     return () => cancelAnimationFrame(animFrameId);
-  }, [voltageA, freqA, phaseA, voltageB, freqB, effectivePhaseB, isSyncOk, nominalVoltage]);
+  }, [voltageA, freqA, phaseA, voltageB, freqB, effectivePhaseB, isSyncOk, nominalVoltage, isPaused, timeDilation]);
 
   return (
     <div className="flex flex-col gap-2.5 bg-[#161b22] border border-[#30363d] rounded-xl p-2.5 shadow-lg font-mono w-full">
