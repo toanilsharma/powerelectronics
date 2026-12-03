@@ -39,6 +39,7 @@ interface DualBatteryChargerControlsAndSOPProps {
   onToggleFault?: (key: keyof DualChargerFaults) => void;
   onResetAll?: () => void;
   onSetTargetHighlight?: (key: string | undefined) => void;
+  onApplyScenario?: (scenario: 'nominal' | 'bus_tie' | 'boost' | 'battery_backup') => void;
 }
 
 interface SOPStep {
@@ -109,6 +110,7 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
   onToggleFault,
   onResetAll,
   onSetTargetHighlight,
+  onApplyScenario,
 }) => {
   type SmartControlTab = 'operations' | 'faults' | 'sop' | 'diagnostics';
   const [activeTab, setActiveTab] = useState<SmartControlTab>('operations');
@@ -221,7 +223,29 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
           TAB 1: CORE OPERATIONS (BREAKER SWITCHING & LOADS)
           ============================================================ */}
       {activeTab === 'operations' && (
-        <div className="flex flex-col gap-1.5 flex-1">
+        <div className="flex flex-col gap-1 flex-1">
+          {/* 1-CLICK SUBSTATION OPERATING SCENARIOS */}
+          {onApplyScenario && (
+            <div className="grid grid-cols-4 gap-1 bg-[#0b101c] p-1 rounded-lg border border-[#1e293b]">
+              {[
+                { id: 'nominal' as const, label: 'Nominal', title: 'Both Chargers FLOAT, Bus Tie OPEN' },
+                { id: 'bus_tie' as const, label: 'Bus Tie', title: 'AC-A OFF, Bus Tie CLOSED (1B feeds both)' },
+                { id: 'boost' as const, label: 'Boost 1A', title: 'Charger 1A in BOOST equalizing charge' },
+                { id: 'battery_backup' as const, label: 'Batt Mode', title: 'Both AC OFF — Batteries carry DCDB 1 & 2' },
+              ].map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => onApplyScenario(sc.id)}
+                  title={sc.title}
+                  className="py-1 px-1 rounded text-[9px] font-bold bg-[#161f32] hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700 hover:border-blue-400 transition-all cursor-pointer truncate"
+                >
+                  {sc.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* COMPACT TELEMETRY STRIP */}
           <div className="grid grid-cols-2 gap-1.5 bg-[#0b101c] p-1.5 rounded-lg border border-[#1e293b]">
             <div className="bg-[#070b14] px-2 py-1 rounded border border-slate-800/80 flex items-center justify-between">
@@ -256,7 +280,7 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
           {/* CHARGER 1A & CHARGER 1B PARALLEL CARDS */}
           <div className="grid grid-cols-2 gap-1.5">
             {/* CHARGER 1A */}
-            <div className="bg-[#0d1424] p-2 rounded-lg border border-sky-900/60 flex flex-col gap-1.5">
+            <div className="bg-[#0d1424] p-1.5 rounded-lg border border-sky-900/60 flex flex-col gap-1">
               <div className="flex items-center justify-between border-b border-slate-800 pb-1">
                 <span className="font-extrabold text-[10.5px] text-sky-300">⚡ CHG 1A (80A)</span>
                 <span className={`px-1 py-0.2 rounded text-[8.5px] font-bold ${readouts.vChargerA > 0 ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}`}>
@@ -302,7 +326,7 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
             </div>
 
             {/* CHARGER 1B */}
-            <div className="bg-[#0d1424] p-2 rounded-lg border border-cyan-900/60 flex flex-col gap-1.5">
+            <div className="bg-[#0d1424] p-1.5 rounded-lg border border-cyan-900/60 flex flex-col gap-1">
               <div className="flex items-center justify-between border-b border-slate-800 pb-1">
                 <span className="font-extrabold text-[10.5px] text-cyan-300">⚡ CHG 1B (80A)</span>
                 <span className={`px-1 py-0.2 rounded text-[8.5px] font-bold ${readouts.vChargerB > 0 ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}`}>
@@ -349,7 +373,7 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
           </div>
 
           {/* DC BUS TIE & COUPLER INTERCONNECT */}
-          <div className="bg-amber-950/25 border border-amber-500/40 p-2 rounded-lg flex flex-col gap-1.5">
+          <div className="bg-amber-950/25 border border-amber-500/40 p-1.5 rounded-lg flex flex-col gap-1">
             <div className="flex items-center justify-between">
               <span className="font-bold text-amber-200 text-[10.5px] flex items-center gap-1">
                 <RefreshCw className="w-3 h-3 text-amber-400" />
@@ -384,7 +408,7 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
 
           {/* BATTERY STRINGS (PARALLEL 2 COLUMNS) */}
           <div className="grid grid-cols-2 gap-1.5">
-            <div className="bg-[#0d1424] p-2 rounded-lg border border-slate-800 flex flex-col gap-1">
+            <div className="bg-[#0d1424] p-1.5 rounded-lg border border-slate-800 flex flex-col gap-1">
               <span className="font-extrabold text-slate-300 text-[9.5px]">🔋 BATT 1 (100AH)</span>
               <button
                 onClick={() => onToggleBreaker('mccbBattery1_160A')}
@@ -402,7 +426,7 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
               </button>
             </div>
 
-            <div className="bg-[#0d1424] p-2 rounded-lg border border-slate-800 flex flex-col gap-1">
+            <div className="bg-[#0d1424] p-1.5 rounded-lg border border-slate-800 flex flex-col gap-1">
               <span className="font-extrabold text-slate-300 text-[9.5px]">🔋 BATT 2 (100AH)</span>
               <button
                 onClick={() => onToggleBreaker('mccbBattery2_160A')}

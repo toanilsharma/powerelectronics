@@ -342,64 +342,81 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
         onMouseEnter={() => setHovered(id)}
         onMouseLeave={() => setHovered(null)}
       >
-        {/* Background Hitbox */}
+        {/* Subtle Interactive Hitbox (transparent OEM style, no opaque box) */}
         <rect
           x={x - 105}
           y={y - 6}
           width={210}
           height={38}
-          fill={isHovered ? '#1e293b' : '#161b22'}
+          fill={isHovered ? 'rgba(30, 41, 59, 0.7)' : 'rgba(13, 17, 23, 0.35)'}
           rx={6}
-          stroke={isHovered ? '#0066FF' : isClosed ? '#10b981' : '#ef4444'}
-          strokeWidth={isHovered ? 2 : 1}
+          stroke={isHovered ? '#38bdf8' : '#1e293b'}
+          strokeWidth={isHovered ? 1.5 : 0.75}
+          strokeDasharray={isHovered ? 'none' : '3,3'}
         />
 
-        {/* Breaker Square Frame */}
+        {/* Translucent OEM Breaker Contact Housing around the moving blade */}
         <rect
-          x={x - 13}
-          y={y + 4}
-          width={26}
-          height={26}
-          fill="#0f172a"
-          stroke={stateColor}
-          strokeWidth={2}
+          x={x - 12}
+          y={y + 1}
+          width={24}
+          height={28}
           rx={3}
+          fill="rgba(10, 15, 28, 0.9)"
+          stroke={stateColor}
+          strokeWidth={1.4}
+        />
+        <rect
+          x={x - 14.5}
+          y={isClosed ? y + 4 : y + 20}
+          width={3}
+          height={6}
+          rx={1}
+          fill={isClosed ? '#34d399' : '#f87171'}
         />
 
-        {/* Contact Cross X when CLOSED / Slash when OPEN */}
+        {/* Top Fixed Terminal & IEC 60617 Breaker Cross (×) */}
+        <line x1={x} y1={y - 6} x2={x} y2={y + 6} stroke={stateColor} strokeWidth={2.5} />
+        <path d={`M ${x - 3.5} ${y + 2} L ${x + 3.5} ${y + 9} M ${x + 3.5} ${y + 2} L ${x - 3.5} ${y + 9}`} stroke="#f8fafc" strokeWidth={1.8} strokeLinecap="round" />
+
+        {/* Bottom Hinge Pivot & Terminal */}
+        <circle cx={x} cy={y + 24} r={2.3} fill="#f8fafc" stroke={stateColor} strokeWidth={1.5} />
+        <line x1={x} y1={y + 24} x2={x} y2={y + 32} stroke={stateColor} strokeWidth={2.5} />
+
+        {/* Working Moving Contact Blade (Makes/Breaks physically) */}
         {isClosed ? (
-          <path d={`M ${x - 8} ${y + 9} L ${x + 8} ${y + 25} M ${x + 8} ${y + 9} L ${x - 8} ${y + 25}`} stroke={stateColor} strokeWidth={2.5} strokeLinecap="round" />
+          <line x1={x} y1={y + 24} x2={x} y2={y + 6} stroke="#34d399" strokeWidth={2.8} strokeLinecap="round" />
         ) : (
-          <path d={`M ${x - 8} ${y + 25} L ${x + 8} ${y + 9}`} stroke={stateColor} strokeWidth={2.5} strokeLinecap="round" />
+          <line x1={x} y1={y + 24} x2={x + 9} y2={y + 8} stroke="#f87171" strokeWidth={2.8} strokeLinecap="round" />
         )}
 
         {/* IEEE Device Tag Circle */}
-        <circle cx={x - 34} cy={y + 17} r={9} fill="#0f172a" stroke="#0066FF" strokeWidth={1.5} />
-        <text x={x - 34} y={y + 20} textAnchor="middle" fill="#0066FF" fontSize="8" fontWeight="black" fontFamily="monospace">
+        <circle cx={x - 24} cy={y + 16} r={8.5} fill="#0f172a" stroke="#38bdf8" strokeWidth={1.25} />
+        <text x={x - 24} y={y + 19} textAnchor="middle" fill="#38bdf8" fontSize="8" fontWeight="black" fontFamily="monospace">
           {deviceTag}
         </text>
 
         {/* Label & Rating */}
-        <text x={x + 18} y={y + 15} fill="#ffffff" fontSize={10} fontWeight="bold" fontFamily="sans-serif">
+        <text x={x + 18} y={y + 14} fill="#ffffff" fontSize={9.5} fontWeight="bold" fontFamily="sans-serif">
           {label}
         </text>
-        <text x={x + 18} y={y + 27} fill="#94a3b8" fontSize={8} fontWeight="bold" fontFamily="monospace">
+        <text x={x + 18} y={y + 26} fill="#94a3b8" fontSize={10} fontWeight="bold" fontFamily="monospace">
           {rating}
         </text>
 
-        {/* Status Badge */}
+        {/* Compact Status Badge */}
         <rect
-          x={x - 95}
+          x={x - 96}
           y={y + 8}
-          width={48}
+          width={52}
           height={16}
           rx={3}
-          fill={isClosed ? '#065f46' : '#991b1b'}
+          fill={isClosed ? 'rgba(6, 95, 70, 0.85)' : 'rgba(153, 27, 27, 0.85)'}
           stroke={isClosed ? '#34d399' : '#f87171'}
           strokeWidth={1}
         />
-        <text x={x - 71} y={y + 19} textAnchor="middle" fill="#ffffff" fontSize={8} fontWeight="black">
-          {isClosed ? 'CLOSED' : 'TRIPPED'}
+        <text x={x - 70} y={y + 19} textAnchor="middle" fill="#ffffff" fontSize={9.5} fontWeight="black">
+          {isClosed ? 'CLOSED' : 'OPEN'}
         </text>
       </g>
     );
@@ -464,7 +481,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
         <text x={x - 34} y={y + 15} fill="#ffffff" fontSize={10} fontWeight="bold" fontFamily="sans-serif">
           {label}
         </text>
-        <text x={x - 34} y={y + 27} fill="#94a3b8" fontSize={8} fontWeight="bold" fontFamily="monospace">
+        <text x={x - 34} y={y + 27} fill="#94a3b8" fontSize={10} fontWeight="bold" fontFamily="monospace">
           {subLabel}
         </text>
 
@@ -479,7 +496,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           stroke={isClosed ? '#34d399' : '#f87171'}
           strokeWidth={1}
         />
-        <text x={x + 69} y={y + 18} textAnchor="middle" fill="#ffffff" fontSize={8} fontWeight="black">
+        <text x={x + 69} y={y + 18} textAnchor="middle" fill="#ffffff" fontSize={10} fontWeight="black">
           {isClosed ? 'CLOSED' : 'OPEN'}
         </text>
       </g>
@@ -570,7 +587,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           {label}
         </text>
         {/* State Badge Text */}
-        <text x={22} y={11} fill={isFaulted ? '#ef4444' : scrState === 'CONDUCTING' ? '#34d399' : scrState === 'COMMUTATING' ? '#fbbf24' : '#94a3b8'} fontSize={8} fontWeight="black" fontFamily="monospace">
+        <text x={22} y={11} fill={isFaulted ? '#ef4444' : scrState === 'CONDUCTING' ? '#34d399' : scrState === 'COMMUTATING' ? '#fbbf24' : '#94a3b8'} fontSize={10} fontWeight="black" fontFamily="monospace">
           {stateBadgeText}
         </text>
       </g>
@@ -708,7 +725,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             ========================================================= */}
         <g id="cubicle-section-1">
           <rect x={160} y={2} width={600} height={136} fill="#090e1a" stroke="#0066FF" strokeWidth={1.5} strokeDasharray="4,4" rx={6} />
-          <text x={170} y={15} fill="#0066FF" fontSize={9} fontWeight="black" fontFamily="monospace">
+          <text x={170} y={15} fill="#0066FF" fontSize={10.5} fontWeight="black" fontFamily="monospace">
             SECTION 1: 3-PHASE AC INFEED &amp; PROTECTION SWITCHGEAR CUBICLE
           </text>
 
@@ -786,15 +803,19 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           {/* Pole L1 & Pole L3 ganged contacts + mechanical tie */}
           <line x1={240} y1={74} x2={355} y2={74} stroke="#475569" strokeWidth={1.5} strokeDasharray="3,3" />
           <line x1={565} y1={74} x2={680} y2={74} stroke="#475569" strokeWidth={1.5} strokeDasharray="3,3" />
-          {/* L1 Pole Contact */}
-          <line x1={240} y1={55} x2={240} y2={66} stroke={activeFaults?.acPhaseLossL1 ? '#64748b' : '#ef4444'} strokeWidth={3} />
-          <line x1={240} y1={66} x2={q1Closed ? 240 : 250} y2={84} stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={3} />
+          {/* L1 Pole Contact (IEC 60617 × + hinged blade) */}
+          <line x1={240} y1={55} x2={240} y2={64} stroke={activeFaults?.acPhaseLossL1 ? '#64748b' : '#ef4444'} strokeWidth={3} />
+          <path d="M 236 60 L 244 68 M 244 60 L 236 68" stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={1.8} strokeLinecap="round" />
+          <circle cx={240} cy={84} r={2.5} fill="#f8fafc" stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={1.5} />
+          <line x1={240} y1={84} x2={q1Closed ? 240 : 252} y2={q1Closed ? 64 : 67} stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={3} strokeLinecap="round" />
           <line x1={240} y1={84} x2={240} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL1 ? '#ef4444' : '#64748b'} strokeWidth={3} />
           {/* L2 Pole Output */}
-          <line x1={460} y1={93} x2={460} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL2 ? '#eab308' : '#64748b'} strokeWidth={3} />
-          {/* L3 Pole Contact */}
-          <line x1={680} y1={55} x2={680} y2={66} stroke={activeFaults?.acPhaseLossL3 ? '#64748b' : '#3b82f6'} strokeWidth={3} />
-          <line x1={680} y1={66} x2={q1Closed ? 680 : 690} y2={84} stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={3} />
+          <line x1={460} y1={87} x2={460} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL2 ? '#eab308' : '#64748b'} strokeWidth={3} />
+          {/* L3 Pole Contact (IEC 60617 × + hinged blade) */}
+          <line x1={680} y1={55} x2={680} y2={64} stroke={activeFaults?.acPhaseLossL3 ? '#64748b' : '#3b82f6'} strokeWidth={3} />
+          <path d="M 676 60 L 684 68 M 684 60 L 676 68" stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={1.8} strokeLinecap="round" />
+          <circle cx={680} cy={84} r={2.5} fill="#f8fafc" stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={1.5} />
+          <line x1={680} y1={84} x2={q1Closed ? 680 : 692} y2={q1Closed ? 64 : 67} stroke={q1Closed ? '#10b981' : '#ef4444'} strokeWidth={3} strokeLinecap="round" />
           <line x1={680} y1={84} x2={680} y2={105} stroke={q1Closed && !activeFaults?.acPhaseLossL3 ? '#3b82f6' : '#64748b'} strokeWidth={3} />
 
           {/* SEMICONDUCTOR PROTECTION FUSES F1-F3 (y=105..125) & CTs */}
@@ -802,17 +823,17 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             {/* Fuse L1 */}
             <rect x={228} y={105} width={24} height={16} fill="#161b22" stroke={activeFaults?.acPhaseLossL1 ? '#ef4444' : '#FFD700'} strokeWidth={1.5} rx={2} />
             <line x1={240} y1={105} x2={240} y2={121} stroke={activeFaults?.acPhaseLossL1 ? '#ef4444' : '#FFD700'} strokeWidth={1.5} />
-            <text x={190} y={117} fill="#8b949e" fontSize={8} fontWeight="bold" fontFamily="monospace">F1 (aR)</text>
+            <text x={190} y={117} fill="#8b949e" fontSize={10} fontWeight="bold" fontFamily="monospace">F1 (aR)</text>
 
             {/* Fuse L2 */}
             <rect x={448} y={105} width={24} height={16} fill="#161b22" stroke={activeFaults?.acPhaseLossL2 ? '#ef4444' : '#FFD700'} strokeWidth={1.5} rx={2} />
             <line x1={460} y1={105} x2={460} y2={121} stroke={activeFaults?.acPhaseLossL2 ? '#ef4444' : '#FFD700'} strokeWidth={1.5} />
-            <text x={410} y={117} fill="#8b949e" fontSize={8} fontWeight="bold" fontFamily="monospace">F2 (aR)</text>
+            <text x={410} y={117} fill="#8b949e" fontSize={10} fontWeight="bold" fontFamily="monospace">F2 (aR)</text>
 
             {/* Fuse L3 */}
             <rect x={668} y={105} width={24} height={16} fill="#161b22" stroke={activeFaults?.acPhaseLossL3 ? '#ef4444' : '#FFD700'} strokeWidth={1.5} rx={2} />
             <line x1={680} y1={105} x2={680} y2={121} stroke={activeFaults?.acPhaseLossL3 ? '#ef4444' : '#FFD700'} strokeWidth={1.5} />
-            <text x={630} y={117} fill="#8b949e" fontSize={8} fontWeight="bold" fontFamily="monospace">F3 (aR)</text>
+            <text x={630} y={117} fill="#8b949e" fontSize={10} fontWeight="bold" fontFamily="monospace">F3 (aR)</text>
 
             {/* CT Symbols CT1, CT2, CT3 */}
             <circle cx={240} cy={130} r={5} fill="none" stroke="#0066FF" strokeWidth={1.5} />
@@ -883,7 +904,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           {firingAngle > 90 && !conductionState.isCommutationFailure && (
             <g>
               <rect x={260} y={145} width={400} height={16} rx={3} fill="#451a03" stroke="#f59e0b" strokeWidth={1} />
-              <text x={460} y={157} fill="#fde68a" fontSize={9} fontWeight="black" textAnchor="middle" fontFamily="monospace">
+              <text x={460} y={157} fill="#fde68a" fontSize={10.5} fontWeight="black" textAnchor="middle" fontFamily="monospace">
                 ⚡ INVERTER MODE ACTIVE: BATTERY → AC GRID REGEN (γ = {conductionState.marginAngleDeg?.toFixed(1)}°)
               </text>
             </g>
@@ -921,7 +942,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
                       className="animate-pulse"
                     />
                     <rect x={(pOut.x + pIn.x)/2 - 55} y={arcY - (isTopGroup ? 16 : -4)} width={110} height={13} rx={3} fill="#78350f" stroke="#f59e0b" strokeWidth={1} />
-                    <text x={(pOut.x + pIn.x)/2} y={arcY - (isTopGroup ? 7 : -14)} fill="#fef08a" fontSize={7.5} fontWeight="black" textAnchor="middle" fontFamily="monospace">
+                    <text x={(pOut.x + pIn.x)/2} y={arcY - (isTopGroup ? 7 : -14)} fill="#fef08a" fontSize={9.5} fontWeight="black" textAnchor="middle" fontFamily="monospace">
                       Ls di/dt Overlap Loop
                     </text>
                   </g>
@@ -1027,7 +1048,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
                 <text x={460} y={238} fill="#fca5a5" fontSize={9.5} fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   Line-to-Line AC Shoot-Through • I_sc &gt; 4500A Peak
                 </text>
-                <text x={460} y={251} fill="#fef08a" fontSize={8} fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                <text x={460} y={251} fill="#fef08a" fontSize={10} fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   High-Speed Semiconductor Fuses F1–F3 BLOWN &amp; ARCED!
                 </text>
               </g>
@@ -1040,7 +1061,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             ========================================================= */}
         <g id="cubicle-section-3">
           <rect x={120} y={326} width={740} height={142} fill="#071313" stroke="#10b981" strokeWidth={1.5} strokeDasharray="4,4" rx={8} />
-          <text x={135} y={339} fill="#10b981" fontSize={9} fontWeight="black" fontFamily="monospace">
+          <text x={135} y={339} fill="#10b981" fontSize={10.5} fontWeight="black" fontFamily="monospace">
             SECTION 3: DC LC RIPPLE FILTERING, BLOCKING DIODE &amp; MAIN DC BUSBARS
           </text>
 
@@ -1048,7 +1069,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           <g onMouseEnter={() => setHovered('L1')} onMouseLeave={() => setHovered(null)}>
             <rect x={448} y={345} width={24} height={24} fill="#161b22" stroke={hasLcFilter ? '#10b981' : '#64748b'} strokeWidth={2} rx={3} />
             <path d="M 460,348 Q 466,354 460,358 Q 454,362 460,366" fill="none" stroke={hasLcFilter ? '#10b981' : '#64748b'} strokeWidth={2.5} />
-            <text x={478} y={358} fill="#8b949e" fontSize={9} fontWeight="bold" fontFamily="monospace">
+            <text x={478} y={358} fill="#8b949e" fontSize={10.5} fontWeight="bold" fontFamily="monospace">
               L1 REACTOR (2.5mH)
             </text>
             <line x1={460} y1={369} x2={460} y2={375} stroke={isBlockingDiodeForwardBiased ? '#CC0000' : '#666666'} strokeWidth={3.5} />
@@ -1069,12 +1090,12 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             />
 
             {/* Anode (A) Mark at Top Terminal y=-14 */}
-            <text x={-78} y={-4} fill="#38bdf8" fontSize={8} fontWeight="black" fontFamily="monospace">
+            <text x={-78} y={-4} fill="#38bdf8" fontSize={10} fontWeight="black" fontFamily="monospace">
               (A) ANODE
             </text>
 
             {/* Cathode (K) Mark at Bottom Terminal y=14 */}
-            <text x={-80} y={8} fill="#f59e0b" fontSize={8} fontWeight="black" fontFamily="monospace">
+            <text x={-80} y={8} fill="#f59e0b" fontSize={10} fontWeight="black" fontFamily="monospace">
               (K) CATHODE
             </text>
 
@@ -1090,10 +1111,10 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             <line x1="-11" y1="6" x2="11" y2="6" stroke={isBlockingDiodeForwardBiased ? '#34d399' : '#f87171'} strokeWidth={2.5} />
 
             {/* Label & Real-Time Sim Current Telemetry */}
-            <text x={16} y={-1} fill="#ffffff" fontSize={8} fontWeight="black" fontFamily="monospace">
+            <text x={16} y={-1} fill="#ffffff" fontSize={10} fontWeight="black" fontFamily="monospace">
               REVERSE-FEED BLOCKING DIODE
             </text>
-            <text x={16} y={9} fill={isBlockingDiodeForwardBiased ? '#34d399' : '#f87171'} fontSize={7} fontWeight="black" fontFamily="monospace">
+            <text x={16} y={9} fill={isBlockingDiodeForwardBiased ? '#34d399' : '#f87171'} fontSize={9.5} fontWeight="black" fontFamily="monospace">
               {isBlockingDiodeForwardBiased ? `FORWARD (Idiode = ${iDiode.toFixed(1)}A)` : 'REVERSE BLOCKED (0.00A)'}
             </text>
           </g>
@@ -1105,7 +1126,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
           <g onMouseEnter={() => setHovered('C1')} onMouseLeave={() => setHovered(null)}>
             {/* Connection Junction Dot on DC+ Busbar */}
             <circle cx={540} cy={408} r={4} fill="#CC0000" />
-            <text x={540} y={403} textAnchor="middle" fill="#FF8888" fontSize={8} fontWeight="black" fontFamily="monospace">(+)</text>
+            <text x={540} y={403} textAnchor="middle" fill="#FF8888" fontSize={10} fontWeight="black" fontFamily="monospace">(+)</text>
 
             <line x1={540} y1={408} x2={540} y2={425} stroke={vdc > 50 ? '#CC0000' : '#666666'} strokeWidth={2.5} />
 
@@ -1117,9 +1138,9 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
             {/* Connection Junction Dot on DC- Busbar */}
             <circle cx={540} cy={454} r={4} fill="#0000CC" />
-            <text x={540} y={466} textAnchor="middle" fill="#70b0ff" fontSize={8} fontWeight="black" fontFamily="monospace">(-)</text>
+            <text x={540} y={466} textAnchor="middle" fill="#70b0ff" fontSize={10} fontWeight="black" fontFamily="monospace">(-)</text>
 
-            <text x={555} y={430} fill="#8b949e" fontSize={9} fontWeight="bold" fontFamily="monospace">
+            <text x={555} y={430} fill="#8b949e" fontSize={10.5} fontWeight="bold" fontFamily="monospace">
               C1 {activeFaults?.filterCapOpen ? '🚨 OPEN' : '(4700μF)'}
             </text>
           </g>
@@ -1253,8 +1274,8 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
                   {isRectifierFeeding && renderPackets(loopRectifierToLoad, '#10b981', 8)}
                   {isBatteryCharging && renderPackets(loopBatteryCharge, '#38bdf8', 5, true)}
                   {isBatteryDischarging && renderPackets(loopBatteryDischarge, '#f59e0b', 9)}
-                  {/* Capacitor C1 charging filter branch */}
-                  {vdc > 50 && !activeFaults?.filterCapOpen && renderPackets([
+                  {/* Capacitor C1 ripple-filtering branch (active only when rectifier supplies ripple) */}
+                  {isRectifierActive && isBlockingDiodeForwardBiased && vdc > 50 && !activeFaults?.filterCapOpen && renderPackets([
                     { x1: 540, y1: 408, x2: 540, y2: 454 },
                   ], '#38bdf8', 2, true)}
                 </g>
@@ -1268,7 +1289,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             ========================================================= */}
         <g id="cubicle-section-4">
           <rect x={140} y={472} width={220} height={92} fill="#120c1f" stroke="#a855f7" strokeWidth={1.5} strokeDasharray="4,4" rx={6} />
-          <text x={150} y={484} fill="#a855f7" fontSize={8} fontWeight="black" fontFamily="monospace">
+          <text x={150} y={484} fill="#a855f7" fontSize={10} fontWeight="black" fontFamily="monospace">
             SECTION 4: SUBSTATION BATTERY CUBICLE
           </text>
 
@@ -1300,12 +1321,12 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
             {/* Top Terminals [+] and [-] with Explicit Polarity & KCL Current Badges */}
             <circle cx={240} cy={490} r={4} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
-            <text x={240} y={486} textAnchor="middle" fill="#FF8888" fontSize={8} fontWeight="black" fontFamily="monospace">
+            <text x={240} y={486} textAnchor="middle" fill="#FF8888" fontSize={10} fontWeight="black" fontFamily="monospace">
               {q2Closed && isBlockingDiodeForwardBiased ? 'BAT+ → DC+ (CHARGING +25A ↓)' : q2Closed && idcLoad > 0 ? `BAT+ → DC+ (DISCHARGING -${idcLoad.toFixed(1)}A ↑)` : 'BAT+ → DC+ (IDLE 0A)'}
             </text>
 
             <circle cx={300} cy={490} r={4} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
-            <text x={300} y={486} textAnchor="middle" fill="#70b0ff" fontSize={8} fontWeight="black" fontFamily="monospace">BAT- → DC-</text>
+            <text x={300} y={486} textAnchor="middle" fill="#70b0ff" fontSize={10} fontWeight="black" fontFamily="monospace">BAT- → DC-</text>
 
             <text x={250} y={506} textAnchor="middle" fill="#FFFFFF" fontSize={10} fontWeight="bold" fontFamily="monospace">
               55x2V VRLA BATTERY BANK
@@ -1325,7 +1346,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
               })}
             </g>
 
-            <text x={250} y={548} textAnchor="middle" fill="#0066FF" fontSize={9} fontWeight="black" fontFamily="monospace">
+            <text x={250} y={548} textAnchor="middle" fill="#0066FF" fontSize={10.5} fontWeight="black" fontFamily="monospace">
               SOC: {(isRectifierActive ? computedSoc : soc).toFixed(1)}% | Cell V: {vCell.toFixed(2)}V
             </text>
           </g>
@@ -1336,7 +1357,7 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
             ========================================================= */}
         <g id="cubicle-section-5">
           <rect x={590} y={472} width={270} height={92} fill="#1c160c" stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="4,4" rx={6} />
-          <text x={600} y={484} fill="#f59e0b" fontSize={8} fontWeight="black" fontFamily="monospace">
+          <text x={600} y={484} fill="#f59e0b" fontSize={10} fontWeight="black" fontFamily="monospace">
             SECTION 5: DC DISTRIBUTION FEEDERS &amp; ISOLATOR CUBICLE
           </text>
 
@@ -1386,15 +1407,15 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
                 {/* Top Terminals [+] and [-] with Explicit Load Polarity */}
                 <circle cx={640} cy={518} r={3.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
-                <text x={640} y={514} textAnchor="middle" fill="#FF8888" fontSize={8} fontWeight="black" fontFamily="monospace">LOAD1+ → DC+</text>
+                <text x={640} y={514} textAnchor="middle" fill="#FF8888" fontSize={10} fontWeight="black" fontFamily="monospace">LOAD1+ → DC+</text>
 
                 <circle cx={690} cy={518} r={3.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
-                <text x={690} y={514} textAnchor="middle" fill="#70b0ff" fontSize={8} fontWeight="black" fontFamily="monospace">LOAD1- → DC-</text>
+                <text x={690} y={514} textAnchor="middle" fill="#70b0ff" fontSize={10} fontWeight="black" fontFamily="monospace">LOAD1- → DC-</text>
 
-                <text x={660} y={532} textAnchor="middle" fill="#FFFFFF" fontSize={9} fontWeight="black" fontFamily="monospace">
+                <text x={660} y={532} textAnchor="middle" fill="#FFFFFF" fontSize={10.5} fontWeight="black" fontFamily="monospace">
                   CRITICAL LOAD 1
                 </text>
-                <text x={660} y={552} textAnchor="middle" fill={isLoad1Dropped ? '#f87171' : '#34d399'} fontSize={8} fontWeight="black" fontFamily="monospace">
+                <text x={660} y={552} textAnchor="middle" fill={isLoad1Dropped ? '#f87171' : '#34d399'} fontSize={10} fontWeight="black" fontFamily="monospace">
                   {isLoad1Dropped
                     ? (activeFaults?.loadTrip ? '🚨 TRIPPED (0A)' : !q3Closed ? '🚨 52-Q3 OPEN' : !q3IsolatorClosed ? '🚨 89-Q3 OPEN' : '🚨 LOAD DROPPED')
                     : `✓ Idc1 = ${(idcLoad / 2).toFixed(1)}A`}
@@ -1421,15 +1442,15 @@ export const BatteryChargerSLD: React.FC<BatteryChargerSLDProps> = ({
 
                 {/* Top Terminals [+] and [-] with Explicit Load Polarity */}
                 <circle cx={760} cy={518} r={3.5} fill="#CC0000" stroke="#FFFFFF" strokeWidth={1} />
-                <text x={760} y={514} textAnchor="middle" fill="#FF8888" fontSize={8} fontWeight="black" fontFamily="monospace">LOAD2+ → DC+</text>
+                <text x={760} y={514} textAnchor="middle" fill="#FF8888" fontSize={10} fontWeight="black" fontFamily="monospace">LOAD2+ → DC+</text>
 
                 <circle cx={810} cy={518} r={3.5} fill="#0000CC" stroke="#FFFFFF" strokeWidth={1} />
-                <text x={810} y={514} textAnchor="middle" fill="#70b0ff" fontSize={8} fontWeight="black" fontFamily="monospace">LOAD2- → DC-</text>
+                <text x={810} y={514} textAnchor="middle" fill="#70b0ff" fontSize={10} fontWeight="black" fontFamily="monospace">LOAD2- → DC-</text>
 
-                <text x={780} y={532} textAnchor="middle" fill="#FFFFFF" fontSize={9} fontWeight="black" fontFamily="monospace">
+                <text x={780} y={532} textAnchor="middle" fill="#FFFFFF" fontSize={10.5} fontWeight="black" fontFamily="monospace">
                   CRITICAL LOAD 2
                 </text>
-                <text x={780} y={552} textAnchor="middle" fill={isLoad2Dropped ? '#f87171' : '#34d399'} fontSize={8} fontWeight="black" fontFamily="monospace">
+                <text x={780} y={552} textAnchor="middle" fill={isLoad2Dropped ? '#f87171' : '#34d399'} fontSize={10} fontWeight="black" fontFamily="monospace">
                   {isLoad2Dropped
                     ? (activeFaults?.loadTrip ? '🚨 TRIPPED (0A)' : !q3Closed ? '🚨 52-Q3 OPEN' : !q3IsolatorClosed ? '🚨 89-Q3 OPEN' : '🚨 LOAD DROPPED')
                     : `✓ Idc2 = ${(idcLoad / 2).toFixed(1)}A`}

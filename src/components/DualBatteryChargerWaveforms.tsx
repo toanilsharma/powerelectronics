@@ -6,12 +6,16 @@ interface DualBatteryChargerWaveformsProps {
   state: DualBatteryChargerState;
   readouts: DualBatteryChargerReadouts;
   compact?: boolean;
+  isPausedOverride?: boolean;
+  timeDilationOverride?: number;
 }
 
 export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsProps> = ({
   state,
   readouts,
   compact = false,
+  isPausedOverride = false,
+  timeDilationOverride = 1,
 }) => {
   // OSCILLOSCOPE CONTROL STATES
   const [activeChannel, setActiveChannel] = useState<'ALL' | 'AC_3PH' | 'SCR_6PULSE' | 'DC_RIPPLE' | 'IBATT'>('ALL');
@@ -36,15 +40,26 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
   const [iBatt1Points, setIBatt1Points] = useState<string>('');
   const [iBatt2Points, setIBatt2Points] = useState<string>('');
 
-  // DERIVED ELECTRICAL PHYSICS METRICS
+  // DERIVED ELECTRICAL PHYSICS METRICS (responsive to load, mode & charger conduction)
   const alphaA = state.modeA === 'FLOAT' ? 25 : state.modeA === 'BOOST' ? 12 : 90;
   const alphaB = state.modeB === 'FLOAT' ? 25 : state.modeB === 'BOOST' ? 12 : 90;
 
-  const pfA = state.acSupplyAOnline ? (0.95 * Math.cos((alphaA * Math.PI) / 180)).toFixed(2) : '0.00';
-  const pfB = state.acSupplyBOnline ? (0.95 * Math.cos((alphaB * Math.PI) / 180)).toFixed(2) : '0.00';
+  const isChgAFeeding = state.acSupplyAOnline && state.mccbChargerA && readouts.iChargerA > 0.1;
+  const isChgBFeeding = state.acSupplyBOnline && state.mccbChargerB && readouts.iChargerB > 0.1;
 
-  const vRipplePpA = state.acSupplyAOnline && state.mccbChargerA ? (state.modeA === 'BOOST' ? 1.15 : 0.78) : 0.12;
-  const vRipplePpB = state.acSupplyBOnline && state.mccbChargerB ? (state.modeB === 'BOOST' ? 1.15 : 0.78) : 0.12;
+  const pfA = isChgAFeeding ? (0.955 * Math.cos((alphaA * Math.PI) / 180)).toFixed(2) : '0.00';
+  const pfB = isChgBFeeding ? (0.955 * Math.cos((alphaB * Math.PI) / 180)).toFixed(2) : '0.00';
+
+  const vRipplePpA = readouts.vDcBus1 > 50
+    ? (isChgAFeeding || (state.mccbBusTie && isChgBFeeding)
+      ? 0.25 + 0.022 * readouts.iDcBus1 * (state.modeA === 'BOOST' ? 1.15 : 1.0)
+      : 0.04)
+    : 0.0;
+  const vRipplePpB = readouts.vDcBus2 > 50
+    ? (isChgBFeeding || (state.mccbBusTie && isChgAFeeding)
+      ? 0.25 + 0.022 * readouts.iDcBus2 * (state.modeB === 'BOOST' ? 1.15 : 1.0)
+      : 0.04)
+    : 0.0;
 
   const rippleFactorA = readouts.vDcBus1 > 50 ? ((vRipplePpA / (2 * Math.sqrt(3) * readouts.vDcBus1)) * 100).toFixed(3) : '0.000';
   const rippleFactorB = readouts.vDcBus2 > 50 ? ((vRipplePpB / (2 * Math.sqrt(3) * readouts.vDcBus2)) * 100).toFixed(3) : '0.000';
@@ -54,8 +69,8 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
     let t = 0;
 
     const generatePhysicsWaveforms = () => {
-      if (!isFrozen) {
-        t += 0.12;
+      if (!isFrozen && !isPausedOverride) {
+        t += 0.12 * timeDilationOverride;
       }
 
       const width = 500;
@@ -191,7 +206,7 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
 
     generatePhysicsWaveforms();
     return () => cancelAnimationFrame(animId);
-  }, [state, readouts, isFrozen, timebase, vRipplePpA, vRipplePpB]);
+  }, [state, readouts, isFrozen, timebase, vRipplePpA, vRipplePpB, isPausedOverride, timeDilationOverride]);
 
   // COMPACT VIEW FOR SIDEBAR
   if (compact) {
