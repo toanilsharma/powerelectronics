@@ -39,6 +39,8 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
 
   const [iBatt1Points, setIBatt1Points] = useState<string>('');
   const [iBatt2Points, setIBatt2Points] = useState<string>('');
+  const tRef = React.useRef<number>(0);
+  const [phaseDeg, setPhaseDeg] = useState<number>(0);
 
   // DERIVED ELECTRICAL PHYSICS METRICS (responsive to load, mode & charger conduction)
   const alphaA = state.modeA === 'FLOAT' ? 25 : state.modeA === 'BOOST' ? 12 : 90;
@@ -66,12 +68,13 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
 
   useEffect(() => {
     let animId: number;
-    let t = 0;
 
     const generatePhysicsWaveforms = () => {
       if (!isFrozen && !isPausedOverride) {
-        t += 0.12 * timeDilationOverride;
+        tRef.current += 0.12 * timeDilationOverride;
       }
+      const t = tRef.current;
+      setPhaseDeg(((t * 180) / Math.PI) % 360);
 
       const width = 500;
       const height = 100;
@@ -129,23 +132,28 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
       // -------------------------------------------------------------
       const pts6P_A: string[] = [];
       const pts6P_B: string[] = [];
+      const chgAActive = state.acSupplyAOnline && state.mccbChargerA && readouts.activeModulesA > 0 && state.blockingDiodeAHealthy;
+      const chgBActive = state.acSupplyBOnline && state.mccbChargerB && readouts.activeModulesB > 0 && state.blockingDiodeBHealthy;
 
       for (let x = 0; x <= width; x += 4) {
         const rad = x * freqScale + t;
-        // 6-pulse rectification envelope: max absolute phase difference
+        // 6-pulse rectification envelope: max absolute phase difference (1.732 peak)
         const vR = Math.sin(rad);
         const vY = Math.sin(rad - (2 * Math.PI) / 3);
         const vB = Math.sin(rad - (4 * Math.PI) / 3);
 
         const vRectA = Math.max(Math.abs(vR - vY), Math.abs(vY - vB), Math.abs(vB - vR));
-        const y6P_A = state.acSupplyAOnline && state.mccbChargerA
-          ? centerY + 25 - vRectA * 45 * (state.modeA === 'BOOST' ? 1.08 : 1.0)
+        const y6P_A = chgAActive
+          ? centerY - (vRectA / 1.732) * 40 * (state.modeA === 'BOOST' ? 1.07 : 1.0)
           : centerY;
         pts6P_A.push(`${x},${y6P_A.toFixed(1)}`);
 
-        const vRectB = Math.max(Math.abs(vR - vY), Math.abs(vY - vB), Math.abs(vB - vR));
-        const y6P_B = state.acSupplyBOnline && state.mccbChargerB
-          ? centerY + 25 - vRectB * 45 * (state.modeB === 'BOOST' ? 1.08 : 1.0)
+        const vR_b = Math.sin(rad + 0.4);
+        const vY_b = Math.sin(rad + 0.4 - (2 * Math.PI) / 3);
+        const vB_b = Math.sin(rad + 0.4 - (4 * Math.PI) / 3);
+        const vRectB = Math.max(Math.abs(vR_b - vY_b), Math.abs(vY_b - vB_b), Math.abs(vB_b - vR_b));
+        const y6P_B = chgBActive
+          ? centerY - (vRectB / 1.732) * 40 * (state.modeB === 'BOOST' ? 1.07 : 1.0)
           : centerY;
         pts6P_B.push(`${x},${y6P_B.toFixed(1)}`);
       }
@@ -154,26 +162,29 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
       setRaw6PulseB(pts6P_B.join(' '));
 
       // -------------------------------------------------------------
-      // 3. LC FILTERED DC BUS VOLTAGE & 300Hz RIPPLE
+      // 3. LC FILTERED DC BUS VOLTAGE & PHASE-LOCKED 300Hz RIPPLE (0V = centerY)
       // -------------------------------------------------------------
       const ptsDc1: string[] = [];
       const ptsDc2: string[] = [];
 
-      const vNorm1 = (readouts.vDcBus1 / 260) * 45;
-      const vNorm2 = (readouts.vDcBus2 / 260) * 45;
+      const vNorm1 = (readouts.vDcBus1 / 260) * 38;
+      const vNorm2 = (readouts.vDcBus2 / 260) * 38;
+      const bus1HasRipple = chgAActive || (state.mccbBusTie && chgBActive);
+      const bus2HasRipple = chgBActive || (state.mccbBusTie && chgAActive);
 
       for (let x = 0; x <= width; x += 4) {
-        // 6-pulse ripple at 6x fundamental frequency (300Hz)
-        const ripple1 = state.acSupplyAOnline && state.mccbChargerA
-          ? Math.sin(x * 0.3 + t * 6) * (vRipplePpA * 1.5)
+        const rad = x * freqScale + t;
+        // 6-pulse ripple locked to 6x fundamental frequency (300Hz)
+        const ripple1 = readouts.vDcBus1 > 50 && bus1HasRipple
+          ? Math.cos(6 * rad) * Math.min(4, vRipplePpA * 1.4)
           : 0;
-        const y1 = height - (vNorm1 + 20 + ripple1);
+        const y1 = centerY - (vNorm1 + ripple1);
         ptsDc1.push(`${x},${y1.toFixed(1)}`);
 
-        const ripple2 = state.acSupplyBOnline && state.mccbChargerB
-          ? Math.sin(x * 0.3 + t * 6 + 0.5) * (vRipplePpB * 1.5)
+        const ripple2 = readouts.vDcBus2 > 50 && bus2HasRipple
+          ? Math.cos(6 * (rad + 0.4)) * Math.min(4, vRipplePpB * 1.4)
           : 0;
-        const y2 = height - (vNorm2 + 20 + ripple2);
+        const y2 = centerY - (vNorm2 + ripple2);
         ptsDc2.push(`${x},${y2.toFixed(1)}`);
       }
 
@@ -181,7 +192,7 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
       setDcBus2Points(ptsDc2.join(' '));
 
       // -------------------------------------------------------------
-      // 4. BATTERY CURRENT TRACE (CHARGING + / DISCHARGING -)
+      // 4. BATTERY CURRENT TRACE (CHARGING + / DISCHARGING - / 0A ISOLATED)
       // -------------------------------------------------------------
       const ptsIBatt1: string[] = [];
       const ptsIBatt2: string[] = [];
@@ -190,11 +201,13 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
       const iNorm2 = (readouts.iBatt2 / 50) * 35;
 
       for (let x = 0; x <= width; x += 4) {
-        const rippleHarmonic = Math.sin((x / Math.max(1, width)) * 12 * Math.PI + t * 6) * 0.35;
-        const yIb1 = centerY - (iNorm1 + rippleHarmonic);
+        const rad = x * freqScale + t;
+        const rippleHarmonic1 = Math.abs(readouts.iBatt1) > 0.05 ? Math.cos(6 * rad) * 0.45 : 0;
+        const yIb1 = centerY - (iNorm1 + rippleHarmonic1);
         ptsIBatt1.push(`${x},${yIb1.toFixed(1)}`);
 
-        const yIb2 = centerY - (iNorm2 - rippleHarmonic * 0.85);
+        const rippleHarmonic2 = Math.abs(readouts.iBatt2) > 0.05 ? Math.cos(6 * (rad + 0.4)) * 0.45 : 0;
+        const yIb2 = centerY - (iNorm2 + rippleHarmonic2);
         ptsIBatt2.push(`${x},${yIb2.toFixed(1)}`);
       }
 
@@ -219,11 +232,13 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
             <span className="font-bold text-sky-400 flex items-center gap-1">
               ⚡ SYSTEM A: 415V AC vs 220V DC
             </span>
-            <span className="font-extrabold text-emerald-400">{readouts.vDcBus1.toFixed(1)}V</span>
+            <span className={`font-extrabold ${readouts.vDcBus1 > 50 ? 'text-emerald-400' : 'text-rose-400'}`}>{readouts.vDcBus1.toFixed(1)}V</span>
           </div>
 
           <svg viewBox="0 0 500 100" className="w-full h-24 bg-[#060911] border border-[#1e293b] rounded-lg">
-            <line x1="0" y1="50" x2="500" y2="50" stroke="#1e293b" strokeWidth="1" strokeDasharray="4 4" />
+            <line x1="0" y1="50" x2="500" y2="50" stroke="#334155" strokeWidth="1" strokeDasharray="4 4" />
+            <text x="6" y="47" fill="#64748b" fontSize="9" fontFamily="monospace">0V</text>
+            <text x="494" y="13" fill="#38bdf8" fontSize="9" fontFamily="monospace" textAnchor="end">ωt: {phaseDeg.toFixed(0)}°</text>
             
             {/* 3PH AC INPUT WAVES */}
             <polyline fill="none" stroke="#ef4444" strokeWidth="1" points={acPhaseR_A} opacity="0.4" />
@@ -234,7 +249,7 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
             <polyline fill="none" stroke="#fbbf24" strokeWidth="1.5" points={raw6PulseA} opacity="0.6" strokeDasharray="3 3" />
 
             {/* FILTERED DC BUS VOLTAGE */}
-            <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={dcBus1Points} />
+            <polyline fill="none" stroke={readouts.vDcBus1 > 50 ? '#10b981' : '#ef4444'} strokeWidth="2.5" points={dcBus1Points} />
           </svg>
 
           <div className="grid grid-cols-2 gap-1 text-[9px] text-slate-400">
@@ -251,11 +266,13 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
             <span className="font-bold text-cyan-400 flex items-center gap-1">
               ⚡ SYSTEM B: 415V AC vs 220V DC
             </span>
-            <span className="font-extrabold text-emerald-400">{readouts.vDcBus2.toFixed(1)}V</span>
+            <span className={`font-extrabold ${readouts.vDcBus2 > 50 ? 'text-emerald-400' : 'text-rose-400'}`}>{readouts.vDcBus2.toFixed(1)}V</span>
           </div>
 
           <svg viewBox="0 0 500 100" className="w-full h-24 bg-[#060911] border border-[#1e293b] rounded-lg">
-            <line x1="0" y1="50" x2="500" y2="50" stroke="#1e293b" strokeWidth="1" strokeDasharray="4 4" />
+            <line x1="0" y1="50" x2="500" y2="50" stroke="#334155" strokeWidth="1" strokeDasharray="4 4" />
+            <text x="6" y="47" fill="#64748b" fontSize="9" fontFamily="monospace">0V</text>
+            <text x="494" y="13" fill="#22d3ee" fontSize="9" fontFamily="monospace" textAnchor="end">ωt: {phaseDeg.toFixed(0)}°</text>
             
             {/* 3PH AC INPUT WAVES */}
             <polyline fill="none" stroke="#ef4444" strokeWidth="1" points={acPhaseR_B} opacity="0.4" />
@@ -266,7 +283,7 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
             <polyline fill="none" stroke="#fbbf24" strokeWidth="1.5" points={raw6PulseB} opacity="0.6" strokeDasharray="3 3" />
 
             {/* FILTERED DC BUS VOLTAGE */}
-            <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={dcBus2Points} />
+            <polyline fill="none" stroke={readouts.vDcBus2 > 50 ? '#10b981' : '#ef4444'} strokeWidth="2.5" points={dcBus2Points} />
           </svg>
 
           <div className="grid grid-cols-2 gap-1 text-[9px] text-slate-400">
@@ -397,7 +414,7 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
 
               {/* CH3: FILTERED DC BUS VOLTAGE */}
               {(activeChannel === 'ALL' || activeChannel === 'DC_RIPPLE') && (
-                <polyline fill="none" stroke="#10b981" strokeWidth="3" points={dcBus1Points} />
+                <polyline fill="none" stroke={readouts.vDcBus1 > 50 ? '#10b981' : '#ef4444'} strokeWidth="3" points={dcBus1Points} />
               )}
 
               {/* CH4: BATTERY CURRENT TRACE */}
@@ -461,7 +478,7 @@ export const DualBatteryChargerWaveforms: React.FC<DualBatteryChargerWaveformsPr
 
               {/* CH3: FILTERED DC BUS VOLTAGE */}
               {(activeChannel === 'ALL' || activeChannel === 'DC_RIPPLE') && (
-                <polyline fill="none" stroke="#10b981" strokeWidth="3" points={dcBus2Points} />
+                <polyline fill="none" stroke={readouts.vDcBus2 > 50 ? '#10b981' : '#ef4444'} strokeWidth="3" points={dcBus2Points} />
               )}
 
               {/* CH4: BATTERY CURRENT TRACE */}

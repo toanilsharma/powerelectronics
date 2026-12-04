@@ -301,9 +301,11 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
     isLive: boolean,
     label: string,
     subLabel?: string,
-    labelSide: 'left' | 'right' = 'right'
+    labelSide: 'left' | 'right' = 'right',
+    compact: boolean = false
   ) => {
-    const contactColor = isClosed ? (isLive ? '#10b981' : '#38bdf8') : '#ef4444';
+    const contactColor = isClosed ? (isLive ? '#10b981' : '#64748b') : '#ef4444';
+    const textColor = isClosed ? (isLive ? '#34d399' : '#94a3b8') : '#f87171';
     const yMidTop = yTop + 5;
     const yPivot = yBot - 4;
     const midY = (yTop + yBot) / 2;
@@ -322,14 +324,14 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           stroke={contactColor}
           strokeWidth="1.4"
         />
-        {/* Side Operating Handle Indicator (Green ON top / Red OFF bottom) */}
+        {/* Side Operating Handle Indicator (Green ON top / Slate De-energized / Red OFF bottom) */}
         <rect
           x={cx - 14.5}
           y={isClosed ? yTop + 4 : yBot - 10}
           width="3"
           height="6"
           rx="1"
-          fill={isClosed ? '#34d399' : '#f87171'}
+          fill={textColor}
         />
         {/* Top fixed terminal & IEC 60617 Breaker Cross (×) */}
         <line x1={cx} y1={yTop} x2={cx} y2={yMidTop} stroke={contactColor} strokeWidth="2.5" />
@@ -342,22 +344,22 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
         {/* Bottom hinge pivot & terminal */}
         <circle cx={cx} cy={yPivot} r="2.2" fill="#f8fafc" stroke={contactColor} strokeWidth="1.4" />
         <line x1={cx} y1={yPivot} x2={cx} y2={yBot} stroke={contactColor} strokeWidth="2.5" />
-        {/* Moving contact blade (Closed = bright contact; Open = swung out with air gap) */}
+        {/* Moving contact blade (Closed+Live = green; Closed+Dead = slate; Open = red air gap) */}
         {isClosed ? (
-          <line x1={cx} y1={yPivot} x2={cx} y2={yMidTop} stroke="#34d399" strokeWidth="2.6" strokeLinecap="round" />
+          <line x1={cx} y1={yPivot} x2={cx} y2={yMidTop} stroke={textColor} strokeWidth="2.6" strokeLinecap="round" />
         ) : (
           <line x1={cx} y1={yPivot} x2={cx + 8.5} y2={yMidTop + 2} stroke="#f87171" strokeWidth="2.6" strokeLinecap="round" />
         )}
         {/* OEM Tag + ON/OFF indicator */}
-        <text x={tx} y={midY - (subLabel ? 2 : -2)} fill="#e2e8f0" fontSize="10" fontWeight="bold" textAnchor={anchor}>
+        <text x={tx} y={midY - (subLabel ? 3 : -1)} fill="#e2e8f0" fontSize={compact ? '10' : '11.5'} fontWeight="bold" textAnchor={anchor}>
           {label}
         </text>
         {subLabel ? (
-          <text x={tx} y={midY + 7} fill={isClosed ? '#34d399' : '#f87171'} fontSize="11" fontWeight="bold" textAnchor={anchor}>
+          <text x={tx} y={midY + 9} fill={textColor} fontSize={compact ? '10' : '11.5'} fontWeight="bold" textAnchor={anchor}>
             {subLabel} • {isClosed ? 'ON' : 'OFF'}
           </text>
         ) : (
-          <text x={tx} y={midY + 7} fill={isClosed ? '#34d399' : '#f87171'} fontSize="11" fontWeight="bold" textAnchor={anchor}>
+          <text x={tx} y={midY + 9} fill={textColor} fontSize={compact ? '10' : '11.5'} fontWeight="bold" textAnchor={anchor}>
             [{isClosed ? 'ON' : 'OFF'}]
           </text>
         )}
@@ -375,7 +377,8 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
     label: string,
     subLabel?: string
   ) => {
-    const contactColor = isClosed ? (isLive ? '#10b981' : '#f59e0b') : '#ef4444';
+    const contactColor = isClosed ? (isLive ? '#10b981' : '#64748b') : '#ef4444';
+    const textColor = isClosed ? (isLive ? '#34d399' : '#94a3b8') : '#f87171';
     const xFix = xLeft + 8;
     const xPivot = xRight - 8;
     const midX = (xLeft + xRight) / 2;
@@ -405,15 +408,15 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
         <line x1={xPivot} y1={cy} x2={xRight} y2={cy} stroke={contactColor} strokeWidth="2.8" />
         {/* Moving contact blade */}
         {isClosed ? (
-          <line x1={xPivot} y1={cy} x2={xFix} y2={cy} stroke="#34d399" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1={xPivot} y1={cy} x2={xFix} y2={cy} stroke={textColor} strokeWidth="2.8" strokeLinecap="round" />
         ) : (
           <line x1={xPivot} y1={cy} x2={xFix + 4} y2={cy - 9} stroke="#f87171" strokeWidth="2.8" strokeLinecap="round" />
         )}
-        <text x={midX} y={cy - 16} fill="#e2e8f0" fontSize="10" fontWeight="bold" textAnchor="middle">
+        <text x={midX} y={cy - 16} fill="#e2e8f0" fontSize="11.5" fontWeight="bold" textAnchor="middle">
           {label}
         </text>
-        <text x={midX} y={cy + 21} fill={isClosed ? '#34d399' : '#f87171'} fontSize="11" fontWeight="bold" textAnchor="middle">
-          {subLabel ? `${subLabel}` : isClosed ? 'CLOSED (ON)' : 'OPEN (OFF)'}
+        <text x={midX} y={cy + 21} fill={textColor} fontSize="11.5" fontWeight="bold" textAnchor="middle">
+          {subLabel ? `${subLabel}` : isClosed ? 'ON' : 'OFF'}
         </text>
       </g>
     );
@@ -548,7 +551,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           </defs>
 
           {/* GRID HEADER / BORDER REFERENCE MARKERS (1 to 8) */}
-          <g fill="#48515d" fontSize="10" fontFamily="monospace">
+          <g fill="#48515d" fontSize="12.5" fontFamily="monospace">
             <rect x="10" y="10" width="1180" height="1160" fill="none" stroke="#21262d" strokeWidth="1" />
             {[1, 2, 3, 4, 5, 6, 7, 8].map((num, i) => (
               <text key={num} x={80 + i * 145} y={25} textAnchor="middle">
@@ -561,7 +564,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* 220V DC UNGROUNDED FLOATING SYSTEM ANNOTATION BADGE */}
           <g transform="translate(390, 8)">
             <rect x="0" y="0" width="420" height="20" rx="4" fill="#1e1b4b" stroke="#818cf8" strokeWidth="1" />
-            <text x="210" y="14" fill="#c7d2fe" fontSize="10.5" fontWeight="black" textAnchor="middle">
+            <text x="210" y="14" fill="#c7d2fe" fontSize="12.5" fontWeight="black" textAnchor="middle">
               ⚡ 220V DC UNGROUNDED FLOATING SYSTEM WITH ANSI 64/89G EARTH FAULT MONITORING
             </text>
           </g>
@@ -573,7 +576,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* SUPPLY A HEADER */}
           <g transform="translate(60, 42)">
             <rect x="0" y="0" width="480" height="26" rx="4" fill="#0f172a" stroke="#0284c7" strokeWidth="1" />
-            <text x="240" y="17" fill="#38bdf8" fontSize="11" fontWeight="bold" textAnchor="middle">
+            <text x="240" y="17" fill="#38bdf8" fontSize="13.5" fontWeight="bold" textAnchor="middle">
               415V ±10% 50Hz ±3% 3PH 4W AC SUPPLY A (INCOMER A)
             </text>
           </g>
@@ -581,7 +584,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* SUPPLY B HEADER */}
           <g transform="translate(660, 42)">
             <rect x="0" y="0" width="480" height="26" rx="4" fill="#0f172a" stroke="#0891b2" strokeWidth="1" />
-            <text x="240" y="17" fill="#22d3ee" fontSize="11" fontWeight="bold" textAnchor="middle">
+            <text x="240" y="17" fill="#22d3ee" fontSize="13.5" fontWeight="bold" textAnchor="middle">
               415V ±10% 50Hz ±3% 3PH 4W AC SUPPLY B (INCOMER B)
             </text>
           </g>
@@ -592,7 +595,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <line x1="40" y1="0" x2="40" y2="20" stroke={isAcAOn ? '#38bdf8' : '#475569'} strokeWidth="3" />
             {isAcAOn && renderCurrentPackets([{ x1: 40, y1: 0, x2: 40, y2: 20 }], '#38bdf8', 2, true)}
             <rect x="25" y="20" width="30" height="12" fill="#1e293b" stroke="#0284c7" rx="2" />
-            <text x="40" y="29" fill="#e2e8f0" fontSize="10.5" textAnchor="middle">
+            <text x="40" y="29" fill="#e2e8f0" fontSize="12.5" textAnchor="middle">
               TB
             </text>
 
@@ -630,7 +633,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   <line x1="47" y1="45" x2="33" y2="57" opacity="0.4" />
                 </g>
               )}
-              <text x="40" y="78" fill="#e2e8f0" fontSize="10.5" fontWeight="bold" textAnchor="middle">
+              <text x="40" y="78" fill="#e2e8f0" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 Q1 | AC INCOMER A | MCCB 160A
               </text>
             </g>
@@ -644,13 +647,13 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* Left Meters Display Panel */}
           <g transform="translate(80, 110)">
             <rect x="0" y="0" width="150" height="55" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1" />
-            <text x="10" y="18" fill="#94a3b8" fontSize="11">
+            <text x="10" y="18" fill="#94a3b8" fontSize="13.5">
               VM (0-500V): <tspan fill="#10b981">{isAcAOn ? `${readouts.vAcBusA.toFixed(0)}V` : '0V'}</tspan>
             </text>
-            <text x="10" y="32" fill="#94a3b8" fontSize="11">
+            <text x="10" y="32" fill="#94a3b8" fontSize="13.5">
               AM (0-75A): <tspan fill="#10b981">{isAcAOn ? `${(readouts.iChargerA * 0.85).toFixed(1)}A` : '0A'}</tspan>
             </text>
-            <text x="10" y="46" fill="#94a3b8" fontSize="11">
+            <text x="10" y="46" fill="#94a3b8" fontSize="13.5">
               SPD 40kA: <tspan fill={isAcAOn ? '#10b981' : '#64748b'}>{isAcAOn ? 'OK (RYB)' : 'OFF / UNPOWERED'}</tspan>
             </text>
           </g>
@@ -660,7 +663,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <line x1="40" y1="0" x2="40" y2="20" stroke={isAcBOn ? '#10b981' : '#475569'} strokeWidth="3" />
             {isAcBOn && renderCurrentPackets([{ x1: 40, y1: 0, x2: 40, y2: 20 }], '#22d3ee', 2, true)}
             <rect x="25" y="20" width="30" height="12" fill="#1e293b" stroke="#0891b2" rx="2" />
-            <text x="40" y="29" fill="#e2e8f0" fontSize="10.5" textAnchor="middle">
+            <text x="40" y="29" fill="#e2e8f0" fontSize="12.5" textAnchor="middle">
               TB
             </text>
 
@@ -697,7 +700,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   <line x1="47" y1="45" x2="33" y2="57" opacity="0.4" />
                 </g>
               )}
-              <text x="40" y="78" fill="#e2e8f0" fontSize="10.5" fontWeight="bold" textAnchor="middle">
+              <text x="40" y="78" fill="#e2e8f0" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 Q2 | AC INCOMER B | MCCB 160A
               </text>
             </g>
@@ -710,13 +713,13 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* Right Meters Display Panel */}
           <g transform="translate(970, 110)">
             <rect x="0" y="0" width="150" height="55" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1" />
-            <text x="10" y="18" fill="#94a3b8" fontSize="11">
+            <text x="10" y="18" fill="#94a3b8" fontSize="13.5">
               VM (0-500V): <tspan fill="#22d3ee">{isAcBOn ? `${readouts.vAcBusB.toFixed(0)}V` : '0V'}</tspan>
             </text>
-            <text x="10" y="32" fill="#94a3b8" fontSize="11">
+            <text x="10" y="32" fill="#94a3b8" fontSize="13.5">
               AM (0-75A): <tspan fill="#22d3ee">{isAcBOn ? `${(readouts.iChargerB * 0.85).toFixed(1)}A` : '0A'}</tspan>
             </text>
-            <text x="10" y="46" fill="#94a3b8" fontSize="11">
+            <text x="10" y="46" fill="#94a3b8" fontSize="13.5">
               SPD 40kA: <tspan fill={isAcBOn ? '#10b981' : '#64748b'}>{isAcBOn ? 'OK (RYB)' : 'OFF / UNPOWERED'}</tspan>
             </text>
           </g>
@@ -733,7 +736,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             stroke={isAcAOn ? '#38bdf8' : '#334155'}
             filter={isAcAOn ? 'url(#glowAmber)' : undefined}
           />
-          <text x="300" y="175" fill="#e2e8f0" fontSize="10" fontWeight="bold" textAnchor="middle">
+          <text x="300" y="175" fill="#e2e8f0" fontSize="12.5" fontWeight="bold" textAnchor="middle">
             3PH AC Cu. BUS (A)
           </text>
 
@@ -748,7 +751,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             stroke={isAcBOn ? '#22d3ee' : '#334155'}
             filter={isAcBOn ? 'url(#glowAmber)' : undefined}
           />
-          <text x="900" y="175" fill="#e2e8f0" fontSize="10" fontWeight="bold" textAnchor="middle">
+          <text x="900" y="175" fill="#e2e8f0" fontSize="12.5" fontWeight="bold" textAnchor="middle">
             3PH AC Cu. BUS (B)
           </text>
 
@@ -757,11 +760,11 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* ========================================================================= */}
 
           {/* RECTIFIER / FLOAT CUM BOOST CHARGER UNIT 1A FUNCTIONAL ENCLOSURE */}
-          <g transform="translate(70, 195)">
+          <g transform="translate(55, 195)">
             <rect
               x="0"
               y="0"
-              width="415"
+              width="405"
               height="155"
               rx="8"
               fill="#061224"
@@ -770,21 +773,18 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               strokeDasharray="6 3"
               className="shadow-xl"
             />
-            <rect x="10" y="-12" width="310" height="22" rx="4" fill="#0369a1" stroke="#38bdf8" strokeWidth="1" />
-            <text x="165" y="3" fill="#ffffff" fontSize="10.5" fontWeight="black" textAnchor="middle">
+            <rect x="10" y="-12" width="385" height="22" rx="4" fill="#0369a1" stroke="#38bdf8" strokeWidth="1" />
+            <text x="202" y="3" fill="#ffffff" fontSize="11.5" fontWeight="black" textAnchor="middle">
               ⚡ FLOAT CUM BOOST CHARGER UNIT A (4x 20A Modules)
-            </text>
-            <text x="395" y="14" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="end">
-              IEC 60617 CHARGER BLOCK
             </text>
           </g>
 
           {/* RECTIFIER / FLOAT CUM BOOST CHARGER UNIT 1B FUNCTIONAL ENCLOSURE */}
-          <g transform="translate(670, 195)">
+          <g transform="translate(740, 195)">
             <rect
               x="0"
               y="0"
-              width="415"
+              width="405"
               height="155"
               rx="8"
               fill="#061224"
@@ -793,28 +793,25 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               strokeDasharray="6 3"
               className="shadow-xl"
             />
-            <rect x="10" y="-12" width="310" height="22" rx="4" fill="#0e7490" stroke="#22d3ee" strokeWidth="1" />
-            <text x="165" y="3" fill="#ffffff" fontSize="10.5" fontWeight="black" textAnchor="middle">
+            <rect x="10" y="-12" width="385" height="22" rx="4" fill="#0e7490" stroke="#22d3ee" strokeWidth="1" />
+            <text x="202" y="3" fill="#ffffff" fontSize="11.5" fontWeight="black" textAnchor="middle">
               ⚡ FLOAT CUM BOOST CHARGER UNIT B (4x 20A Modules)
-            </text>
-            <text x="395" y="14" fill="#22d3ee" fontSize="10.5" fontWeight="bold" textAnchor="end">
-              IEC 60617 CHARGER BLOCK
             </text>
           </g>
 
           {/* CENTER TEXT: HOT SWAPPABLE TYPE */}
-          <rect x="500" y="215" width="200" height="20" rx="4" fill="#1e293b" stroke="#f59e0b" strokeWidth="1" />
-          <text x="600" y="229" fill="#fbbf24" fontSize="11" fontWeight="bold" textAnchor="middle">
+          <rect x="490" y="210" width="220" height="22" rx="4" fill="#1e293b" stroke="#f59e0b" strokeWidth="1" />
+          <text x="600" y="225" fill="#fbbf24" fontSize="11.5" fontWeight="bold" textAnchor="middle">
             ALL MODULES HOT SWAPPABLE
           </text>
 
           {/* --- CHARGER 1A MODULES (MODULE 1A, 2A, 3A, 4A, SPARE) --- */}
           {[
-            { id: 'mcbModule1A', name: 'MOD 1A', x: 100 },
-            { id: 'mcbModule2A', name: 'MOD 2A', x: 180 },
-            { id: 'mcbModule3A', name: 'MOD 3A', x: 260 },
-            { id: 'mcbModule4A', name: 'MOD 4A', x: 340 },
-            { id: 'mcbSpareA', name: 'SPARE', x: 420 },
+            { id: 'mcbModule1A', name: 'MOD 1A', x: 70 },
+            { id: 'mcbModule2A', name: 'MOD 2A', x: 148 },
+            { id: 'mcbModule3A', name: 'MOD 3A', x: 226 },
+            { id: 'mcbModule4A', name: 'MOD 4A', x: 304 },
+            { id: 'mcbSpareA', name: 'SPARE', x: 382 },
           ].map((mod) => {
             const isModOn = isAcAOn && (state as any)[mod.id];
             return (
@@ -825,7 +822,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
 
                 {/* MCB 20A Toggle (OEM IEC 60617 Make/Break Symbol) */}
                 <g className="cursor-pointer" onClick={() => onToggleBreaker(mod.id as any)}>
-                  {renderOEMBreakerV(30, 10, 30, (state as any)[mod.id], isAcAOn, 'MCB 20A')}
+                  {renderOEMBreakerV(30, 10, 30, (state as any)[mod.id], isAcAOn, '20A', undefined, 'right', true)}
                 </g>
 
                 <line x1="30" y1="30" x2="30" y2="45" stroke={isModOn ? '#38bdf8' : '#334155'} strokeWidth="2" />
@@ -849,14 +846,14 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   />
                   {/* AC/DC Rectifier Symbol */}
                   <line x1="12" y1="55" x2="48" y2="90" stroke="#64748b" strokeWidth="1" />
-                  <text x="18" y="70" fill="#38bdf8" fontSize="10" fontWeight="bold">
+                  <text x="18" y="70" fill={isAcAOn ? '#38bdf8' : '#64748b'} fontSize="12.5" fontWeight="bold">
                     ~
                   </text>
-                  <text x="34" y="85" fill="#10b981" fontSize="10" fontWeight="bold">
+                  <text x="34" y="85" fill={isModOn ? '#10b981' : '#64748b'} fontSize="12.5" fontWeight="bold">
                     =
                   </text>
 
-                  <text x="30" y="94" fill={isModOn ? '#34d399' : '#94a3b8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+                  <text x="30" y="94" fill={isModOn ? '#34d399' : '#94a3b8'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                     {mod.name}
                   </text>
                 </g>
@@ -870,11 +867,11 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
 
           {/* --- CHARGER 1B MODULES (MODULE 1B, 2B, 3B, 4B, SPARE) --- */}
           {[
-            { id: 'mcbModule1B', name: 'MOD 1B', x: 700 },
-            { id: 'mcbModule2B', name: 'MOD 2B', x: 780 },
-            { id: 'mcbModule3B', name: 'MOD 3B', x: 860 },
-            { id: 'mcbModule4B', name: 'MOD 4B', x: 940 },
-            { id: 'mcbSpareB', name: 'SPARE', x: 1020 },
+            { id: 'mcbModule1B', name: 'MOD 1B', x: 758 },
+            { id: 'mcbModule2B', name: 'MOD 2B', x: 836 },
+            { id: 'mcbModule3B', name: 'MOD 3B', x: 914 },
+            { id: 'mcbModule4B', name: 'MOD 4B', x: 992 },
+            { id: 'mcbSpareB', name: 'SPARE', x: 1070 },
           ].map((mod) => {
             const isModOn = isAcBOn && (state as any)[mod.id];
             return (
@@ -885,7 +882,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
 
                 {/* MCB 20A Toggle (OEM IEC 60617 Make/Break Symbol) */}
                 <g className="cursor-pointer" onClick={() => onToggleBreaker(mod.id as any)}>
-                  {renderOEMBreakerV(30, 10, 30, (state as any)[mod.id], isAcBOn, 'MCB 20A')}
+                  {renderOEMBreakerV(30, 10, 30, (state as any)[mod.id], isAcBOn, '20A', undefined, 'right', true)}
                 </g>
 
                 <line x1="30" y1="30" x2="30" y2="45" stroke={isModOn ? '#22d3ee' : '#334155'} strokeWidth="2" />
@@ -909,14 +906,14 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   />
                   {/* AC/DC Rectifier Symbol */}
                   <line x1="12" y1="55" x2="48" y2="90" stroke="#64748b" strokeWidth="1" />
-                  <text x="18" y="70" fill="#22d3ee" fontSize="10" fontWeight="bold">
+                  <text x="18" y="70" fill={isAcBOn ? '#22d3ee' : '#64748b'} fontSize="12.5" fontWeight="bold">
                     ~
                   </text>
-                  <text x="34" y="85" fill="#10b981" fontSize="10" fontWeight="bold">
+                  <text x="34" y="85" fill={isModOn ? '#10b981' : '#64748b'} fontSize="12.5" fontWeight="bold">
                     =
                   </text>
 
-                  <text x="30" y="94" fill={isModOn ? '#34d399' : '#94a3b8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+                  <text x="30" y="94" fill={isModOn ? '#34d399' : '#94a3b8'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                     {mod.name}
                   </text>
                 </g>
@@ -930,37 +927,37 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
 
           {/* CONTROLLERS MTM070K(UK)-A & MTM070K(UK)-B IN CENTER */}
           {/* CONTROLLER A */}
-          <g transform="translate(480, 270)" className="cursor-pointer" onClick={onToggleModeA}>
-            <rect x="0" y="0" width="100" height="70" rx="6" fill="#0284c7" stroke="#38bdf8" strokeWidth="2" />
-            <text x="50" y="16" fill="#ffffff" fontSize="11" fontWeight="bold" textAnchor="middle">
+          <g transform="translate(474, 250)" className="cursor-pointer" onClick={onToggleModeA}>
+            <rect x="0" y="0" width="118" height="78" rx="6" fill="#0284c7" stroke="#38bdf8" strokeWidth="2" />
+            <text x="59" y="16" fill="#ffffff" fontSize="11.5" fontWeight="bold" textAnchor="middle">
               MTM070K(UK)-A
             </text>
-            <rect x="10" y="22" width="80" height="28" rx="3" fill="#090d16" />
-            <text x="50" y="36" fill="#38bdf8" fontSize="10" fontWeight="bold" textAnchor="middle">
+            <rect x="8" y="22" width="102" height="36" rx="3" fill="#090d16" />
+            <text x="59" y="36" fill="#38bdf8" fontSize="11" fontWeight="bold" textAnchor="middle">
               {state.modeA} MODE
             </text>
-            <text x="50" y="46" fill={isChgAOn ? '#34d399' : '#f87171'} fontSize="10.5" textAnchor="middle">
+            <text x="59" y="52" fill={isChgAOn ? '#34d399' : '#f87171'} fontSize="11" fontWeight="bold" textAnchor="middle">
               {readouts.vChargerA.toFixed(1)}V / {readouts.iChargerA.toFixed(1)}A
             </text>
-            <text x="50" y="62" fill="#e2e8f0" fontSize="10.5" textAnchor="middle">
+            <text x="59" y="71" fill="#e2e8f0" fontSize="10.5" fontWeight="bold" textAnchor="middle">
               RS485 TO SCADA
             </text>
           </g>
 
           {/* CONTROLLER B */}
-          <g transform="translate(620, 270)" className="cursor-pointer" onClick={onToggleModeB}>
-            <rect x="0" y="0" width="100" height="70" rx="6" fill="#0891b2" stroke="#22d3ee" strokeWidth="2" />
-            <text x="50" y="16" fill="#ffffff" fontSize="11" fontWeight="bold" textAnchor="middle">
+          <g transform="translate(608, 250)" className="cursor-pointer" onClick={onToggleModeB}>
+            <rect x="0" y="0" width="118" height="78" rx="6" fill="#0891b2" stroke="#22d3ee" strokeWidth="2" />
+            <text x="59" y="16" fill="#ffffff" fontSize="11.5" fontWeight="bold" textAnchor="middle">
               MTM070K(UK)-B
             </text>
-            <rect x="10" y="22" width="80" height="28" rx="3" fill="#090d16" />
-            <text x="50" y="36" fill="#22d3ee" fontSize="10" fontWeight="bold" textAnchor="middle">
+            <rect x="8" y="22" width="102" height="36" rx="3" fill="#090d16" />
+            <text x="59" y="36" fill="#22d3ee" fontSize="11" fontWeight="bold" textAnchor="middle">
               {state.modeB} MODE
             </text>
-            <text x="50" y="46" fill={isChgBOn ? '#34d399' : '#f87171'} fontSize="10.5" textAnchor="middle">
+            <text x="59" y="52" fill={isChgBOn ? '#34d399' : '#f87171'} fontSize="11" fontWeight="bold" textAnchor="middle">
               {readouts.vChargerB.toFixed(1)}V / {readouts.iChargerB.toFixed(1)}A
             </text>
-            <text x="50" y="62" fill="#e2e8f0" fontSize="10.5" textAnchor="middle">
+            <text x="59" y="71" fill="#e2e8f0" fontSize="10.5" fontWeight="bold" textAnchor="middle">
               RS485 TO SCADA
             </text>
           </g>
@@ -995,7 +992,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             >
               <polygon points="0,0 30,0 15,25" fill={!state.blockingDiodeAHealthy ? '#ef4444' : isChgAOn && readouts.vChargerA > 50 ? '#10b981' : '#334155'} />
               <line x1="0" y1="25" x2="30" y2="25" stroke="#ffffff" strokeWidth="2" />
-              <text x="15" y="35" fill="#94a3b8" fontSize="10.5" textAnchor="middle">
+              <text x="15" y="35" fill="#94a3b8" fontSize="12.5" textAnchor="middle">
                 MR 150A
               </text>
             </g>
@@ -1026,7 +1023,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             >
               <polygon points="0,0 30,0 15,25" fill={!state.blockingDiodeBHealthy ? '#ef4444' : isChgBOn && readouts.vChargerB > 50 ? '#10b981' : '#334155'} />
               <line x1="0" y1="25" x2="30" y2="25" stroke="#ffffff" strokeWidth="2" />
-              <text x="15" y="35" fill="#94a3b8" fontSize="10.5" textAnchor="middle">
+              <text x="15" y="35" fill="#94a3b8" fontSize="12.5" textAnchor="middle">
                 MR 150A
               </text>
             </g>
@@ -1047,7 +1044,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           <g transform="translate(290, 485)">
             {/* Connection Node Left */}
             <circle cx="0" cy="0" r="5" fill={readouts.vDcBus1 > 50 ? '#10b981' : '#ef4444'} />
-            <text x="0" y="-10" fill={readouts.vDcBus1 > 50 ? '#34d399' : '#f87171'} fontSize="10" fontWeight="bold" textAnchor="middle">
+            <text x="0" y="-10" fill={readouts.vDcBus1 > 50 ? '#34d399' : '#f87171'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
               VBATT-1
             </text>
 
@@ -1075,8 +1072,8 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 0,
                 state.mccbBusTie,
                 readouts.isBusTieEnergized || readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50,
-                'BUS COUPLER | 125A MCCB',
-                state.mccbBusTie ? (readouts.isBusTieEnergized ? 'CLOSED / TIED' : 'CLOSED (NO SRC)') : 'NORMALLY OPEN'
+                'BUS COUPLER | 125A',
+                state.mccbBusTie ? (readouts.isBusTieEnergized ? 'TIED' : 'CLOSED') : 'OPEN'
               )}
             </g>
 
@@ -1100,14 +1097,14 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               ) : (
                 <g opacity={0.75}>
                   <circle cx="300" cy="0" r="3.5" fill="#fbbf24" />
-                  <text x="300" y="-8" fill="#fbbf24" fontSize="10" fontFamily="monospace" fontWeight="bold" textAnchor="middle">BUS TIE EQUILIBRIUM (ΔV≈0)</text>
+                  <text x="300" y="-8" fill="#fbbf24" fontSize="12.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">BUS TIE EQUILIBRIUM (ΔV≈0)</text>
                 </g>
               )
             )}
 
             {/* Connection Node Right */}
             <circle cx="600" cy="0" r="5" fill={readouts.vDcBus2 > 50 ? '#10b981' : '#ef4444'} />
-            <text x="600" y="-10" fill={readouts.vDcBus2 > 50 ? '#34d399' : '#f87171'} fontSize="10" fontWeight="bold" textAnchor="middle">
+            <text x="600" y="-10" fill={readouts.vDcBus2 > 50 ? '#34d399' : '#f87171'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
               VBATT-2
             </text>
           </g>
@@ -1134,13 +1131,13 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               stroke={earth1.faultState === 'DOUBLE_FAULT_TRIP' ? '#ef4444' : earth1.faultState !== 'NORMAL' ? '#f59e0b' : '#38bdf8'}
               strokeWidth="2"
             />
-            <text x="74" y="13" fill="#38bdf8" fontSize="10.5" fontWeight="black" textAnchor="middle">
+            <text x="74" y="13" fill="#38bdf8" fontSize="12.5" fontWeight="black" textAnchor="middle">
               ANSI 64/89G RELAY 1
             </text>
-            <text x="74" y="26" fill={earth1.faultState === 'FAULT_POS' ? '#f87171' : '#34d399'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+            <text x="74" y="26" fill={earth1.faultState === 'FAULT_POS' ? '#f87171' : '#34d399'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
               V+:{earth1.vPosToEarth > 0 ? `+${earth1.vPosToEarth}` : earth1.vPosToEarth}V | V-:{earth1.vNegToEarth}V
             </text>
-            <text x="74" y="38" fill={earth1.faultState !== 'NORMAL' ? '#fbbf24' : '#94a3b8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+            <text x="74" y="38" fill={earth1.faultState !== 'NORMAL' ? '#fbbf24' : '#94a3b8'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
               {earth1.faultState === 'NORMAL' ? `NOMINAL | Ig:${earth1.leakageCurrentMa}mA` : earth1.statusText}
             </text>
 
@@ -1158,7 +1155,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 <line x1="98" y1="99" x2="112" y2="99" stroke="#f59e0b" strokeWidth={2} />
                 <line x1="102" y1="103" x2="108" y2="103" stroke="#f59e0b" strokeWidth={1.5} />
                 <rect x="2" y="52" width="100" height="13" rx="2" fill="#451a03" stroke="#f59e0b" strokeWidth={1} />
-                <text x="52" y="61" fill="#fef08a" fontSize="11" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+                <text x="52" y="61" fill="#fef08a" fontSize="13.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
                   ⚡ Ig: {earth1.leakageCurrentMa.toFixed(1)}mA EARTH LEAK
                 </text>
               </g>
@@ -1177,13 +1174,13 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               stroke={earth2.faultState === 'DOUBLE_FAULT_TRIP' ? '#ef4444' : earth2.faultState !== 'NORMAL' ? '#f59e0b' : '#38bdf8'}
               strokeWidth="2"
             />
-            <text x="74" y="13" fill="#38bdf8" fontSize="10.5" fontWeight="black" textAnchor="middle">
+            <text x="74" y="13" fill="#38bdf8" fontSize="12.5" fontWeight="black" textAnchor="middle">
               ANSI 64/89G RELAY 2
             </text>
-            <text x="74" y="26" fill={earth2.faultState === 'FAULT_POS' ? '#f87171' : '#34d399'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+            <text x="74" y="26" fill={earth2.faultState === 'FAULT_POS' ? '#f87171' : '#34d399'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
               V+:{earth2.vPosToEarth > 0 ? `+${earth2.vPosToEarth}` : earth2.vPosToEarth}V | V-:{earth2.vNegToEarth}V
             </text>
-            <text x="74" y="38" fill={earth2.faultState !== 'NORMAL' ? '#fbbf24' : '#94a3b8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+            <text x="74" y="38" fill={earth2.faultState !== 'NORMAL' ? '#fbbf24' : '#94a3b8'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
               {earth2.faultState === 'NORMAL' ? `NOMINAL | Ig:${earth2.leakageCurrentMa}mA` : earth2.statusText}
             </text>
 
@@ -1201,7 +1198,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 <line x1="-12" y1="99" x2="2" y2="99" stroke="#f59e0b" strokeWidth={2} />
                 <line x1="-8" y1="103" x2="-2" y2="103" stroke="#f59e0b" strokeWidth={1.5} />
                 <rect x="2" y="52" width="100" height="13" rx="2" fill="#451a03" stroke="#f59e0b" strokeWidth={1} />
-                <text x="52" y="61" fill="#fef08a" fontSize="11" fontWeight="black" textAnchor="middle" fontFamily="monospace">
+                <text x="52" y="61" fill="#fef08a" fontSize="13.5" fontWeight="black" textAnchor="middle" fontFamily="monospace">
                   ⚡ Ig: {earth2.leakageCurrentMa.toFixed(1)}mA EARTH LEAK
                 </text>
               </g>
@@ -1220,7 +1217,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               <rect x="0" y="0" width="160" height="78" rx="8" fill="#090e1a" stroke={!isBat1On || readouts.vDcBus1 <= 50 ? '#ef4444' : readouts.iBatt1 < -0.1 ? '#f59e0b' : '#10b981'} strokeWidth="2.5" />
               {/* Top [+] Terminal Post */}
               <circle cx="80" cy="0" r="4" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
-              <text x="68" y="12" fill="#f87171" fontSize="10" fontWeight="black">+</text>
+              <text x="68" y="12" fill="#f87171" fontSize="12.5" fontWeight="black">+</text>
               {/* IEC 60617 Multi-Cell Series Plates */}
               <g transform="translate(22, 14)">
                 {[0, 1, 2, 3].map((idx) => {
@@ -1234,15 +1231,15 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   );
                 })}
                 <line x1="98" y1="11" x2="114" y2="11" stroke="#38bdf8" strokeWidth="1.5" />
-                <text x="116" y="14" fill="#38bdf8" fontSize="10" fontWeight="black">−</text>
+                <text x="116" y="14" fill="#38bdf8" fontSize="12.5" fontWeight="black">−</text>
               </g>
-              <text x="80" y="48" fill={!isBat1On || readouts.vDcBus1 <= 50 ? '#f87171' : readouts.iBatt1 < -0.1 ? '#f59e0b' : '#34d399'} fontSize="11" fontWeight="black" textAnchor="middle">
+              <text x="80" y="48" fill={!isBat1On || readouts.vDcBus1 <= 50 ? '#f87171' : readouts.iBatt1 < -0.1 ? '#f59e0b' : '#34d399'} fontSize="13.5" fontWeight="black" textAnchor="middle">
                 BATT-1 (220V 100Ah)
               </text>
               {/* Battery SOC Charge Bar */}
               <rect x="14" y="54" width="132" height="16" rx="3" fill="#1e293b" stroke="#334155" />
               <rect x="16" y="56" width={state.soc1 * 1.28} height="12" rx="2" fill={!isBat1On || readouts.vDcBus1 <= 50 ? '#ef4444' : readouts.iBatt1 < -0.1 ? '#f59e0b' : '#10b981'} />
-              <text x="80" y="66" fill="#ffffff" fontSize="10.5" fontWeight="black" textAnchor="middle">
+              <text x="80" y="66" fill="#ffffff" fontSize="12.5" fontWeight="black" textAnchor="middle">
                 SOC {state.soc1.toFixed(0)}% • {readouts.vBatt1.toFixed(1)}V
               </text>
             </g>
@@ -1274,7 +1271,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 strokeWidth="2"
                 strokeDasharray="4 2"
               />
-              <text x="70" y="14" fill="#a5b4fc" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="70" y="14" fill="#a5b4fc" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 BATT ISOLATION MCCB 125A
               </text>
               <g onClick={onTripShunt1} transform="translate(10, 20)">
@@ -1286,7 +1283,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   rx="3"
                   fill={state.shuntTrip1Tripped ? '#dc2626' : !isBat1On ? '#991b1b' : '#4f46e5'}
                 />
-                <text x="60" y="14" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">
+                <text x="60" y="14" fill="#ffffff" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   {state.shuntTrip1Tripped ? '🚨 SHUNT TRIPPED (OFF)' : !isBat1On ? 'OFF / ISOLATED' : 'DC MCCB 125A [ST] (NORMAL)'}
                 </text>
               </g>
@@ -1308,8 +1305,8 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 { x1: 110, y1: -90, x2: 110, y2: 0 },
                 { x1: 110, y1: 0, x2: 0, y2: 0 }
               ], '#10b981', 3, true, Math.max(0.5, readouts.iChargerA * 0.05))}
-              <rect x="-72" y="-9" width="64" height="14" rx="3" fill="#0f172a" stroke="#10b981" strokeWidth="1" />
-              <text x="-40" y="1" fill="#34d399" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <rect x="-72" y="-9" width="64" height="14" rx="3" fill="#0f172a" stroke={isChgAOn || isBat1On ? '#10b981' : '#475569'} strokeWidth="1" />
+              <text x="-40" y="1" fill={isChgAOn || isBat1On ? '#34d399' : '#94a3b8'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 CHG 1A FEED NODE
               </text>
             </g>
@@ -1319,10 +1316,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             {/* 4. BATTERY MONITORING UNIT (BMU) / SHUNT TRIP */}
             <g transform="translate(0, 0)">
               <rect x="0" y="0" width="160" height="40" rx="4" fill="#0f172a" stroke={readouts.vDcBus1 > 50 ? '#38bdf8' : '#ef4444'} strokeWidth="1.5" />
-              <text x="80" y="15" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">
+              <text x="80" y="15" fill="#38bdf8" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 BMU / SHUNT TRIP
               </text>
-              <text x="80" y="31" fill={readouts.vDcBus1 > 50 ? (readouts.iBatt1 < -0.1 ? '#f59e0b' : '#34d399') : '#f87171'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+              <text x="80" y="31" fill={readouts.vDcBus1 > 50 ? (readouts.iBatt1 < -0.1 ? '#f59e0b' : '#34d399') : '#f87171'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 IBATT: {readouts.iBatt1.toFixed(1)}A ({isBat1On && readouts.vDcBus1 > 50 ? readouts.statusBatt1 : 'ISOLATED'})
               </text>
             </g>
@@ -1335,7 +1332,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               strokeWidth="1.5"
               strokeDasharray="3 3"
             />
-            <text x="173" y="80" fill="#a5b4fc" fontSize="11" fontWeight="bold">
+            <text x="173" y="80" fill="#a5b4fc" fontSize="13.5" fontWeight="bold">
               ST CONTROL
             </text>
 
@@ -1361,7 +1358,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               <rect x="0" y="0" width="160" height="78" rx="8" fill="#090e1a" stroke={!isBat2On || readouts.vDcBus2 <= 50 ? '#ef4444' : readouts.iBatt2 < -0.1 ? '#f59e0b' : '#10b981'} strokeWidth="2.5" />
               {/* Top [+] Terminal Post */}
               <circle cx="80" cy="0" r="4" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
-              <text x="68" y="12" fill="#f87171" fontSize="10" fontWeight="black">+</text>
+              <text x="68" y="12" fill="#f87171" fontSize="12.5" fontWeight="black">+</text>
               {/* IEC 60617 Multi-Cell Series Plates */}
               <g transform="translate(22, 14)">
                 {[0, 1, 2, 3].map((idx) => {
@@ -1375,15 +1372,15 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   );
                 })}
                 <line x1="98" y1="11" x2="114" y2="11" stroke="#38bdf8" strokeWidth="1.5" />
-                <text x="116" y="14" fill="#38bdf8" fontSize="10" fontWeight="black">−</text>
+                <text x="116" y="14" fill="#38bdf8" fontSize="12.5" fontWeight="black">−</text>
               </g>
-              <text x="80" y="48" fill={!isBat2On || readouts.vDcBus2 <= 50 ? '#f87171' : readouts.iBatt2 < -0.1 ? '#f59e0b' : '#34d399'} fontSize="11" fontWeight="black" textAnchor="middle">
+              <text x="80" y="48" fill={!isBat2On || readouts.vDcBus2 <= 50 ? '#f87171' : readouts.iBatt2 < -0.1 ? '#f59e0b' : '#34d399'} fontSize="13.5" fontWeight="black" textAnchor="middle">
                 BATT-2 (220V 100Ah)
               </text>
               {/* Battery SOC Charge Bar */}
               <rect x="14" y="54" width="132" height="16" rx="3" fill="#1e293b" stroke="#334155" />
               <rect x="16" y="56" width={state.soc2 * 1.28} height="12" rx="2" fill={!isBat2On || readouts.vDcBus2 <= 50 ? '#ef4444' : readouts.iBatt2 < -0.1 ? '#f59e0b' : '#10b981'} />
-              <text x="80" y="66" fill="#ffffff" fontSize="10.5" fontWeight="black" textAnchor="middle">
+              <text x="80" y="66" fill="#ffffff" fontSize="12.5" fontWeight="black" textAnchor="middle">
                 SOC {state.soc2.toFixed(0)}% • {readouts.vBatt2.toFixed(1)}V
               </text>
             </g>
@@ -1415,7 +1412,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 strokeWidth="2"
                 strokeDasharray="4 2"
               />
-              <text x="70" y="14" fill="#a5b4fc" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="70" y="14" fill="#a5b4fc" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 BATT ISOLATION MCCB 125A
               </text>
               <g onClick={onTripShunt2} transform="translate(10, 20)">
@@ -1427,7 +1424,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   rx="3"
                   fill={state.shuntTrip2Tripped ? '#dc2626' : !isBat2On ? '#991b1b' : '#4f46e5'}
                 />
-                <text x="60" y="14" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">
+                <text x="60" y="14" fill="#ffffff" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   {state.shuntTrip2Tripped ? '🚨 SHUNT TRIPPED (OFF)' : !isBat2On ? 'OFF / ISOLATED' : 'DC MCCB 125A [ST] (NORMAL)'}
                 </text>
               </g>
@@ -1449,8 +1446,8 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 { x1: -110, y1: -90, x2: -110, y2: 0 },
                 { x1: -110, y1: 0, x2: 0, y2: 0 }
               ], '#10b981', 3, true, Math.max(0.5, readouts.iChargerB * 0.05))}
-              <rect x="8" y="-9" width="64" height="14" rx="3" fill="#0f172a" stroke="#10b981" strokeWidth="1" />
-              <text x="40" y="1" fill="#34d399" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <rect x="8" y="-9" width="64" height="14" rx="3" fill="#0f172a" stroke={isChgBOn || isBat2On ? '#10b981' : '#475569'} strokeWidth="1" />
+              <text x="40" y="1" fill={isChgBOn || isBat2On ? '#34d399' : '#94a3b8'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 CHG 1B FEED NODE
               </text>
             </g>
@@ -1460,10 +1457,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             {/* 4. BATTERY MONITORING UNIT (BMU) / SHUNT TRIP */}
             <g transform="translate(-20, 0)">
               <rect x="0" y="0" width="160" height="40" rx="4" fill="#0f172a" stroke={readouts.vDcBus2 > 50 ? '#22d3ee' : '#ef4444'} strokeWidth="1.5" />
-              <text x="80" y="15" fill="#22d3ee" fontSize="10.5" fontWeight="bold" textAnchor="middle">
+              <text x="80" y="15" fill="#22d3ee" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 BMU / SHUNT TRIP
               </text>
-              <text x="80" y="31" fill={readouts.vDcBus2 > 50 ? (readouts.iBatt2 < -0.1 ? '#f59e0b' : '#34d399') : '#f87171'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+              <text x="80" y="31" fill={readouts.vDcBus2 > 50 ? (readouts.iBatt2 < -0.1 ? '#f59e0b' : '#34d399') : '#f87171'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                 IBATT: {readouts.iBatt2.toFixed(1)}A ({isBat2On && readouts.vDcBus2 > 50 ? readouts.statusBatt2 : 'ISOLATED'})
               </text>
             </g>
@@ -1476,7 +1473,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               strokeWidth="1.5"
               strokeDasharray="3 3"
             />
-            <text x="-70" y="80" fill="#a5b4fc" fontSize="11" fontWeight="bold">
+            <text x="-70" y="80" fill="#a5b4fc" fontSize="13.5" fontWeight="bold">
               ST CONTROL
             </text>
 
@@ -1503,7 +1500,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(-15, 230)">
               <polygon points="0,0 30,0 15,25" fill={readouts.vDcBus1 > 50 && readouts.iDcBus1 > 0.1 ? '#10b981' : '#334155'} />
               <line x1="0" y1="25" x2="30" y2="25" stroke="#ffffff" strokeWidth="2" />
-              <text x="15" y="35" fill="#94a3b8" fontSize="10.5" textAnchor="middle">
+              <text x="15" y="35" fill="#94a3b8" fontSize="12.5" textAnchor="middle">
                 MR 150A
               </text>
             </g>
@@ -1518,10 +1515,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
 
             {/* DCCT 100A & VLOAD METER */}
             <rect x="-60" y="340" width="120" height="35" rx="4" fill="#0f172a" stroke="#334155" />
-            <text x="0" y="354" fill="#94a3b8" fontSize="10.5" textAnchor="middle">
+            <text x="0" y="354" fill="#94a3b8" fontSize="12.5" textAnchor="middle">
               100A DCCT ILOAD | VLOAD
             </text>
-            <text x="0" y="367" fill={readouts.vDcBus1 > 50 ? '#34d399' : '#f87171'} fontSize="11" fontWeight="bold" textAnchor="middle">
+            <text x="0" y="367" fill={readouts.vDcBus1 > 50 ? '#34d399' : '#f87171'} fontSize="13.5" fontWeight="bold" textAnchor="middle">
               {readouts.iDcBus1.toFixed(1)}A @ {readouts.vDcBus1.toFixed(1)}V
             </text>
 
@@ -1536,14 +1533,14 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               transform="translate(-50, 400)"
             >
               <rect x="0" y="0" width="100" height="30" rx="6" fill="#1e293b" stroke={readouts.vDcBus1 > 50 ? '#10b981' : '#ef4444'} strokeWidth="2" />
-              <text x="50" y="19" fill={readouts.vDcBus1 > 50 ? '#34d399' : '#f87171'} fontSize="10" fontWeight="black" textAnchor="middle">
+              <text x="50" y="19" fill={readouts.vDcBus1 > 50 ? '#34d399' : '#f87171'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                 {readouts.vDcBus1 > 50 ? 'TO DCDB 1' : 'DCDB 1 (OFF)'}
               </text>
             </g>
 
             {/* --- DOWNSTREAM DCDB 1 DISTRIBUTION BUSBAR & OUTGOING LOADS --- */}
-            <line x1="0" y1="430" x2="0" y2="470" stroke={state.mccbDcdb1 ? '#10b981' : '#334155'} strokeWidth="3" />
-            {state.mccbDcdb1 && !faults?.load1Trip && renderCurrentPackets([{ x1: 0, y1: 430, x2: 0, y2: 470 }], '#10b981', 2, false)}
+            <line x1="0" y1="430" x2="0" y2="470" stroke={state.mccbDcdb1 && readouts.vDcBus1 > 50 ? '#10b981' : '#ef4444'} strokeWidth="3" />
+            {state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip && readouts.iDcBus1 > 0.1 && renderCurrentPackets([{ x1: 0, y1: 430, x2: 0, y2: 470 }], '#10b981', 2, false)}
 
             {/* DCDB 1 HORIZONTAL COPPER BUSBAR */}
             <g transform="translate(-140, 470)">
@@ -1553,12 +1550,12 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 width="280"
                 height="10"
                 rx="3"
-                fill={faults?.load1Trip ? '#dc2626' : state.mccbDcdb1 ? '#10b981' : '#334155'}
-                stroke={faults?.load1Trip ? '#ef4444' : '#34d399'}
+                fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#dc2626' : state.mccbDcdb1 ? '#10b981' : '#334155'}
+                stroke={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'}
                 strokeWidth="2"
               />
-              <text x="140" y="-4" fill="#34d399" fontSize="11" fontWeight="bold" textAnchor="middle">
-                220V DC DB-1 DISTRIBUTION BUSBAR
+              <text x="140" y="-4" fill={readouts.vDcBus1 <= 50 ? '#f87171' : '#34d399'} fontSize="13.5" fontWeight="bold" textAnchor="middle">
+                220V DC DB-1 DISTRIBUTION BUSBAR {readouts.vDcBus1 <= 50 ? '(DE-ENERGIZED)' : ''}
               </text>
             </g>
 
@@ -1567,43 +1564,43 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               <line x1="0" y1="0" x2="80" y2="0" stroke={state.dcdbBusCoupler ? '#f59e0b' : (state.mccbDcdb1 && readouts.vDcBus1 > 50) ? '#10b981' : '#334155'} strokeWidth="3.5" />
 
               {/* BUS COUPLER SWITCH CONTROL BOX */}
-              <g className="cursor-pointer transition-all duration-200" onClick={() => onToggleBreaker('dcdbBusCoupler')} transform="translate(80, -28)">
+              <g className="cursor-pointer transition-all duration-200" onClick={() => onToggleBreaker('dcdbBusCoupler')} transform="translate(65, -28)">
                 <rect
                   x="0"
                   y="0"
-                  width="180"
-                  height="56"
+                  width="210"
+                  height="58"
                   rx="8"
                   fill={state.dcdbBusCoupler ? '#d97706' : '#1e293b'}
                   stroke={state.dcdbBusCoupler ? '#fbbf24' : (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) ? '#10b981' : '#64748b'}
                   strokeWidth="2.5"
                   className="shadow-lg"
                 />
-                <text x="90" y="16" fill="#ffffff" fontSize="11" fontWeight="black" textAnchor="middle">
+                <text x="105" y="16" fill="#ffffff" fontSize="12" fontWeight="black" textAnchor="middle">
                   BUS COUPLER SWITCH
                 </text>
-                <text x="90" y="30" fill={state.dcdbBusCoupler ? '#fef3c7' : (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) ? '#34d399' : '#94a3b8'} fontSize="11" fontWeight="bold" textAnchor="middle">
+                <text x="105" y="30" fill={state.dcdbBusCoupler ? '#fef3c7' : (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) ? '#34d399' : '#94a3b8'} fontSize="11" fontWeight="bold" textAnchor="middle">
                   DCDB INTER-BUS COUPLER LINK
                 </text>
                 <rect
-                  x="30"
-                  y="35"
-                  width="120"
-                  height="16"
+                  x="25"
+                  y="36"
+                  width="160"
+                  height="17"
                   rx="3"
                   fill={state.dcdbBusCoupler ? '#92400e' : '#0f172a'}
                   stroke={state.dcdbBusCoupler ? '#fef08a' : (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) ? '#10b981' : '#475569'}
                   strokeWidth="1"
                 />
-                <text x="90" y="47" fill={state.dcdbBusCoupler ? '#ffffff' : (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) ? '#34d399' : '#f59e0b'} fontSize="10.5" fontWeight="black" textAnchor="middle">
-                  {state.dcdbBusCoupler ? 'CLOSED / ON (INTERCONNECTED)' : 'NORMALLY OFF / ISOLATED'}
+                <text x="105" y="48" fill={state.dcdbBusCoupler ? '#ffffff' : (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) ? '#34d399' : '#f59e0b'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                  {state.dcdbBusCoupler ? 'CLOSED / ON (TIED)' : 'NORMALLY OFF / ISOLATED'}
                 </text>
               </g>
 
               <line x1="260" y1="0" x2="340" y2="0" stroke={state.dcdbBusCoupler ? '#f59e0b' : (state.mccbDcdb2 && readouts.vDcBus2 > 50) ? '#10b981' : '#334155'} strokeWidth="3.5" />
 
               {/* DYNAMIC DCDB COUPLER FLOW PACKETS WITH EQUILIBRIUM DEADBAND */}
-              {state.dcdbBusCoupler && (
+              {state.dcdbBusCoupler && (readouts.vDcBus1 > 50 || readouts.vDcBus2 > 50) && (
                 Math.abs(readouts.vDcBus1 - readouts.vDcBus2) > 0.05 ? (
                   readouts.vDcBus1 > readouts.vDcBus2
                     ? renderCurrentPackets([{ x1: 0, y1: 0, x2: 340, y2: 0 }], '#fbbf24', 5, false)
@@ -1611,7 +1608,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 ) : (
                   <g opacity={0.7}>
                     <circle cx="170" cy="0" r="3" fill="#fbbf24" />
-                    <text x="170" y="-8" fill="#fbbf24" fontSize="10" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
+                    <text x="170" y="-8" fill="#fbbf24" fontSize="12.5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">
                       DCDB TIE EQUILIBRIUM
                     </text>
                   </g>
@@ -1623,7 +1620,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(-110, 480)">
               <line x1="0" y1="0" x2="0" y2="25" stroke={state.dcdb1Feeder1 && state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('dcdb1Feeder1')}>
-                {renderOEMBreakerV(0, 25, 45, state.dcdb1Feeder1, !faults?.load1Trip && readouts.vDcBus1 > 50 && state.mccbDcdb1, '32A')}
+                {renderOEMBreakerV(0, 25, 45, state.dcdb1Feeder1, !faults?.load1Trip && readouts.vDcBus1 > 50 && state.mccbDcdb1, '32A', undefined, 'right', true)}
               </g>
               <line x1="0" y1="45" x2="0" y2="65" stroke={state.dcdb1Feeder1 && state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g transform="translate(-50, 65)">
@@ -1638,10 +1635,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   strokeWidth={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '2.5' : '1.5'}
                   className={faults?.load1Trip || readouts.vDcBus1 <= 50 ? 'animate-pulse' : ''}
                 />
-                <text x="50" y="18" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+                <text x="50" y="18" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   RELAYS &amp; TRIP
                 </text>
-                <text x="50" y="36" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                <text x="50" y="36" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                   {faults?.load1Trip ? '🚨 TRIPPED' : readouts.vDcBus1 <= 50 ? '0 kW (OFF)' : state.dcdb1Feeder1 && state.mccbDcdb1 ? '2.5 kW ON' : 'OFF'}
                 </text>
               </g>
@@ -1651,7 +1648,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(0, 480)">
               <line x1="0" y1="0" x2="0" y2="25" stroke={state.dcdb1Feeder2 && state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('dcdb1Feeder2')}>
-                {renderOEMBreakerV(0, 25, 45, state.dcdb1Feeder2, !faults?.load1Trip && readouts.vDcBus1 > 50 && state.mccbDcdb1, '32A')}
+                {renderOEMBreakerV(0, 25, 45, state.dcdb1Feeder2, !faults?.load1Trip && readouts.vDcBus1 > 50 && state.mccbDcdb1, '32A', undefined, 'right', true)}
               </g>
               <line x1="0" y1="45" x2="0" y2="65" stroke={state.dcdb1Feeder2 && state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g transform="translate(-50, 65)">
@@ -1666,10 +1663,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   strokeWidth={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '2.5' : '1.5'}
                   className={faults?.load1Trip || readouts.vDcBus1 <= 50 ? 'animate-pulse' : ''}
                 />
-                <text x="50" y="18" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+                <text x="50" y="18" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   SCADA &amp; HMI
                 </text>
-                <text x="50" y="36" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                <text x="50" y="36" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                   {faults?.load1Trip ? '🚨 TRIPPED' : readouts.vDcBus1 <= 50 ? '0 kW (OFF)' : state.dcdb1Feeder2 && state.mccbDcdb1 ? '1.8 kW ON' : 'OFF'}
                 </text>
               </g>
@@ -1679,7 +1676,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(110, 480)">
               <line x1="0" y1="0" x2="0" y2="25" stroke={state.dcdb1Feeder3 && state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('dcdb1Feeder3')}>
-                {renderOEMBreakerV(0, 25, 45, state.dcdb1Feeder3, !faults?.load1Trip && readouts.vDcBus1 > 50 && state.mccbDcdb1, '16A')}
+                {renderOEMBreakerV(0, 25, 45, state.dcdb1Feeder3, !faults?.load1Trip && readouts.vDcBus1 > 50 && state.mccbDcdb1, '16A', undefined, 'right', true)}
               </g>
               <line x1="0" y1="45" x2="0" y2="65" stroke={state.dcdb1Feeder3 && state.mccbDcdb1 && readouts.vDcBus1 > 50 && !faults?.load1Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g transform="translate(-50, 65)">
@@ -1694,10 +1691,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   strokeWidth={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '2.5' : '1.5'}
                   className={faults?.load1Trip || readouts.vDcBus1 <= 50 ? 'animate-pulse' : ''}
                 />
-                <text x="50" y="18" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+                <text x="50" y="18" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   EMERG. LIGHT
                 </text>
-                <text x="50" y="36" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                <text x="50" y="36" fill={faults?.load1Trip || readouts.vDcBus1 <= 50 ? '#ef4444' : '#34d399'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                   {faults?.load1Trip ? '🚨 TRIPPED' : readouts.vDcBus1 <= 50 ? '0 kW (OFF)' : state.dcdb1Feeder3 && state.mccbDcdb1 ? '1.2 kW ON' : 'OFF'}
                 </text>
               </g>
@@ -1713,10 +1710,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 <text x="135" y="48" fill="#fef08a" fontSize="13" fontWeight="black" textAnchor="middle">
                   {readouts.vDcBus1 <= 50 ? 'DC BUS 1 TOTAL BLACKOUT (0V)!' : 'DCDB 1 LOAD TRIPPED!'}
                 </text>
-                <text x="135" y="70" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">
+                <text x="135" y="70" fill="#ffffff" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   {readouts.vDcBus1 <= 50 ? 'CHARGER 1A & BATTERY 1 ISOLATED/OFF' : 'SHORT CIRCUIT / OVERLOAD FAULT'}
                 </text>
-                <text x="135" y="86" fill="#fca5a5" fontSize="11" fontWeight="extrabold" textAnchor="middle">
+                <text x="135" y="86" fill="#fca5a5" fontSize="13.5" fontWeight="extrabold" textAnchor="middle">
                   {readouts.vDcBus1 <= 50 ? 'TOTAL LOAD DROPPED TO 0.0 kW' : 'FEEDERS ISOLATED'}
                 </text>
               </g>
@@ -1732,14 +1729,14 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(-15, 230)">
               <polygon points="0,0 30,0 15,25" fill={readouts.vDcBus2 > 50 && readouts.iDcBus2 > 0.1 ? '#10b981' : '#334155'} />
               <line x1="0" y1="25" x2="30" y2="25" stroke="#ffffff" strokeWidth="2" />
-              <text x="15" y="35" fill="#94a3b8" fontSize="10.5" textAnchor="middle">
+              <text x="15" y="35" fill="#94a3b8" fontSize="12.5" textAnchor="middle">
                 MR 150A
               </text>
             </g>
 
             {/* DC MCCB 125A TO DCDB 2 (OEM IEC 60617 Make/Break Symbol) */}
             <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('mccbDcdb2')}>
-              {renderOEMBreakerV(0, 280, 306, state.mccbDcdb2, readouts.vDcBus2 > 50, 'DC MCCB', '125A')}
+              {renderOEMBreakerV(0, 280, 306, state.mccbDcdb2, readouts.vDcBus2 > 50, 'DC MCCB', '125A', 'left')}
             </g>
 
             <line x1="0" y1="306" x2="0" y2="340" stroke={state.mccbDcdb2 && readouts.vDcBus2 > 50 ? '#10b981' : '#ef4444'} strokeWidth="3" />
@@ -1747,10 +1744,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
 
             {/* DCCT 100A & VLOAD METER */}
             <rect x="-60" y="340" width="120" height="35" rx="4" fill="#0f172a" stroke={readouts.vDcBus2 <= 50 ? '#ef4444' : '#334155'} />
-            <text x="0" y="354" fill="#94a3b8" fontSize="10.5" textAnchor="middle">
+            <text x="0" y="354" fill="#94a3b8" fontSize="12.5" textAnchor="middle">
               100A DCCT ILOAD | VLOAD
             </text>
-            <text x="0" y="367" fill={readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="11" fontWeight="bold" textAnchor="middle">
+            <text x="0" y="367" fill={readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="13.5" fontWeight="bold" textAnchor="middle">
               {readouts.iDcBus2.toFixed(1)}A @ {readouts.vDcBus2.toFixed(1)}V
             </text>
 
@@ -1765,7 +1762,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
               transform="translate(-50, 400)"
             >
               <rect x="0" y="0" width="100" height="30" rx="6" fill="#1e293b" stroke={readouts.vDcBus2 > 50 ? '#10b981' : '#ef4444'} strokeWidth="2" />
-              <text x="50" y="19" fill={readouts.vDcBus2 > 50 ? '#34d399' : '#f87171'} fontSize="10" fontWeight="black" textAnchor="middle">
+              <text x="50" y="19" fill={readouts.vDcBus2 > 50 ? '#34d399' : '#f87171'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                 {readouts.vDcBus2 > 50 ? 'TO DCDB 2' : 'DCDB 2 (OFF)'}
               </text>
             </g>
@@ -1786,7 +1783,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 stroke={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'}
                 strokeWidth="2"
               />
-              <text x="140" y="-4" fill={readouts.vDcBus2 <= 50 ? '#f87171' : '#34d399'} fontSize="11" fontWeight="bold" textAnchor="middle">
+              <text x="140" y="-4" fill={readouts.vDcBus2 <= 50 ? '#f87171' : '#34d399'} fontSize="13.5" fontWeight="bold" textAnchor="middle">
                 220V DC DB-2 DISTRIBUTION BUSBAR {readouts.vDcBus2 <= 50 ? '(DE-ENERGIZED)' : ''}
               </text>
             </g>
@@ -1795,7 +1792,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(-110, 480)">
               <line x1="0" y1="0" x2="0" y2="25" stroke={state.dcdb2Feeder1 && state.mccbDcdb2 && readouts.vDcBus2 > 50 && !faults?.load2Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('dcdb2Feeder1')}>
-                {renderOEMBreakerV(0, 25, 45, state.dcdb2Feeder1, !faults?.load2Trip && readouts.vDcBus2 > 50 && state.mccbDcdb2, '63A')}
+                {renderOEMBreakerV(0, 25, 45, state.dcdb2Feeder1, !faults?.load2Trip && readouts.vDcBus2 > 50 && state.mccbDcdb2, '63A', undefined, 'right', true)}
               </g>
               <line x1="0" y1="45" x2="0" y2="65" stroke={state.dcdb2Feeder1 && state.mccbDcdb2 && readouts.vDcBus2 > 50 && !faults?.load2Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g transform="translate(-50, 65)">
@@ -1810,10 +1807,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   strokeWidth={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '2.5' : '1.5'}
                   className={faults?.load2Trip || readouts.vDcBus2 <= 50 ? 'animate-pulse' : ''}
                 />
-                <text x="50" y="18" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+                <text x="50" y="18" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   INVERTER A
                 </text>
-                <text x="50" y="36" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                <text x="50" y="36" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                   {faults?.load2Trip ? '🚨 TRIPPED' : readouts.vDcBus2 <= 50 ? '0 kW (OFF)' : state.dcdb2Feeder1 && state.mccbDcdb2 ? '2.8 kW ON' : 'OFF'}
                 </text>
               </g>
@@ -1823,7 +1820,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(0, 480)">
               <line x1="0" y1="0" x2="0" y2="25" stroke={state.dcdb2Feeder2 && state.mccbDcdb2 && readouts.vDcBus2 > 50 && !faults?.load2Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('dcdb2Feeder2')}>
-                {renderOEMBreakerV(0, 25, 45, state.dcdb2Feeder2, !faults?.load2Trip && readouts.vDcBus2 > 50 && state.mccbDcdb2, '40A')}
+                {renderOEMBreakerV(0, 25, 45, state.dcdb2Feeder2, !faults?.load2Trip && readouts.vDcBus2 > 50 && state.mccbDcdb2, '40A', undefined, 'right', true)}
               </g>
               <line x1="0" y1="45" x2="0" y2="65" stroke={state.dcdb2Feeder2 && state.mccbDcdb2 && readouts.vDcBus2 > 50 && !faults?.load2Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g transform="translate(-50, 65)">
@@ -1838,10 +1835,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   strokeWidth={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '2.5' : '1.5'}
                   className={faults?.load2Trip || readouts.vDcBus2 <= 50 ? 'animate-pulse' : ''}
                 />
-                <text x="50" y="18" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+                <text x="50" y="18" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   TURBINE EOP
                 </text>
-                <text x="50" y="36" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                <text x="50" y="36" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                   {faults?.load2Trip ? '🚨 TRIPPED' : readouts.vDcBus2 <= 50 ? '0 kW (OFF)' : state.dcdb2Feeder2 && state.mccbDcdb2 ? '1.7 kW ON' : 'OFF'}
                 </text>
               </g>
@@ -1851,7 +1848,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
             <g transform="translate(110, 480)">
               <line x1="0" y1="0" x2="0" y2="25" stroke={state.dcdb2Feeder3 && state.mccbDcdb2 && readouts.vDcBus2 > 50 && !faults?.load2Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g className="cursor-pointer transition-transform hover:scale-105" onClick={() => onToggleBreaker('dcdb2Feeder3')}>
-                {renderOEMBreakerV(0, 25, 45, state.dcdb2Feeder3, !faults?.load2Trip && readouts.vDcBus2 > 50 && state.mccbDcdb2, '32A')}
+                {renderOEMBreakerV(0, 25, 45, state.dcdb2Feeder3, !faults?.load2Trip && readouts.vDcBus2 > 50 && state.mccbDcdb2, '32A', undefined, 'right', true)}
               </g>
               <line x1="0" y1="45" x2="0" y2="65" stroke={state.dcdb2Feeder3 && state.mccbDcdb2 && readouts.vDcBus2 > 50 && !faults?.load2Trip ? '#10b981' : '#334155'} strokeWidth="2" />
               <g transform="translate(-50, 65)">
@@ -1866,10 +1863,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                   strokeWidth={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '2.5' : '1.5'}
                   className={faults?.load2Trip || readouts.vDcBus2 <= 50 ? 'animate-pulse' : ''}
                 />
-                <text x="50" y="18" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="10.5" fontWeight="bold" textAnchor="middle">
+                <text x="50" y="18" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#f87171' : '#e2e8f0'} fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   HV SWITCHGEAR
                 </text>
-                <text x="50" y="36" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="10.5" fontWeight="black" textAnchor="middle">
+                <text x="50" y="36" fill={faults?.load2Trip || readouts.vDcBus2 <= 50 ? '#ef4444' : '#34d399'} fontSize="12.5" fontWeight="black" textAnchor="middle">
                   {faults?.load2Trip ? '🚨 TRIPPED' : readouts.vDcBus2 <= 50 ? '0 kW (OFF)' : state.dcdb2Feeder3 && state.mccbDcdb2 ? '1.0 kW ON' : 'OFF'}
                 </text>
               </g>
@@ -1885,10 +1882,10 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
                 <text x="135" y="48" fill="#fef08a" fontSize="13" fontWeight="black" textAnchor="middle">
                   {readouts.vDcBus2 <= 50 ? 'DC BUS 2 TOTAL BLACKOUT (0V)!' : 'DCDB 2 LOAD TRIPPED!'}
                 </text>
-                <text x="135" y="70" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">
+                <text x="135" y="70" fill="#ffffff" fontSize="12.5" fontWeight="bold" textAnchor="middle">
                   {readouts.vDcBus2 <= 50 ? 'CHARGER 1B & BATTERY 2 ISOLATED/OFF' : 'SHORT CIRCUIT / OVERLOAD FAULT'}
                 </text>
-                <text x="135" y="86" fill="#fca5a5" fontSize="11" fontWeight="extrabold" textAnchor="middle">
+                <text x="135" y="86" fill="#fca5a5" fontSize="13.5" fontWeight="extrabold" textAnchor="middle">
                   {readouts.vDcBus2 <= 50 ? 'TOTAL LOAD DROPPED TO 0.0 kW' : 'FEEDERS ISOLATED'}
                 </text>
               </g>
@@ -1898,7 +1895,7 @@ export const DualBatteryChargerSLD: React.FC<DualBatteryChargerSLDProps> = ({
           {/* BOTTOM UNGROUNDED DC SYSTEM SAFETY NOTE */}
           <g transform="translate(300, 1140)">
             <rect x="0" y="0" width="600" height="22" rx="4" fill="#0f172a" stroke="#eab308" strokeWidth="1.5" />
-            <text x="300" y="15" fill="#fde047" fontSize="11" fontWeight="black" textAnchor="middle">
+            <text x="300" y="15" fill="#fde047" fontSize="13.5" fontWeight="black" textAnchor="middle">
               NOTE: DC SYSTEM IS UNGROUNDED. FIT EARTH FAULT MONITORING RELAY.
             </text>
           </g>

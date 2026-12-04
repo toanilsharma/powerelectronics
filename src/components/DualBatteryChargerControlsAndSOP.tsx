@@ -408,41 +408,55 @@ export const DualBatteryChargerControlsAndSOP: React.FC<DualBatteryChargerContro
 
           {/* BATTERY STRINGS (PARALLEL 2 COLUMNS) */}
           <div className="grid grid-cols-2 gap-1.5">
-            <div className="bg-[#0d1424] p-1.5 rounded-lg border border-slate-800 flex flex-col gap-1">
-              <span className="font-extrabold text-slate-300 text-[9.5px]">🔋 BATT 1 (100AH)</span>
-              <button
-                onClick={() => onToggleBreaker('mccbBattery1_160A')}
-                className={`py-1 rounded font-bold text-[9.5px] border cursor-pointer ${
-                  state.mccbBattery1_160A ? 'bg-emerald-950 border-emerald-600 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'
-                }`}
-              >
-                {state.mccbBattery1_160A ? '⚡ MCCB CLOSED' : 'OFFLINE'}
-              </button>
-              <button
-                onClick={onTripShunt1}
-                className="py-0.5 rounded font-bold text-[8.5px] bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-300 cursor-pointer"
-              >
-                {state.shuntTrip1Tripped ? '🔄 Reset Shunt' : '🚨 Trip Shunt'}
-              </button>
-            </div>
+            {(() => {
+              const bat1Closed = state.mccbBattery1_160A && state.mccbBattery1_125A && !state.shuntTrip1Tripped;
+              const bat2Closed = state.mccbBattery2_160A && state.mccbBattery2_125A && !state.shuntTrip2Tripped;
+              return (
+                <>
+                  <div className="bg-[#0d1424] p-1.5 rounded-lg border border-slate-800 flex flex-col gap-1">
+                    <span className="font-extrabold text-slate-300 text-[9.5px]">🔋 BATT 1 (100AH)</span>
+                    <button
+                      onClick={() => {
+                        if (!state.mccbBattery1_125A) onToggleBreaker('mccbBattery1_125A');
+                        else onToggleBreaker('mccbBattery1_160A');
+                      }}
+                      className={`py-1 rounded font-bold text-[9.5px] border cursor-pointer ${
+                        bat1Closed ? 'bg-emerald-950 border-emerald-600 text-emerald-300' : 'bg-rose-950/70 border-rose-700 text-rose-300'
+                      }`}
+                    >
+                      {state.shuntTrip1Tripped ? 'SHUNT TRIPPED' : bat1Closed ? '⚡ MCCB CLOSED' : 'OFF / ISOLATED'}
+                    </button>
+                    <button
+                      onClick={onTripShunt1}
+                      className="py-0.5 rounded font-bold text-[8.5px] bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-300 cursor-pointer"
+                    >
+                      {state.shuntTrip1Tripped ? '🔄 Reset Shunt' : '🚨 Trip Shunt'}
+                    </button>
+                  </div>
 
-            <div className="bg-[#0d1424] p-1.5 rounded-lg border border-slate-800 flex flex-col gap-1">
-              <span className="font-extrabold text-slate-300 text-[9.5px]">🔋 BATT 2 (100AH)</span>
-              <button
-                onClick={() => onToggleBreaker('mccbBattery2_160A')}
-                className={`py-1 rounded font-bold text-[9.5px] border cursor-pointer ${
-                  state.mccbBattery2_160A ? 'bg-emerald-950 border-emerald-600 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'
-                }`}
-              >
-                {state.mccbBattery2_160A ? '⚡ MCCB CLOSED' : 'OFFLINE'}
-              </button>
-              <button
-                onClick={onTripShunt2}
-                className="py-0.5 rounded font-bold text-[8.5px] bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-300 cursor-pointer"
-              >
-                {state.shuntTrip2Tripped ? '🔄 Reset Shunt' : '🚨 Trip Shunt'}
-              </button>
-            </div>
+                  <div className="bg-[#0d1424] p-1.5 rounded-lg border border-slate-800 flex flex-col gap-1">
+                    <span className="font-extrabold text-slate-300 text-[9.5px]">🔋 BATT 2 (100AH)</span>
+                    <button
+                      onClick={() => {
+                        if (!state.mccbBattery2_125A) onToggleBreaker('mccbBattery2_125A');
+                        else onToggleBreaker('mccbBattery2_160A');
+                      }}
+                      className={`py-1 rounded font-bold text-[9.5px] border cursor-pointer ${
+                        bat2Closed ? 'bg-emerald-950 border-emerald-600 text-emerald-300' : 'bg-rose-950/70 border-rose-700 text-rose-300'
+                      }`}
+                    >
+                      {state.shuntTrip2Tripped ? 'SHUNT TRIPPED' : bat2Closed ? '⚡ MCCB CLOSED' : 'OFF / ISOLATED'}
+                    </button>
+                    <button
+                      onClick={onTripShunt2}
+                      className="py-0.5 rounded font-bold text-[8.5px] bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-300 cursor-pointer"
+                    >
+                      {state.shuntTrip2Tripped ? '🔄 Reset Shunt' : '🚨 Trip Shunt'}
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           {/* DCDB STATION LOADS */}

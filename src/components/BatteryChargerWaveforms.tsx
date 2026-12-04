@@ -565,6 +565,8 @@ export const BatteryChargerWaveforms: React.FC<BatteryChargerWaveformsProps> = (
           ctx.beginPath();
           const traceColor = isCommutationFailure
             ? '#ef4444'
+            : vdcLevel <= 10
+            ? '#ef4444'
             : isInvMode
             ? '#f59e0b'
             : activeFaults?.dcOvervoltage || activeFaults?.scrT3Open || activeFaults?.acPhaseLossL2
