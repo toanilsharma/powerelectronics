@@ -16,6 +16,10 @@ interface StaticSwitchSynchroscopeProps {
   phaseTolerance?: number;
   isPaused?: boolean;
   timeDilation?: number;
+  activeBridge?: 'A' | 'B' | 'BOTH' | 'NONE';
+  outputVoltage?: number;
+  q3Closed?: boolean;
+  bypassSource?: 'A' | 'B';
 }
 
 export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> = ({
@@ -34,6 +38,10 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
   phaseTolerance = 5.0,
   isPaused = false,
   timeDilation = 1,
+  activeBridge = 'A',
+  outputVoltage,
+  q3Closed = false,
+  bypassSource = 'A',
 }) => {
   const effectivePhaseB = phaseB !== undefined ? phaseB : phaseBOffset;
   const synchroCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -270,12 +278,37 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
       }
       ctx.stroke();
 
+      // --- TRACE 3: V_LOAD OUTPUT WAVEFORM (AMBER-GOLD) ---
+      const hasLoadOut = outputVoltage !== undefined ? outputVoltage > 10 : (activeBridge !== 'NONE' || q3Closed);
+      ctx.beginPath();
+      ctx.strokeStyle = hasLoadOut ? '#fbbf24' : '#ef4444';
+      ctx.lineWidth = 2.4;
+      for (let x = 0; x < width; x += 2) {
+        const t = (x / width) * 4 * Math.PI + timeOffset;
+        let yVal = 0;
+        if (hasLoadOut) {
+          if (activeBridge === 'A' || (activeBridge === 'NONE' && q3Closed && bypassSource === 'A')) {
+            yVal = ampA * Math.sin(t * (freqA / 60) + radA);
+          } else if (activeBridge === 'B' || (activeBridge === 'NONE' && q3Closed && bypassSource === 'B')) {
+            yVal = ampB * Math.sin(t * (freqB / 60) + radB);
+          } else if (activeBridge === 'BOTH') {
+            yVal = 0.5 * (ampA * Math.sin(t * (freqA / 60) + radA) + ampB * Math.sin(t * (freqB / 60) + radB));
+          }
+        }
+        const y = cy - yVal;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
       // Waveform Top Legend
       ctx.font = '9px monospace';
       ctx.fillStyle = '#00ff88';
-      ctx.fillText(`V1:${voltageA.toFixed(0)}V ${freqA.toFixed(1)}Hz`, 6, 12);
+      ctx.fillText(`V1:${voltageA.toFixed(0)}V`, 6, 12);
       ctx.fillStyle = '#00f0ff';
-      ctx.fillText(`V2:${voltageB.toFixed(0)}V ${freqB.toFixed(1)}Hz`, 90, 12);
+      ctx.fillText(`V2:${voltageB.toFixed(0)}V`, 64, 12);
+      ctx.fillStyle = hasLoadOut ? '#fbbf24' : '#ef4444';
+      ctx.fillText(`VL:${(outputVoltage ?? (hasLoadOut ? voltageA : 0)).toFixed(0)}V`, 122, 12);
 
       // Phase status text
       ctx.textAlign = 'right';
@@ -291,7 +324,7 @@ export const StaticSwitchSynchroscope: React.FC<StaticSwitchSynchroscopeProps> =
 
     renderWaveforms();
     return () => cancelAnimationFrame(animFrameId);
-  }, [voltageA, freqA, phaseA, voltageB, freqB, effectivePhaseB, isSyncOk, nominalVoltage, isPaused, timeDilation]);
+  }, [voltageA, freqA, phaseA, voltageB, freqB, effectivePhaseB, isSyncOk, nominalVoltage, isPaused, timeDilation, activeBridge, outputVoltage, q3Closed, bypassSource]);
 
   return (
     <div className="flex flex-col gap-2.5 bg-[#161b22] border border-[#30363d] rounded-xl p-2.5 shadow-lg font-mono w-full">

@@ -829,22 +829,25 @@ export default function App() {
   const stsNominalTargetV = stsNominalVoltage === '110V' ? 110 : 220;
   const stsBaseV = (voltageIn / 415) * stsNominalTargetV;
 
-  // Upstream Utility / Grid Supply Voltages (Upstream of 52-QA and 52-QB)
+  // Upstream Utility / Grid Supply Voltages (Upstream of 52-QA and 52-QB, including B sync/disturbance offset)
   const stsVoltageAUpstream = stsFaults.sourceALoss || stsSourceAPowerStopped ? 0 : stsVoltage1;
-  const stsVoltageBUpstream = stsSourceBPowerStopped ? 0 : stsVoltage2;
+  const stsVoltageBUpstream = stsSourceBPowerStopped ? 0 : Math.max(0, stsVoltage2 * (1 + stsVoltageBOffset / 100));
 
   // Downstream Voltages after Breakers 52-QA and 52-QB
   const stsVoltageACalculated = stsQAClosed ? stsVoltageAUpstream : 0;
   const stsVoltageBCalculated = stsQBClosed ? stsVoltageBUpstream : 0;
 
   const stsFreqACalculated = stsFreq1;
-  const stsFreqBCalculated = stsFreq2;
+  const stsFreqBCalculated = Math.max(0, stsFreq2 + stsFreqBOffset);
   const stsPhaseACalculated = stsPhase1;
-  const stsPhaseBCalculated = stsPhase2 + (stsFaults.phaseReversalB ? 180 : 0);
+  const stsPhaseBCalculated = stsPhase2 + stsPhaseBOffset + (stsFaults.phaseReversalB ? 180 : 0);
 
-  const stsDeltaTheta = Math.abs(stsPhaseBCalculated - stsPhaseACalculated);
-  const stsDeltaFreq = Math.abs(stsFreq2 - stsFreq1);
-  const stsDeltaVoltPct = stsVoltage1 > 0 ? (Math.abs(stsVoltage2 - stsVoltage1) / stsVoltage1) * 100 : 0;
+  const rawPhaseDiff = ((stsPhaseBCalculated - stsPhaseACalculated + 180) % 360 + 360) % 360 - 180;
+  const stsDeltaTheta = Math.abs(rawPhaseDiff);
+  const stsDeltaFreq = Math.abs(stsFreqBCalculated - stsFreqACalculated);
+  const stsDeltaVoltPct = stsVoltageAUpstream > 0
+    ? (Math.abs(stsVoltageBUpstream - stsVoltageAUpstream) / stsVoltageAUpstream) * 100
+    : (stsVoltageBUpstream > 0 ? 100 : 0);
 
   // Bumpless Transfer Qualification Matrix Conditions
   const stsMinVoltageThreshold = stsNominalTargetV * 0.88;
@@ -917,7 +920,7 @@ export default function App() {
     {
       code: '25',
       name: 'Sync Check Relay',
-      setting: 'Δθ<5°, Δf<0.1Hz, ΔV<5%',
+      setting: `Δθ<${stsPhaseTolerance}°, Δf<${stsFreqTolerance}Hz, ΔV<${stsVoltTolerance}%`,
       status: isStsSyncOk ? 'NORMAL' : 'OPERATED',
     },
     {
@@ -1015,6 +1018,10 @@ export default function App() {
   // STS Transfer Actions
   const handleStsTransferToB = () => {
     if (stsActiveBridge === 'B') return;
+    if (!stsQBClosed || stsVoltageBUpstream < stsTargetAvailableThreshold) {
+      addStsAlarm('WARNING', 'TRANSFER BLOCKED - Source B Unavailable or 52-QB Open');
+      return;
+    }
     if (!isStsSyncOk) {
       addStsAlarm('WARNING', 'SYNC CHECK FAILED - Manual Transfer Inhibited (Relay 25 Active)');
       return;
@@ -1042,8 +1049,12 @@ export default function App() {
 
   const handleStsTransferToA = () => {
     if (stsActiveBridge === 'A') return;
-    if (stsVoltageACalculated < 360) {
-      addStsAlarm('WARNING', 'TRANSFER BLOCKED - Source A De-energized');
+    if (stsFaults.scrShortBridgeAT2) {
+      addStsAlarm('WARNING', 'TRANSFER BLOCKED - Bridge A SCR Shorted / Fuse Blown');
+      return;
+    }
+    if (!stsQAClosed || stsVoltageAUpstream < stsTargetAvailableThreshold) {
+      addStsAlarm('WARNING', 'TRANSFER BLOCKED - Source A Unavailable or 52-QA Open');
       return;
     }
     if (!isStsSyncOk) {
@@ -1073,10 +1084,17 @@ export default function App() {
 
   const handleStsEmergencyTransfer = () => {
     const target = stsActiveBridge === 'A' ? 'B' : 'A';
+    const targetReady = target === 'B'
+      ? stsQBClosed && stsVoltageBUpstream >= stsTargetAvailableThreshold
+      : stsQAClosed && stsVoltageAUpstream >= stsTargetAvailableThreshold && !stsFaults.scrShortBridgeAT2;
+    if (!targetReady) {
+      addStsAlarm('WARNING', `FAST TRANSFER BLOCKED - Source ${target} Unavailable or Breaker Open`);
+      return;
+    }
     setStsActiveBridge(target);
     setStsLastTransferTimeMs(1.8);
-    setStsLastTransferReason(`Emergency Fast Transfer Executed â†’ Source ${target} in 1.8ms`);
-    addStsAlarm('TRIP', `EMERGENCY FAST TRANSFER Executed â†’ Source ${target} (< 1.8ms)`);
+    setStsLastTransferReason(`Emergency Fast Transfer Executed -> Source ${target} in 1.8ms`);
+    addStsAlarm('TRIP', `EMERGENCY FAST TRANSFER Executed -> Source ${target} (< 1.8ms)`);
   };
 
   const handleTriggerStsFault = (faultKey: keyof STSFaults) => {
@@ -4130,7 +4148,7 @@ export default function App() {
                           <span className="text-[#30363d]">|</span>
                           <span className="text-[#8b949e]">Sync Relay 25: <strong className={isStsSyncOk ? 'text-[#3fb950]' : 'text-[#f85149]'}>{isStsSyncOk ? 'PERMISSIVE' : 'BLOCKED'}</strong></span>
                           <span className="text-[#30363d]">|</span>
-                          <span className="text-[#8b949e]">Load: <strong className="text-[#38bdf8]">{stsLoadCurrent.toFixed(0)}A (230V)</strong></span>
+                          <span className="text-[#8b949e]">Load: <strong className="text-[#38bdf8]">{stsLoadCurrent.toFixed(0)}A ({stsOutputVoltage.toFixed(0)}V)</strong></span>
                         </div>
                         {renderViewAlarmsButton(stsAlarmLog)}
                         <button
@@ -4178,6 +4196,12 @@ export default function App() {
                               onTogglePause={() => setStsIsPaused((p) => !p)}
                               timeDilation={stsTimeDilation}
                               onTimeDilationChange={setStsTimeDilation}
+                              onTransferToA={handleStsTransferToA}
+                              onTransferToB={handleStsTransferToB}
+                              isSyncOk={isStsSyncOk}
+                              phaseTolerance={stsPhaseTolerance}
+                              transferMode={stsTransferMode}
+                              lastTransferTimeMs={stsLastTransferTimeMs}
                             />
                           </div>
 
@@ -4200,6 +4224,10 @@ export default function App() {
                               phaseTolerance={stsPhaseTolerance}
                               isPaused={stsIsPaused}
                               timeDilation={stsTimeDilation}
+                              activeBridge={stsActiveBridge}
+                              outputVoltage={stsOutputVoltage}
+                              q3Closed={stsQ3BypassClosed}
+                              bypassSource={stsBypassSource}
                             />
 
                             {/* REAL-TIME TELEMETRY & RESULTS CARD */}
@@ -4242,22 +4270,22 @@ export default function App() {
 
                               <div className="grid grid-cols-3 gap-2 text-[11px] text-center pt-1">
                                 <div className="bg-[#0d1117] p-2 rounded border border-[#21262d]">
-                                  <div className="text-[#8b949e] text-[9px]">Î”Î¸ Angle</div>
-                                  <div className={`font-bold mt-0.5 ${stsDeltaTheta <= 5 ? 'text-[#3fb950]' : 'text-[#f85149]'}`}>
-                                    {stsDeltaTheta.toFixed(1)}Â°
+                                  <div className="text-[#8b949e] text-[9px]">Δθ Angle</div>
+                                  <div className={`font-bold mt-0.5 ${stsDeltaTheta <= stsPhaseTolerance ? 'text-[#3fb950]' : 'text-[#f85149]'}`}>
+                                    {stsDeltaTheta.toFixed(1)}°
                                   </div>
                                 </div>
 
                                 <div className="bg-[#0d1117] p-2 rounded border border-[#21262d]">
-                                  <div className="text-[#8b949e] text-[9px]">Î”f Frequency</div>
-                                  <div className={`font-bold mt-0.5 ${stsDeltaFreq <= 0.1 ? 'text-[#3fb950]' : 'text-[#f85149]'}`}>
+                                  <div className="text-[#8b949e] text-[9px]">Δf Frequency</div>
+                                  <div className={`font-bold mt-0.5 ${stsDeltaFreq <= stsFreqTolerance ? 'text-[#3fb950]' : 'text-[#f85149]'}`}>
                                     {stsDeltaFreq.toFixed(2)} Hz
                                   </div>
                                 </div>
 
                                 <div className="bg-[#0d1117] p-2 rounded border border-[#21262d]">
-                                  <div className="text-[#8b949e] text-[9px]">Î”V Voltage</div>
-                                  <div className={`font-bold mt-0.5 ${stsDeltaVoltPct <= 5 ? 'text-[#3fb950]' : 'text-[#f85149]'}`}>
+                                  <div className="text-[#8b949e] text-[9px]">ΔV Voltage</div>
+                                  <div className={`font-bold mt-0.5 ${stsDeltaVoltPct <= stsVoltTolerance ? 'text-[#3fb950]' : 'text-[#f85149]'}`}>
                                     {stsDeltaVoltPct.toFixed(1)}%
                                   </div>
                                 </div>

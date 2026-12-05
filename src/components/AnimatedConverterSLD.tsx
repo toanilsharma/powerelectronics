@@ -745,7 +745,7 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
             <line x1="60" y1="187" x2="60" y2="201" stroke={ENERGIZED_COLOR} strokeWidth="2.5" />
             <line x1="50" y1="207" x2="70" y2="207" stroke="#94a3b8" strokeWidth="2.5" />
             <text x="60" y="240" fill="#00e5a0" fontSize="11" fontWeight="bold" textAnchor="middle">+{safeVin}V</text>
-            <text x="60" y="252" fill="#64748b" fontSize="10" fontWeight="bold" textAnchor="middle">DC SOURCE</text>
+            <text x="60" y="252" fill="#64748b" fontSize="11.5" fontWeight="bold" textAnchor="middle">DC SOURCE</text>
           </g>
 
           {/* 2. DC Input Breaker (52-Q1) */}
@@ -770,8 +770,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               strokeWidth="4"
             />
             <line x1="178" y1="110" x2="195" y2="110" stroke={q1Closed ? ENERGIZED_COLOR : DEENERGIZED_COLOR} strokeWidth="3.5" />
-            <text x="165" y="84" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">52-Q1</text>
-            <text x="165" y="142" fill={q1Closed ? '#00e5a0' : '#f43f5e'} fontSize="10.5" fontWeight="extrabold" textAnchor="middle">
+            <text x="165" y="84" fill="#38bdf8" fontSize="11.5" fontWeight="bold" textAnchor="middle">52-Q1</text>
+            <text x="165" y="142" fill={q1Closed ? '#00e5a0' : '#f43f5e'} fontSize="11.5" fontWeight="extrabold" textAnchor="middle">
               [{q1Closed ? 'CLOSED' : 'TRIPPED'}]
             </text>
           </g>
@@ -814,14 +814,14 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
                 strokeWidth="3.5"
               />
               {/* Terminal Polarity Badges (Lenz's Law) */}
-              <text x="264" y="102" fill="#38bdf8" fontSize="10" fontWeight="bold">
+              <text x="264" y="102" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
                 {isS1VisuallyOn ? '(+)' : '(-)'}
               </text>
-              <text x="334" y="102" fill="#38bdf8" fontSize="10" fontWeight="bold">
+              <text x="334" y="102" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
                 {isS1VisuallyOn ? '(-)' : '(+)'}
               </text>
-              <text x="300" y="78" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">L = {safeInductanceuH}µH</text>
-              <text x="300" y="148" fill="#00e5a0" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="300" y="78" fill="#ffffff" fontSize="11.5" fontWeight="bold" textAnchor="middle">L = {safeInductanceuH}µH</text>
+              <text x="300" y="148" fill="#00e5a0" fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isCoreSaturated ? '🚨 CORE SAT' : `ΔIL = ${fmt(safeDeltaIL, 2)}A`}
               </text>
             </g>
@@ -843,8 +843,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               <line x1="280" y1="95" x2="280" y2="125" stroke="#94a3b8" strokeWidth="2.5" />
               <line x1="286" y1="95" x2="286" y2="125" stroke={isS1VisuallyOn ? ENERGIZED_COLOR : '#94a3b8'} strokeWidth="3.5" strokeDasharray="6 3" />
               <line x1="286" y1="110" x2="340" y2="110" stroke={isS1VisuallyOn ? ENERGIZED_COLOR : DEENERGIZED_COLOR} strokeWidth="3" />
-              <text x="300" y="74" fill="#38bdf8" fontSize="9.5" fontWeight="bold" textAnchor="middle">S1 (MOSFET)</text>
-              <text x="300" y="152" fill={isS1VisuallyOn ? '#00e5a0' : '#64748b'} fontSize="10" fontWeight="black" textAnchor="middle">
+              <text x="300" y="74" fill="#38bdf8" fontSize="11" fontWeight="bold" textAnchor="middle">S1 (MOSFET)</text>
+              <text x="300" y="152" fill={isS1VisuallyOn ? '#00e5a0' : '#64748b'} fontSize="11.5" fontWeight="black" textAnchor="middle">
                 {activeFault === 'S1_OPEN' ? 'OPEN FAULT' : isS1VisuallyOn ? 'CONDUCTING (ON)' : 'BLOCKING (OFF)'}
               </text>
             </g>
@@ -866,8 +866,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               />
               <line x1="420" y1="170" x2="420" y2="185" stroke={isSWNodeLive ? ENERGIZED_COLOR : DEENERGIZED_COLOR} strokeWidth="3" />
               <line x1="420" y1="210" x2="420" y2="225" stroke={isS1VisuallyOn ? ENERGIZED_COLOR : DEENERGIZED_COLOR} strokeWidth="3" />
-              <text x="420" y="162" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">S1 (SHUNT)</text>
-              <text x="420" y="238" fill={isS1VisuallyOn ? '#00e5a0' : '#64748b'} fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="420" y="162" fill="#38bdf8" fontSize="11.5" fontWeight="bold" textAnchor="middle">S1 (SHUNT)</text>
+              <text x="420" y="238" fill={isS1VisuallyOn ? '#00e5a0' : '#64748b'} fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isS1VisuallyOn ? 'DISCHARGE TO GND' : 'OFF'}
               </text>
             </g>
@@ -902,8 +902,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
                 stroke={ENERGIZED_COLOR}
                 strokeWidth="3"
               />
-              <text x="420" y="162" fill="#ffffff" fontSize="10.5" fontWeight="bold" textAnchor="middle">L = {safeInductanceuH}µH</text>
-              <text x="420" y="238" fill="#00e5a0" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="420" y="162" fill="#ffffff" fontSize="11.5" fontWeight="bold" textAnchor="middle">L = {safeInductanceuH}µH</text>
+              <text x="420" y="238" fill="#00e5a0" fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isCoreSaturated ? 'SAT' : `ΔIL: ${fmt(safeDeltaIL, 1)}A`}
               </text>
             </g>
@@ -932,8 +932,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               {!isDiodeVisuallyOn && (
                 <rect x="410" y="195" width="20" height="4" fill="#38bdf8" fillOpacity="0.45" stroke="#38bdf8" strokeWidth="0.8" rx="1" />
               )}
-              <text x="420" y="162" fill="#94a3b8" fontSize="10" fontWeight="bold" textAnchor="middle">D1 (FREEWHEEL)</text>
-              <text x="420" y="238" fill={isDiodeVisuallyOn ? '#f59e0b' : '#38bdf8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="420" y="162" fill="#94a3b8" fontSize="11.5" fontWeight="bold" textAnchor="middle">D1 (FREEWHEEL)</text>
+              <text x="420" y="238" fill={isDiodeVisuallyOn ? '#f59e0b' : '#38bdf8'} fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isDiodeVisuallyOn ? 'FREEWHEELING ON' : 'REVERSE (Qrr: 120nC)'}
               </text>
             </g>
@@ -965,8 +965,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               {!isDiodeVisuallyOn && (
                 <rect x="506" y="100" width="4" height="20" fill="#38bdf8" fillOpacity="0.45" stroke="#38bdf8" strokeWidth="0.8" rx="1" />
               )}
-              <text x="507" y="78" fill="#94a3b8" fontSize="10.5" fontWeight="bold" textAnchor="middle">D1 (FORWARD)</text>
-              <text x="507" y="148" fill={isDiodeVisuallyOn ? '#f59e0b' : '#38bdf8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="507" y="78" fill="#94a3b8" fontSize="11.5" fontWeight="bold" textAnchor="middle">D1 (FORWARD)</text>
+              <text x="507" y="148" fill={isDiodeVisuallyOn ? '#f59e0b' : '#38bdf8'} fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isDiodeVisuallyOn ? 'FORWARD ON' : 'REVERSE (Qrr: 120nC)'}
               </text>
             </g>
@@ -995,8 +995,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               {!isDiodeVisuallyOn && (
                 <rect x="506" y="100" width="4" height="20" fill="#38bdf8" fillOpacity="0.45" stroke="#38bdf8" strokeWidth="0.8" rx="1" />
               )}
-              <text x="507" y="78" fill="#94a3b8" fontSize="10.5" fontWeight="bold" textAnchor="middle">D1 (INVERTING)</text>
-              <text x="507" y="148" fill={isDiodeVisuallyOn ? '#f59e0b' : '#38bdf8'} fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="507" y="78" fill="#94a3b8" fontSize="11.5" fontWeight="bold" textAnchor="middle">D1 (INVERTING)</text>
+              <text x="507" y="148" fill={isDiodeVisuallyOn ? '#f59e0b' : '#38bdf8'} fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isDiodeVisuallyOn ? 'CONDUCTION ON' : 'REVERSE (Qrr: 120nC)'}
               </text>
             </g>
@@ -1032,14 +1032,14 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
                 strokeWidth="3.5"
               />
               {/* Terminal Polarity Badges */}
-              <text x="469" y="102" fill="#38bdf8" fontSize="10" fontWeight="bold">
+              <text x="469" y="102" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
                 {isS1VisuallyOn ? '(+)' : '(-)'}
               </text>
-              <text x="539" y="102" fill="#38bdf8" fontSize="10" fontWeight="bold">
+              <text x="539" y="102" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
                 {isS1VisuallyOn ? '(-)' : '(+)'}
               </text>
-              <text x="505" y="78" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">L = {safeInductanceuH}µH</text>
-              <text x="505" y="148" fill="#00e5a0" fontSize="10" fontWeight="bold" textAnchor="middle">
+              <text x="505" y="78" fill="#ffffff" fontSize="11.5" fontWeight="bold" textAnchor="middle">L = {safeInductanceuH}µH</text>
+              <text x="505" y="148" fill="#00e5a0" fontSize="11.5" fontWeight="bold" textAnchor="middle">
                 {isCoreSaturated ? '🚨 CORE SAT' : `ΔIL = ${fmt(safeDeltaIL, 2)}A`}
               </text>
             </g>
@@ -1107,11 +1107,11 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
             )}
 
             {/* Parameter & Ripple Readout Badges */}
-            <text x="632" y="183" fill="#34d399" fontSize="10.5" fontWeight="bold">Capacitance (C): {safeCapacitanceuF}µF</text>
-            <text x="632" y="196" fill="#38bdf8" fontSize="10" fontWeight="bold">
+            <text x="632" y="183" fill="#34d399" fontSize="11.5" fontWeight="bold">Capacitance (C): {safeCapacitanceuF}µF</text>
+            <text x="632" y="196" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
               EC: {fmt(0.5 * (safeCapacitanceuF * 1e-6) * Math.pow(Vout_abs, 2) * 1000, 2)}mJ (E-Field)
             </text>
-            <text x="632" y="209" fill="#94a3b8" fontSize="10" fontWeight="bold">ΔVout Ripple: {fmt(safeDeltaVout * 1000, 0)}mV</text>
+            <text x="632" y="209" fill="#94a3b8" fontSize="11.5" fontWeight="bold">ΔVout Ripple: {fmt(safeDeltaVout * 1000, 0)}mV</text>
           </g>
 
           {/* ========================================================================= */}
@@ -1139,8 +1139,8 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               strokeWidth="4"
             />
             <line x1="712" y1="110" x2="730" y2="110" stroke={q2Closed ? ENERGIZED_COLOR : DEENERGIZED_COLOR} strokeWidth="3.5" />
-            <text x="700" y="84" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">52-Q2</text>
-            <text x="700" y="142" fill={q2Closed ? '#00e5a0' : '#f43f5e'} fontSize="10.5" fontWeight="extrabold" textAnchor="middle">
+            <text x="700" y="84" fill="#38bdf8" fontSize="11.5" fontWeight="bold" textAnchor="middle">52-Q2</text>
+            <text x="700" y="142" fill={q2Closed ? '#00e5a0' : '#f43f5e'} fontSize="11.5" fontWeight="extrabold" textAnchor="middle">
               [{q2Closed ? 'CLOSED' : 'OPEN'}]
             </text>
           </g>
@@ -1157,7 +1157,7 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               stroke={q3Closed ? ENERGIZED_COLOR : FAULT_COLOR}
               strokeWidth="3.5"
             />
-            <text x="780" y="80" fill="#38bdf8" fontSize="10.5" fontWeight="bold" textAnchor="middle">89-Q3</text>
+            <text x="780" y="80" fill="#38bdf8" fontSize="11.5" fontWeight="bold" textAnchor="middle">89-Q3</text>
           </g>
 
           {/* ========================================================================= */}
@@ -1181,10 +1181,10 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
               stroke={isLoadLive ? '#00e5a0' : '#64748b'}
               strokeWidth="3"
             />
-            <text x="840" y="152" fill="#06b6d4" fontSize="10" fontWeight="extrabold" textAnchor="middle">
+            <text x="840" y="152" fill="#06b6d4" fontSize="11.5" fontWeight="extrabold" textAnchor="middle">
               {topology === 'buckboost' ? `-${fmt(Vout_abs, 1)}V` : `${fmt(Vout_abs, 1)}V`}
             </text>
-            <text x="840" y="254" fill="#ffffff" fontSize="10.5" fontWeight="bold" textAnchor="middle">
+            <text x="840" y="254" fill="#ffffff" fontSize="11.5" fontWeight="bold" textAnchor="middle">
               {safeLoadR}Ω LOAD
             </text>
           </g>
@@ -1229,7 +1229,7 @@ export const AnimatedConverterSLD: React.FC<AnimatedConverterSLDProps> = ({
           {/* IEC 60617 Title Block */}
           <g transform="translate(20, 415)">
             <rect x="0" y="0" width="460" height="20" rx="3" fill="#070d18" stroke="#1e293b" strokeWidth="1" />
-            <text x="8" y="13" fill="#94a3b8" fontSize="10" fontFamily="monospace" fontWeight="bold">
+            <text x="8" y="13" fill="#94a3b8" fontSize="11.5" fontFamily="monospace" fontWeight="bold">
               DWG: PE-SIM-DCDC-{topology.toUpperCase()} | STD: IEC 60617 / IEEE 315 | REV: 4.0
             </text>
           </g>

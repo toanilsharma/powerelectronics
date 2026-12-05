@@ -592,7 +592,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
 
               {/* Device Code Tag 52 */}
               <rect x="-112" y="20" width="30" height="22" rx="4" fill="#1e293b" stroke={faults.phaseLoss ? '#ff4d6d' : '#38bdf8'} strokeWidth="1" />
-              <text x="-97" y="35" textAnchor="middle" fill={faults.phaseLoss ? '#ff4d6d' : '#38bdf8'} fontSize="10" fontWeight="bold">
+              <text x="-97" y="35" textAnchor="middle" fill={faults.phaseLoss ? '#ff4d6d' : '#38bdf8'} fontSize="11.5" fontWeight="bold">
                 52
               </text>
 
@@ -600,7 +600,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               <text x="-30" y="26" fill="#ffffff" fontSize="11" fontWeight="bold">
                 52-MCCB Line Breaker
               </text>
-              <text x="-30" y="42" fill={faults.phaseLoss ? '#f87171' : '#94a3b8'} fontSize="10.5" fontFamily="monospace">
+              <text x="-30" y="42" fill={faults.phaseLoss ? '#f87171' : '#94a3b8'} fontSize="11.5" fontFamily="monospace">
                 400A • {faults.phaseLoss ? 'PHASE LOSS TRIP' : mccbClosed ? 'CLOSED (415V ON)' : 'OPEN (ISOLATED)'}
               </text>
 
@@ -614,7 +614,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                 fill={faults.phaseLoss ? '#ef4444' : mccbClosed ? '#00e5a0' : '#ef4444'}
                 className="transition-colors duration-200 cursor-pointer shadow-md"
               />
-              <text x="77" y="35" textAnchor="middle" fill="#070a10" fontSize="10" fontWeight="extrabold">
+              <text x="77" y="35" textAnchor="middle" fill="#070a10" fontSize="11.5" fontWeight="extrabold">
                 {mccbClosed ? 'OPEN' : 'CLOSE'}
               </text>
             </g>
@@ -644,7 +644,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               {/* Firing Angle Badge */}
               <g transform="translate(230, 10)">
                 <rect x="0" y="0" width="175" height="26" rx="6" fill="#162235" stroke={faults.scrShort ? '#ff4d6d' : '#00e5a0'} strokeWidth="1" />
-                <text x="87" y="17" textAnchor="middle" fill={faults.scrShort ? '#ff4d6d' : '#00e5a0'} fontSize="10" fontWeight="bold">
+                <text x="87" y="17" textAnchor="middle" fill={faults.scrShort ? '#ff4d6d' : '#00e5a0'} fontSize="11.5" fontWeight="bold">
                   FIRING α: {firingAngle}° ({readouts.outputVoltagePct.toFixed(0)}% V)
                 </text>
               </g>
@@ -652,7 +652,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               {/* PHYSICS LAYER FORMULA OVERLAY */}
               <g transform="translate(16, 305)">
                 <rect x="0" y="0" width="388" height="26" rx="6" fill="#070a10" stroke="#38bdf8" strokeWidth="1" />
-                <text x="10" y="17" fill="#38bdf8" fontSize="10.5" fontWeight="bold" fontFamily="monospace">
+                <text x="10" y="17" fill="#38bdf8" fontSize="11.5" fontWeight="bold" fontFamily="monospace">
                   PHYSICS: Vout = Vin × √((π - α + 0.5 sin 2α)/π) = 415V × {vOutPhysicsRatio.toFixed(2)} = {calcVoutRMS}V RMS
                 </text>
               </g>
@@ -790,7 +790,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
 
                 return (
                   <g key={idx} transform={`translate(0, ${ph.y})`}>
-                    <text x="0" y="-8" textAnchor="middle" fill={isBypassed ? '#475569' : '#64748b'} fontSize="10" fontWeight="bold">
+                    <text x="0" y="-8" textAnchor="middle" fill={isBypassed ? '#475569' : '#64748b'} fontSize="11.5" fontWeight="bold">
                       {ph.name}
                     </text>
                     <line
@@ -828,7 +828,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                         strokeWidth="1.5"
                       />
                       <line x1="-8" y1="-4" x2="-14" y2="-12" stroke={ph.isT1Open ? '#475569' : isBypassed ? '#334155' : '#ffea00'} strokeWidth="1.2" />
-                      <text x="-12" y="12" textAnchor="middle" fill={ph.isT1Open ? '#ef4444' : isBypassed ? '#64748b' : '#94a3b8'} fontSize="9.5" fontWeight="bold">
+                      <text x="-12" y="12" textAnchor="middle" fill={ph.isT1Open ? '#ef4444' : isBypassed ? '#64748b' : '#94a3b8'} fontSize="11" fontWeight="bold">
                         {ph.t1} {ph.isT1Open ? '(OPEN)' : ''}
                       </text>
                     </g>
@@ -851,7 +851,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                         strokeWidth="1.5"
                       />
                       <line x1="8" y1="4" x2="14" y2="12" stroke={isBypassed ? '#334155' : '#ffea00'} strokeWidth="1.2" />
-                      <text x="12" y="-5" textAnchor="middle" fill={isBypassed ? '#64748b' : '#94a3b8'} fontSize="9.5" fontWeight="bold">
+                      <text x="12" y="-5" textAnchor="middle" fill={isBypassed ? '#64748b' : '#94a3b8'} fontSize="11" fontWeight="bold">
                         {ph.t2}
                       </text>
                     </g>
@@ -872,7 +872,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                     ? '#00e5a0'
                     : '#64748b'
                 }
-                fontSize="10.5"
+                fontSize="11.5"
                 fontWeight="bold"
               >
                 {faults.scrShort
@@ -915,7 +915,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                 rx="8"
                 className="transition-colors duration-200"
               />
-              <text x="0" y="22" textAnchor="middle" fill={faults.scrShort ? '#ff4d6d' : (readouts.bypassClosed ? '#00e5a0' : '#94a3b8')} fontSize="10" fontWeight="bold">
+              <text x="0" y="22" textAnchor="middle" fill={faults.scrShort ? '#ff4d6d' : (readouts.bypassClosed ? '#00e5a0' : '#94a3b8')} fontSize="11.5" fontWeight="bold">
                 BYPASS CONTACTOR KM1
               </text>
 
@@ -959,7 +959,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                 rx="6"
                 fill={faults.scrShort ? '#ef4444' : (readouts.bypassClosed ? '#00e5a0' : '#1e293b')}
               />
-              <text x="0" y="152" textAnchor="middle" fill={faults.scrShort || readouts.bypassClosed ? '#070a10' : '#94a3b8'} fontSize="10.5" fontWeight="extrabold">
+              <text x="0" y="152" textAnchor="middle" fill={faults.scrShort || readouts.bypassClosed ? '#070a10' : '#94a3b8'} fontSize="11.5" fontWeight="extrabold">
                 {faults.scrShort ? 'INTERLOCK LOCKED' : readouts.bypassClosed ? 'Bypass State: CLOSED (BYPASSED)' : 'TAP TO TOGGLE KM1'}
               </text>
             </g>
@@ -993,7 +993,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               <circle cx="-24" cy="0" r="7" fill="none" stroke={faults.overcurrent ? '#ff4d6d' : '#38bdf8'} strokeWidth="2" />
               <circle cx="0" cy="0" r="7" fill="none" stroke={faults.overcurrent ? '#ff4d6d' : '#38bdf8'} strokeWidth="2" />
               <circle cx="24" cy="0" r="7" fill="none" stroke={faults.overcurrent ? '#ff4d6d' : '#38bdf8'} strokeWidth="2" />
-              <text x="0" y="-18" textAnchor="middle" fill={faults.overcurrent ? '#ff4d6d' : '#38bdf8'} fontSize="10" fontWeight="bold">
+              <text x="0" y="-18" textAnchor="middle" fill={faults.overcurrent ? '#ff4d6d' : '#38bdf8'} fontSize="11.5" fontWeight="bold">
                 3× CTs (Relays 50/51/49)
               </text>
             </g>
@@ -1002,7 +1002,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
             <g transform="translate(250, 620)">
               <rect x="-20" y="-10" width="40" height="20" fill="#0d131f" stroke="#f59e0b" strokeWidth="1.5" rx="3" />
               <path d="M -12 -5 L 0 5 L 12 -5" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-              <text x="26" y="4" fill="#f59e0b" fontSize="10" fontWeight="bold">
+              <text x="26" y="4" fill="#f59e0b" fontSize="11.5" fontWeight="bold">
                 49/51
               </text>
             </g>
@@ -1040,7 +1040,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                 return (
                   <g key={pole.label}>
                     <circle cx={px} cy={py} r="4.5" fill="#070a10" stroke={isMotorPowered ? pole.color : '#334155'} strokeWidth="1.5" />
-                    <text x={px} y={py + 3} textAnchor="middle" fill={isMotorPowered ? pole.color : '#64748b'} fontSize="9.5" fontWeight="bold">
+                    <text x={px} y={py + 3} textAnchor="middle" fill={isMotorPowered ? pole.color : '#64748b'} fontSize="11" fontWeight="bold">
                       {pole.label}
                     </text>
                   </g>
@@ -1120,7 +1120,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               <text x="0" y="4" textAnchor="middle" fill="#ffffff" fontSize="18" fontWeight="black">
                 M
               </text>
-              <text x="0" y="18" textAnchor="middle" fill="#38bdf8" fontSize="10.5" fontWeight="bold">
+              <text x="0" y="18" textAnchor="middle" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
                 3~
               </text>
 
@@ -1131,12 +1131,12 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               <text x="-100" y="74" textAnchor="middle" fill="#00e5a0" fontSize="12" fontWeight="extrabold">
                 {Math.round(readouts.motorSpeedRPM)} RPM ({((readouts.motorSpeedRPM / 1480) * 100).toFixed(1)}%)
               </text>
-              <text x="-100" y="90" textAnchor="middle" fill="#38bdf8" fontSize="10" fontFamily="monospace">
+              <text x="-100" y="90" textAnchor="middle" fill="#38bdf8" fontSize="11.5" fontFamily="monospace">
                 Torque T = {torquePct}% • I_stat: {currentAmps}A
               </text>
               <g transform="translate(-205, 98)">
                 <rect x="0" y="0" width="210" height="22" rx="5" fill="#070a10" stroke={isScrConducting ? '#ff9900' : isBypassConducting ? '#00e5a0' : '#1e293b'} strokeWidth="1.5" />
-                <text x="105" y="15" textAnchor="middle" fill={isScrConducting ? '#ff9900' : isBypassConducting ? '#00e5a0' : '#94a3b8'} fontSize="10.5" fontWeight="extrabold">
+                <text x="105" y="15" textAnchor="middle" fill={isScrConducting ? '#ff9900' : isBypassConducting ? '#00e5a0' : '#94a3b8'} fontSize="11.5" fontWeight="extrabold">
                   {isScrConducting ? '🔥 RUNNING ON SOFT STARTER' : isBypassConducting ? '⚡ RUNNING ON BYPASS (KM1)' : '🛑 MOTOR STOPPED'}
                 </text>
               </g>
@@ -1144,7 +1144,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               {/* Stator MMF Field Readout Badge (Rec 16) */}
               <g transform="translate(-205, 123)">
                 <rect x="0" y="0" width="210" height="20" rx="5" fill="#070a10" stroke="#00e5a0" strokeWidth="1" />
-                <text x="105" y="13.5" textAnchor="middle" fill="#00e5a0" fontSize="10" fontWeight="bold" fontFamily="monospace">
+                <text x="105" y="13.5" textAnchor="middle" fill="#00e5a0" fontSize="11.5" fontWeight="bold" fontFamily="monospace">
                   MMF: |B_net| = {mmfFieldTesla.toFixed(2)}T • {readouts.bypassClosed ? 'Circular 3000 RPM' : 'Pulsing Elliptical'}
                 </text>
               </g>
@@ -1166,7 +1166,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               )}
               <g transform="translate(115, 0)">
                 <rect x="-6" y="-14" width="12" height="28" fill="#162235" stroke="#38bdf8" strokeWidth="1.5" rx="3" />
-                <text x="0" y="-18" textAnchor="middle" fill="#38bdf8" fontSize="10" fontWeight="bold">
+                <text x="0" y="-18" textAnchor="middle" fill="#38bdf8" fontSize="11.5" fontWeight="bold">
                   COUPLING
                 </text>
               </g>
@@ -1194,7 +1194,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
               {/* Dynamic Pump Head Physics Display */}
               <g transform="translate(16, 32)">
                 <rect x="0" y="0" width="328" height="22" rx="5" fill="#070a10" stroke="#00e5a0" strokeWidth="1" />
-                <text x="8" y="15" fill="#00e5a0" fontSize="10" fontWeight="bold" fontFamily="monospace">
+                <text x="8" y="15" fill="#00e5a0" fontSize="11.5" fontWeight="bold" fontFamily="monospace">
                   HYDRAULICS: Pump Head H = {pumpHeadMeters}m / 45m (Torque = {torquePct}%)
                 </text>
               </g>
@@ -1228,10 +1228,10 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                     />
                     <line x1="0" y1="0" x2="0" y2="-22" stroke={readouts.suctionValveOpen ? '#00e5a0' : '#ef4444'} strokeWidth="2" />
                     <circle cx="0" cy="-22" r="7" fill="#121a29" stroke={readouts.suctionValveOpen ? '#00e5a0' : '#ef4444'} strokeWidth="1.5" />
-                    <text x="0" y="32" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="bold">
+                    <text x="0" y="32" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="bold">
                       Suction Valve V1
                     </text>
-                    <text x="0" y="46" textAnchor="middle" fill={readouts.suctionValveOpen ? '#00e5a0' : '#f87171'} fontSize="10.5" fontWeight="bold">
+                    <text x="0" y="46" textAnchor="middle" fill={readouts.suctionValveOpen ? '#00e5a0' : '#f87171'} fontSize="11.5" fontWeight="bold">
                       {readouts.suctionValveOpen ? 'OPEN (100% FLOW)' : 'CLOSED (ISOLATED)'}
                     </text>
                   </g>
@@ -1256,7 +1256,7 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                       <path d="M 0 0 C 10 -15 20 -15 22 0 C 10 15 -10 15 0 0 Z" fill="#38bdf8" />
                       <path d="M 0 0 C -15 10 -15 20 0 22 C 15 10 15 -10 0 0 Z" fill="#38bdf8" />
                     </g>
-                    <text x="0" y="48" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="bold">
+                    <text x="0" y="48" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="bold">
                       Centrifugal Pump
                     </text>
                   </g>
@@ -1288,10 +1288,10 @@ export const SoftStarterSLD: React.FC<SoftStarterSLDProps> = ({
                     />
                     <line x1="0" y1="0" x2="0" y2="-22" stroke={readouts.dischargeValveOpen ? '#00e5a0' : '#ef4444'} strokeWidth="2" />
                     <circle cx="0" cy="-22" r="7" fill="#121a29" stroke={readouts.dischargeValveOpen ? '#00e5a0' : '#ef4444'} strokeWidth="1.5" />
-                    <text x="0" y="32" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="bold">
+                    <text x="0" y="32" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="bold">
                       Discharge Valve V2
                     </text>
-                    <text x="0" y="46" textAnchor="middle" fill={readouts.dischargeValveOpen ? '#00e5a0' : '#f87171'} fontSize="10.5" fontWeight="bold">
+                    <text x="0" y="46" textAnchor="middle" fill={readouts.dischargeValveOpen ? '#00e5a0' : '#f87171'} fontSize="11.5" fontWeight="bold">
                       {readouts.dischargeValveOpen ? 'OPEN (FULL HEAD)' : 'CLOSED (THROTTLED)'}
                     </text>
                   </g>

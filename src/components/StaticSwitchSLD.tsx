@@ -28,6 +28,12 @@ interface StaticSwitchSLDProps {
   onTogglePause?: () => void;
   timeDilation?: number;
   onTimeDilationChange?: (spd: number) => void;
+  onTransferToA?: () => void;
+  onTransferToB?: () => void;
+  isSyncOk?: boolean;
+  phaseTolerance?: number;
+  transferMode?: 'MAKE_BEFORE_BREAK' | 'BREAK_BEFORE_MAKE';
+  lastTransferTimeMs?: number | null;
 }
 
 interface ComponentInfo {
@@ -70,6 +76,12 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
   onTogglePause,
   timeDilation: controlledTimeDilation,
   onTimeDilationChange,
+  onTransferToA,
+  onTransferToB,
+  isSyncOk: propIsSyncOk,
+  phaseTolerance = 10.0,
+  transferMode = 'MAKE_BEFORE_BREAK',
+  lastTransferTimeMs = 2.4,
 }) => {
   const [internalBypassSource, setInternalBypassSource] = useState<'A' | 'B'>('A');
   const [animFrame, setAnimFrame] = useState<number>(0);
@@ -84,8 +96,10 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
   const handleInitiateTransfer = (target: 'A' | 'B') => {
     if (fusesBlown) return;
     audioAcoustics.playBreakerClick();
-    const absPhaseDiff = Math.abs(phaseB);
-    if (absPhaseDiff <= 10.0) {
+    const syncPermissive = propIsSyncOk !== undefined ? propIsSyncOk : Math.abs(phaseB) <= phaseTolerance;
+    if (syncPermissive) {
+      if (target === 'B' && onTransferToB) onTransferToB();
+      if (target === 'A' && onTransferToA) onTransferToA();
       setTransferDrillState('bumpless');
       setTimeout(() => setTransferDrillState('idle'), 4000);
     } else {
@@ -387,7 +401,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         <text x={x + 22} y={y + 18} fill="#ffffff" fontSize="11" fontWeight="black" fontFamily="sans-serif">
           {label}
         </text>
-        <text x={x + 22} y={y + 34} fill="#94a3b8" fontSize="10.5" fontWeight="bold" fontFamily="monospace">
+        <text x={x + 22} y={y + 34} fill="#94a3b8" fontSize="11.5" fontWeight="bold" fontFamily="monospace">
           {rating}
         </text>
 
@@ -402,41 +416,55 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           stroke={isClosed ? (isEnergized ? '#00ff88' : '#ff3355') : '#f59e0b'}
           strokeWidth={1.5}
         />
-        <text x={x + 94} y={y + 54} textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="black">
+        <text x={x + 94} y={y + 54} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="black">
           {isClosed ? 'CLOSED' : 'OPEN'}
         </text>
       </g>
     );
   };
 
-  // Render IEC 60617 Anti-Parallel Thyristor (SCR) Pair
+  // Render IEC 60617 Anti-Parallel Thyristor (SCR) Pair with Alternating Half-Cycle Conduction
   const renderSCRPair = (
     x: number,
     y: number,
     label: string,
     isPhaseActive: boolean,
     isBridgeConducting: boolean,
-    isFaulted: boolean = false
+    isFaulted: boolean = false,
+    phaseOffsetDeg: number = 0
   ) => {
-    const isConducting = isBridgeConducting && isPhaseActive;
-    const fillColor = isFaulted ? '#450a0a' : isConducting ? '#00ff88' : '#0f172a';
-    const strokeColor = isFaulted ? '#ff3355' : isConducting ? '#00ff88' : '#38bdf8';
+    const isConducting = isBridgeConducting && isPhaseActive && !fusesBlown;
+    const waveSign = Math.sin(((animFrame + phaseOffsetDeg) * Math.PI) / 180);
+    const t1Active = isConducting && waveSign >= 0;
+    const t2Active = isConducting && waveSign < 0;
+    const activeColor = '#00ff88';
+    const idleFill = '#0f172a';
+    const idleStroke = '#38bdf8';
 
     return (
       <g transform={`translate(${x}, ${y})`}>
-        {/* Upper SCR (Anode -> Cathode) */}
-        <polygon points="-12,-16 12,-16 0,0" fill={fillColor} stroke={strokeColor} strokeWidth={2} />
-        <line x1={-14} y1={0} x2={14} y2={0} stroke={strokeColor} strokeWidth={2.5} />
+        {/* Upper SCR T1 (+ Half-Cycle) */}
+        <polygon
+          points="-12,-16 12,-16 0,0"
+          fill={isFaulted ? '#450a0a' : t1Active ? activeColor : idleFill}
+          stroke={isFaulted ? '#ff3355' : t1Active ? activeColor : idleStroke}
+          strokeWidth={2}
+        />
+        <line x1={-14} y1={0} x2={14} y2={0} stroke={isFaulted ? '#ff3355' : isConducting ? activeColor : idleStroke} strokeWidth={2.5} />
 
-        {/* Lower SCR (Cathode <- Anode) */}
-        <polygon points="-12,16 12,16 0,0" fill={fillColor} stroke={strokeColor} strokeWidth={2} />
-        <line x1={-14} y1={0} x2={14} y2={0} stroke={strokeColor} strokeWidth={2.5} />
+        {/* Lower SCR T2 (- Half-Cycle) */}
+        <polygon
+          points="-12,16 12,16 0,0"
+          fill={isFaulted ? '#450a0a' : t2Active ? activeColor : idleFill}
+          stroke={isFaulted ? '#ff3355' : t2Active ? activeColor : idleStroke}
+          strokeWidth={2}
+        />
 
-        {/* Gate Lines (IEC 60617 Thyristor Gate Terminal) */}
-        <line x1={-8} y1={-8} x2={-16} y2={-14} stroke="#ffd700" strokeWidth={2} />
-        <circle cx={-16} cy={-14} r={1.5} fill="#ffd700" />
-        <line x1={8} y1={8} x2={16} y2={14} stroke="#ffd700" strokeWidth={2} />
-        <circle cx={16} cy={14} r={1.5} fill="#ffd700" />
+        {/* Gate Trigger Lines (pulse gold on active half-cycle) */}
+        <line x1={-8} y1={-8} x2={-16} y2={-14} stroke={t1Active ? '#ffd700' : '#475569'} strokeWidth={t1Active ? 2.5 : 1.5} />
+        <circle cx={-16} cy={-14} r={t1Active ? 2.2 : 1.4} fill={t1Active ? '#ffd700' : '#475569'} />
+        <line x1={8} y1={8} x2={16} y2={14} stroke={t2Active ? '#ffd700' : '#475569'} strokeWidth={t2Active ? 2.5 : 1.5} />
+        <circle cx={16} cy={14} r={t2Active ? 2.2 : 1.4} fill={t2Active ? '#ffd700' : '#475569'} />
 
         <text
           x={24}
@@ -446,7 +474,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           fontWeight="bold"
           fontFamily="monospace"
         >
-          {label}
+          {label} {isConducting ? (t1Active ? '[T1+]' : '[T2-]') : ''}
         </text>
 
         {isFaulted && (
@@ -677,80 +705,76 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         </div>
 
         {/* SUB-CYCLE TRANSFER WAVEFORM SPLICER SCOPE OVERLAY (<4ms) */}
-        {showTransferScope && (
-          <div className="bg-[#050b14] border border-cyan-500/40 rounded-xl p-3 shadow-2xl flex flex-col gap-2 animate-fade-in">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 text-xs font-mono">
-              <span className="text-cyan-400 font-black flex items-center gap-1.5">
-                <span>⚡</span> SUB-CYCLE COMMUTATION SPLICER SCOPE (IEC 62040-3 CLASS 1 &lt; 4.0ms)
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold border border-emerald-500/40 text-[10px]">
-                  TRANSFER TIME: 2.45 ms
+        {showTransferScope && (() => {
+          const vScale = nominalVoltageRating === '110V' ? 110 : 220;
+          const ampA = sourceAOnline ? Math.min(42, (voltageA / vScale) * 36) : 0;
+          const ampB = sourceBOnline ? Math.min(42, (voltageB / vScale) * 36) : 0;
+          const radPhaseB = (phaseB * Math.PI) / 180;
+          const animRad = (animFrame * Math.PI) / 180;
+          const isBbm = transferMode === 'BREAK_BEFORE_MAKE';
+          const xStart = 240;
+          const xEnd = isBbm ? 305 : 285;
+          const ptsA: string[] = [];
+          const ptsB: string[] = [];
+          const ptsLoad: string[] = [];
+          for (let x = 0; x <= 600; x += 6) {
+            const rad = (x / 600) * 4 * Math.PI + animRad;
+            const yA = 50 - ampA * Math.sin(rad);
+            const yB = 50 - ampB * Math.sin(rad + radPhaseB);
+            if (x <= xEnd) ptsA.push(`${x},${yA.toFixed(1)}`);
+            if (x >= xStart) ptsB.push(`${x},${yB.toFixed(1)}`);
+            let yL = 50;
+            if (x < xStart) yL = yA;
+            else if (x > xEnd) yL = yB;
+            else yL = isBbm ? 50 : (yA + yB) / 2;
+            ptsLoad.push(`${x},${yL.toFixed(1)}`);
+          }
+          const xferMs = (lastTransferTimeMs ?? (isBbm ? 3.6 : 2.3)).toFixed(2);
+          const didt = Math.max(5, Math.round(loadCurrent * 0.19));
+          return (
+            <div className="bg-[#050b14] border border-cyan-500/40 rounded-xl p-2.5 shadow-2xl flex flex-col gap-1.5 animate-fade-in">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-1 text-xs font-mono">
+                <span className="text-cyan-400 font-black flex items-center gap-1.5">
+                  <span>⚡</span> SUB-CYCLE COMMUTATION SCOPE ({isBbm ? 'BBM GAP' : 'MBB OVERLAP'})
                 </span>
-                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 font-bold border border-cyan-500/40 text-[10px]">
-                  di/dt: 42 A/µs (SAFE)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowTransferScope(false)}
-                  className="text-slate-400 hover:text-white px-1 font-bold cursor-pointer"
-                >
-                  ✕
-                </button>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold border border-emerald-500/40 text-[10px]">
+                    Δt: {xferMs} ms
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 font-bold border border-cyan-500/40 text-[10px]">
+                    di/dt: {didt} A/µs
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowTransferScope(false)}
+                    className="text-slate-400 hover:text-white px-1 font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* Live SVG Splicer Oscilloscope */}
+              <div className="w-full h-24 bg-[#020610] rounded-lg border border-slate-800 relative overflow-hidden">
+                <svg viewBox="0 0 600 100" className="w-full h-full" preserveAspectRatio="none">
+                  <line x1="0" y1="50" x2="600" y2="50" stroke="#334155" strokeWidth="1" strokeDasharray="3 3" />
+                  <rect x={xStart} y="0" width={xEnd - xStart} height="100" fill={isBbm ? '#f59e0b' : '#0284c7'} fillOpacity="0.16" />
+                  <line x1={xStart} y1="0" x2={xStart} y2="100" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="2 2" />
+                  <line x1={xEnd} y1="0" x2={xEnd} y2="100" stroke="#10b981" strokeWidth="1.5" strokeDasharray="2 2" />
+                  <text x={(xStart + xEnd) / 2} y="14" fill="#38bdf8" fontSize="11.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                    Δt={xferMs}ms
+                  </text>
+                  <polyline points={ptsA.join(' ')} fill="none" stroke="#00ff88" strokeWidth="1.6" strokeDasharray="4 2" opacity="0.7" />
+                  <polyline points={ptsB.join(' ')} fill="none" stroke="#00f0ff" strokeWidth="1.6" strokeDasharray="4 2" opacity="0.7" />
+                  <polyline points={ptsLoad.join(' ')} fill="none" stroke="#fbbf24" strokeWidth="3" />
+                  <text x="10" y="90" fill="#fbbf24" fontSize="11.5" fontWeight="black" fontFamily="monospace">
+                    V_LOAD ({isBbm ? 'BBM ZERO-GAP' : 'MBB BUMPLESS SPLICE'})
+                  </text>
+                </svg>
               </div>
             </div>
-
-            {/* SVG Splicer Oscilloscope */}
-            <div className="w-full h-24 bg-[#020610] rounded-lg border border-slate-800 relative overflow-hidden">
-              <svg viewBox="0 0 600 100" className="w-full h-full" preserveAspectRatio="none">
-                {/* Zero line */}
-                <line x1="0" y1="50" x2="600" y2="50" stroke="#334155" strokeWidth="1" strokeDasharray="3 3" />
-                {/* Transfer boundary marker (t = 2.4ms window at x = 235..290) */}
-                <rect x="235" y="0" width="55" height="100" fill="#0284c7" fillOpacity="0.15" />
-                <line x1="235" y1="0" x2="235" y2="100" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="2 2" />
-                <line x1="290" y1="0" x2="290" y2="100" stroke="#10b981" strokeWidth="1.5" strokeDasharray="2 2" />
-                <text x="262" y="14" fill="#38bdf8" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
-                  Δt = 2.45ms
-                </text>
-
-                {/* Source A Voltage: active from 0 to 240, then commutating to 0 */}
-                <path
-                  d="M 0 50 Q 60 5 120 50 Q 180 95 240 50"
-                  fill="none"
-                  stroke="#0284c7"
-                  strokeWidth="2"
-                  strokeDasharray="4 2"
-                />
-                <text x="120" y="24" fill="#38bdf8" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
-                  SRC A (OUTGOING)
-                </text>
-
-                {/* Source B Voltage: triggered from 270 onward */}
-                <path
-                  d="M 270 50 Q 350 5 430 50 Q 510 95 600 50"
-                  fill="none"
-                  stroke="#eab308"
-                  strokeWidth="2"
-                  strokeDasharray="4 2"
-                />
-                <text x="430" y="24" fill="#facc15" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
-                  SRC B (INCOMING)
-                </text>
-
-                {/* Output Load Spliced Continuous Waveform (Emerald Green, thick solid line) */}
-                <path
-                  d="M 0 50 Q 60 5 120 50 Q 180 95 240 50 Q 255 46 270 50 Q 350 5 430 50 Q 510 95 600 50"
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="3.5"
-                />
-                <text x="100" y="88" fill="#34d399" fontSize="10" fontWeight="black" fontFamily="monospace">
-                  V_LOAD (SPLICED BUMPLESS CONTINUOUS AC ENVELOPE)
-                </text>
-              </svg>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* ACTIVE STATUS ALERTS */}
         {transferDrillState === 'bumpless' && (
@@ -845,7 +869,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         <rect x="35" y="14" width="910" height="76" fill="#1e293b" fillOpacity="0.2" stroke="#475569" strokeWidth="1.5" strokeDasharray="6 4" rx="8" />
         <g transform="translate(50, 4)">
           <rect x="0" y="0" width="280" height="18" fill="#334155" rx="4" stroke="#475569" strokeWidth="1" />
-          <text x="140" y="13" textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="bold">
+          <text x="140" y="13" textAnchor="middle" fill="#cbd5e1" fontSize="11" fontWeight="bold">
             ⚡ OUTSIDE STS: UPSTREAM POWER SUPPLIES
           </text>
         </g>
@@ -856,7 +880,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         <rect x="35" y="98" width="910" height="272" fill="#0f172a" fillOpacity="0.35" stroke="#38bdf8" strokeWidth="2" strokeDasharray="8 5" rx="12" />
         <g transform="translate(50, 88)">
           <rect x="0" y="0" width="295" height="20" fill="#0284c7" rx="5" />
-          <text x="147.5" y="14" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="900" letterSpacing="0.5">
+          <text x="147.5" y="14" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="900" letterSpacing="0.5">
             🔒 INSIDE STATIC SWITCH (STS) ENCLOSURE
           </text>
         </g>
@@ -867,7 +891,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         <rect x="35" y="378" width="910" height="134" fill="#1e293b" fillOpacity="0.2" stroke="#475569" strokeWidth="1.5" strokeDasharray="6 4" rx="8" />
         <g transform="translate(50, 368)">
           <rect x="0" y="0" width="280" height="18" fill="#334155" rx="4" stroke="#475569" strokeWidth="1" />
-          <text x="140" y="13" textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="bold">
+          <text x="140" y="13" textAnchor="middle" fill="#cbd5e1" fontSize="11" fontWeight="bold">
             🏭 OUTSIDE STS: DOWNSTREAM PLANT LOADS
           </text>
         </g>
@@ -878,7 +902,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <text x={0} y={15} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="black">
             SOURCE A (PREFERRED 1Φ+N)
           </text>
-          <text x={0} y={29} textAnchor="middle" fill={sourceAOnline ? '#00ff88' : '#ff3355'} fontSize="9.5" fontWeight="bold">
+          <text x={0} y={29} textAnchor="middle" fill={sourceAOnline ? '#00ff88' : '#ff3355'} fontSize="11" fontWeight="bold">
             {nominalVoltageRating} AC 1Φ+N | fA = {freqA.toFixed(2)}Hz | θA = 0.0°
           </text>
 
@@ -907,7 +931,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <text x={0} y={15} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="black">
             SOURCE B (ALTERNATE 1Φ+N)
           </text>
-          <text x={0} y={29} textAnchor="middle" fill={sourceBOnline ? '#00f0ff' : '#ff3355'} fontSize="9.5" fontWeight="bold">
+          <text x={0} y={29} textAnchor="middle" fill={sourceBOnline ? '#00f0ff' : '#ff3355'} fontSize="11" fontWeight="bold">
             {nominalVoltageRating} AC 1Φ+N | fB = {freqB.toFixed(2)}Hz | θB = {phaseB.toFixed(1)}°
           </text>
 
@@ -943,17 +967,17 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
             rx={6}
             className="shadow-xl"
           />
-          <text x={490} y={114} textAnchor="middle" fill="#f8fafc" fontSize="9.5" fontWeight="black">
+          <text x={490} y={114} textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="black">
             IEC 60617 CHANGEOVER SELECTOR (QJ-SEL)
           </text>
-          <text x={490} y={125} textAnchor="middle" fill="#94a3b8" fontSize="9.5" fontWeight="bold">
+          <text x={490} y={125} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">
             MAKE-BEFORE-BREAK (MBB) MAINTENANCE BYPASS PATH
           </text>
 
           {/* Source A Terminal Contact */}
           <g className="cursor-pointer" onClick={() => handleSelectBypassSource('A')}>
             <circle cx={390} cy={138} r={5} fill={effectiveBypassSource === 'A' ? '#00ff88' : '#1e293b'} stroke="#00ff88" strokeWidth={2} />
-            <text x={390} y={150} textAnchor="middle" fill={effectiveBypassSource === 'A' ? '#00ff88' : '#94a3b8'} fontSize="10" fontWeight="bold">
+            <text x={390} y={150} textAnchor="middle" fill={effectiveBypassSource === 'A' ? '#00ff88' : '#94a3b8'} fontSize="11.5" fontWeight="bold">
               SRC A (POS 1)
             </text>
           </g>
@@ -961,7 +985,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           {/* Source B Terminal Contact */}
           <g className="cursor-pointer" onClick={() => handleSelectBypassSource('B')}>
             <circle cx={590} cy={138} r={5} fill={effectiveBypassSource === 'B' ? '#00f0ff' : '#1e293b'} stroke="#00f0ff" strokeWidth={2} />
-            <text x={590} y={150} textAnchor="middle" fill={effectiveBypassSource === 'B' ? '#00f0ff' : '#94a3b8'} fontSize="10" fontWeight="bold">
+            <text x={590} y={150} textAnchor="middle" fill={effectiveBypassSource === 'B' ? '#00f0ff' : '#94a3b8'} fontSize="11.5" fontWeight="bold">
               SRC B (POS 2)
             </text>
           </g>
@@ -1035,17 +1059,17 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
 
           <g transform="translate(325, 187)">
             <rect x={-5} y={0} width={10} height={16} fill="#020617" stroke="#f59e0b" strokeWidth={1} rx={2} />
-            <text x={0} y={12} textAnchor="middle" fill="#f59e0b" fontSize="10" fontWeight="bold">🔒</text>
+            <text x={0} y={12} textAnchor="middle" fill="#f59e0b" fontSize="11.5" fontWeight="bold">🔒</text>
           </g>
           <g transform="translate(655, 187)">
             <rect x={-5} y={0} width={10} height={16} fill="#020617" stroke="#f59e0b" strokeWidth={1} rx={2} />
-            <text x={0} y={12} textAnchor="middle" fill="#f59e0b" fontSize="10" fontWeight="bold">🔒</text>
+            <text x={0} y={12} textAnchor="middle" fill="#f59e0b" fontSize="11.5" fontWeight="bold">🔒</text>
           </g>
 
-          <text x={325} y={210} textAnchor="middle" fill="#f59e0b" fontSize="9.5" fontWeight="black" fontFamily="monospace">
+          <text x={325} y={210} textAnchor="middle" fill="#f59e0b" fontSize="11" fontWeight="black" fontFamily="monospace">
             🔒 MECHANICAL INTERLOCK LINK (ANSI 11 / IEC 60947-2)
           </text>
-          <text x={655} y={210} textAnchor="middle" fill="#f59e0b" fontSize="9.5" fontWeight="black" fontFamily="monospace">
+          <text x={655} y={210} textAnchor="middle" fill="#f59e0b" fontSize="11" fontWeight="black" fontFamily="monospace">
             🔒 52-Q3 CLOSED ➔ ISOLATES 52-QA & 52-QB
           </text>
         </g>
@@ -1066,7 +1090,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <text x={170} y={232} textAnchor="middle" fill="#00ff88" fontSize="11" fontWeight="black">
             SCR STATIC SWITCH A (PREFERRED)
           </text>
-          <text x={170} y={246} textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">
+          <text x={170} y={246} textAnchor="middle" fill="#94a3b8" fontSize="11.5" fontWeight="bold">
             IEC 60617 1Φ+N Anti-Parallel SCRs (&lt; 2ms)
           </text>
 
@@ -1085,7 +1109,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           {/* Unswitched Common Neutral Path */}
           <g transform="translate(170, 332)">
             <line x1={-60} y1={0} x2={60} y2={0} stroke={bridgeAConducting ? '#00ff88' : '#64748b'} strokeWidth={2} strokeDasharray="4 2" />
-            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="9.5" fontWeight="bold">Unswitched Common Neutral (Solid)</text>
+            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">Unswitched Common Neutral (Solid)</text>
           </g>
         </g>
 
@@ -1117,7 +1141,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <text x={810} y={232} textAnchor="middle" fill="#00f0ff" fontSize="11" fontWeight="black">
             SCR STATIC SWITCH B (ALTERNATE)
           </text>
-          <text x={810} y={246} textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">
+          <text x={810} y={246} textAnchor="middle" fill="#94a3b8" fontSize="11.5" fontWeight="bold">
             IEC 60617 1Φ+N Anti-Parallel SCRs (&lt; 2ms)
           </text>
 
@@ -1131,12 +1155,12 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
             strokeWidth={3.5}
           />
 
-          {renderSCRPair(810, 275, 'Phase Line L (T1/T2)', true, bridgeBConducting, false)}
+          {renderSCRPair(810, 275, 'Phase Line L (T1/T2)', true, bridgeBConducting, false, phaseB)}
           
           {/* Unswitched Common Neutral Path */}
           <g transform="translate(810, 332)">
             <line x1={-60} y1={0} x2={60} y2={0} stroke={bridgeBConducting ? '#00f0ff' : '#64748b'} strokeWidth={2} strokeDasharray="4 2" />
-            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="9.5" fontWeight="bold">Unswitched Common Neutral (Solid)</text>
+            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">Unswitched Common Neutral (Solid)</text>
           </g>
         </g>
 
@@ -1207,7 +1231,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
               <text x={490} y={-35} textAnchor="middle" fill="#ffffff" fontSize="15" fontWeight="900" filter="url(#glowAmberSTS)">
                 💥 12.4 kA CROSS-CONDUCTION ARC BLAST! 💥
               </text>
-              <text x={490} y={35} textAnchor="middle" fill="#ef4444" fontSize="10" fontWeight="bold">
+              <text x={490} y={35} textAnchor="middle" fill="#ef4444" fontSize="11.5" fontWeight="bold">
                 ⚠️ CATASTROPHIC INTER-BUS SHORT CIRCUIT • FUSES BLOWN
               </text>
             </g>
@@ -1218,11 +1242,11 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
             <g id="fuses-blown-flags">
               <g transform="translate(170, -25)">
                 <rect x={-45} y={-10} width={90} height={18} fill="#450a0a" stroke="#ef4444" strokeWidth={1.5} rx={3} />
-                <text x={0} y={3} textAnchor="middle" fill="#ef4444" fontSize="10" fontWeight="black">FUSE F1A BLOWN</text>
+                <text x={0} y={3} textAnchor="middle" fill="#ef4444" fontSize="11.5" fontWeight="black">FUSE F1A BLOWN</text>
               </g>
               <g transform="translate(810, -25)">
                 <rect x={-45} y={-10} width={90} height={18} fill="#450a0a" stroke="#ef4444" strokeWidth={1.5} rx={3} />
-                <text x={0} y={3} textAnchor="middle" fill="#ef4444" fontSize="10" fontWeight="black">FUSE F1B BLOWN</text>
+                <text x={0} y={3} textAnchor="middle" fill="#ef4444" fontSize="11.5" fontWeight="black">FUSE F1B BLOWN</text>
               </g>
             </g>
           )}
@@ -1230,7 +1254,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           {/* Busbar Label Badge (High-Contrast, Zero Overlap) */}
           <g transform="translate(490, -18)">
             <rect x={-210} y={-10} width={420} height={20} fill="#090d16" stroke={busEnergized ? busColor : '#30363d'} strokeWidth={1.5} rx={4} />
-            <text x={0} y={4} textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="black" fontFamily="monospace">
+            <text x={0} y={4} textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="black" fontFamily="monospace">
               CRITICAL PLANT OUTPUT BUSBAR ({outputVoltage ? outputVoltage.toFixed(0) : (nominalVoltageRating === '110V' ? '110' : '220')}V AC 1Φ + N) | Transfer Time &lt; 2ms
             </text>
           </g>
@@ -1285,16 +1309,16 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <line x1={0} y1={52} x2={310} y2={52} stroke="#1e293b" strokeWidth={1} />
           <line x1={155} y1={0} x2={155} y2={70} stroke="#1e293b" strokeWidth={1} />
 
-          <text x={6} y={13} fill="#64748b" fontSize="10">DWG NO: PE-SIM-STS-001</text>
-          <text x={161} y={13} fill="#64748b" fontSize="10">REV: F (SINGLE-PHASE 230V)</text>
+          <text x={6} y={13} fill="#64748b" fontSize="11.5">DWG NO: PE-SIM-STS-001</text>
+          <text x={161} y={13} fill="#64748b" fontSize="11.5">REV: F (SINGLE-PHASE 230V)</text>
 
-          <text x={6} y={29} fill="#ffffff" fontSize="10" fontWeight="bold">TITLE: Single-Phase Static Switch SLD</text>
+          <text x={6} y={29} fill="#ffffff" fontSize="11.5" fontWeight="bold">TITLE: Single-Phase Static Switch SLD</text>
 
-          <text x={6} y={46} fill="#64748b" fontSize="10">SCALE: NTS</text>
-          <text x={161} y={46} fill="#64748b" fontSize="10">DATE: 2026-08-16</text>
+          <text x={6} y={46} fill="#64748b" fontSize="11.5">SCALE: NTS</text>
+          <text x={161} y={46} fill="#64748b" fontSize="11.5">DATE: 2026-08-16</text>
 
-          <text x={6} y={64} fill="#64748b" fontSize="10">STD: IEC 62040-3 / IEC 60617</text>
-          <text x={161} y={64} fill="#00f0ff" fontSize="10" fontWeight="bold">DRAWN BY: PE Training LAB</text>
+          <text x={6} y={64} fill="#64748b" fontSize="11.5">STD: IEC 62040-3 / IEC 60617</text>
+          <text x={161} y={64} fill="#00f0ff" fontSize="11.5" fontWeight="bold">DRAWN BY: PE Training LAB</text>
         </g>
       </svg>
     </div>
