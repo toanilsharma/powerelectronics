@@ -397,11 +397,11 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           />
         </g>
 
-        {/* Breaker Label & Rating Text (Placed on right side of conductor line, x+22) */}
-        <text x={x + 22} y={y + 18} fill="#ffffff" fontSize="11" fontWeight="black" fontFamily="sans-serif">
+        {/* Breaker Label & Rating Text (Placed cleanly inside card on right side, x+22) */}
+        <text x={x + 22} y={y + 18} fill="#ffffff" fontSize="10.5" fontWeight="black" fontFamily="sans-serif">
           {label}
         </text>
-        <text x={x + 22} y={y + 34} fill="#94a3b8" fontSize="11.5" fontWeight="bold" fontFamily="monospace">
+        <text x={x + 22} y={y + 33} fill="#94a3b8" fontSize="9.5" fontWeight="bold" fontFamily="monospace">
           {rating}
         </text>
 
@@ -489,14 +489,14 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#0b0f17] border-2 border-[#1e293b] rounded-2xl p-2.5 sm:p-3 select-none shadow-2xl font-mono text-slate-100 overflow-hidden">
-      {/* HEADER STATUS BAR & CONTROL ROW */}
-      <div className="flex flex-col gap-1.5 border-b border-[#1e293b] pb-2 mb-1.5 text-xs shrink-0">
-        {/* Top Row: STS Status Badge & Interactive Nominal Voltage Rating Selector */}
+      {/* COMPACT UNIFIED TOOLBAR (saves ~115px so full SLD fits 100vh on laptops) */}
+      <div className="flex flex-col gap-1.5 border-b border-[#1e293b] pb-2 mb-1 text-xs shrink-0">
+        {/* Row 1: STS Status + System Rating + Pan/Zoom */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-bold text-[11px]">IEC 62040-3 CLASS 1 STS STATUS:</span>
+            <span className="text-slate-400 font-bold text-[10px]">IEC 62040-3 STS:</span>
             <span
-              className={`px-3 py-1 rounded-full font-black tracking-wider text-xs border ${
+              className={`px-2.5 py-0.5 rounded-full font-black tracking-wider text-[11px] border ${
                 bridgeAConducting
                   ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500 shadow-lg shadow-emerald-950/60'
                   : bridgeBConducting
@@ -513,82 +513,25 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
                 : bridgeBConducting
                 ? 'SOURCE B ACTIVE (ALTERNATE SCR)'
                 : bypassConducting
-                ? `MANUAL MAINTENANCE BYPASS Q3 ACTIVE (FED FROM SOURCE ${effectiveBypassSource})`
-                : '🚨 ALL SOURCES ISOLATED / LOAD DE-ENERGIZED'}
+                ? `BYPASS Q3 ACTIVE (SOURCE ${effectiveBypassSource})`
+                : '🚨 ALL SOURCES ISOLATED'}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-cyan-300 font-bold">
+              {nominalVoltageRating} AC 1Φ+N
             </span>
           </div>
 
-          {/* INTERACTIVE NOMINAL VOLTAGE RATING SELECTOR (LEFT/TOP SIDE) */}
-          <div className="flex items-center gap-1.5 bg-[#020617] px-2 py-1 rounded-xl border border-slate-700">
-            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">AC RATING:</span>
-            <button
-              onClick={() => onSelectNominalVoltage?.('110V')}
-              className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black transition-all cursor-pointer border ${
-                nominalVoltageRating === '110V'
-                  ? 'bg-amber-500/30 text-amber-300 border-amber-400 shadow-md shadow-amber-950/50 scale-105'
-                  : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
-              }`}
-              title="Select 110V AC Single-Phase System Rating"
-            >
-              ⚡ 110V AC
-            </button>
-            <button
-              onClick={() => onSelectNominalVoltage?.('220V')}
-              className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black transition-all cursor-pointer border ${
-                nominalVoltageRating === '220V'
-                  ? 'bg-cyan-500/30 text-cyan-300 border-cyan-400 shadow-md shadow-cyan-950/50 scale-105'
-                  : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
-              }`}
-              title="Select 220V AC Single-Phase System Rating"
-            >
-              ⚡ 220V AC
-            </button>
+          {/* Pan & Zoom Controls */}
+          <div className="flex items-center gap-1 bg-[#070b14] border border-slate-700 px-2 py-0.5 rounded-lg">
+            <button onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.2))} className="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[11px] font-bold text-cyan-400 cursor-pointer" title="Zoom In">+</button>
+            <button onClick={() => setZoomLevel((z) => Math.max(0.6, z - 0.2))} className="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[11px] font-bold text-cyan-400 cursor-pointer" title="Zoom Out">-</button>
+            <button onClick={handleResetZoom} className="px-2 py-0.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 rounded text-[10px] font-bold text-cyan-300 cursor-pointer" title="Fit Screen">FIT</button>
           </div>
         </div>
 
-        {/* Second Row: Nominal Telemetry Box on Left + Non-Overlapping Pan/Zoom Controls on Right */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          {/* Telemetry Readings Box */}
-          <div className="flex items-center gap-3 bg-[#020617] px-3 py-1.5 rounded-xl border border-slate-800 text-[11px]">
-            <span>Source A: <strong className={faults.sourceALoss ? 'text-red-400' : 'text-emerald-400'}>{voltageA.toFixed(0)}V ({freqA.toFixed(1)}Hz)</strong></span>
-            <span className="text-slate-700">|</span>
-            <span>Source B: <strong className="text-sky-400">{voltageB.toFixed(0)}V ({freqB.toFixed(1)}Hz)</strong></span>
-            <span className="text-slate-700">|</span>
-            <span>Phase Angle Δθ: <strong className={Math.abs(phaseB) > 10 ? 'text-red-400' : 'text-amber-400'}>{phaseB.toFixed(1)}°</strong></span>
-            <span className="text-slate-700">|</span>
-            <span>Load Current: <strong className="text-emerald-400">{loadCurrent.toFixed(0)}A</strong></span>
-          </div>
-
-          {/* Pan & Zoom Controls (Shifted to right side below/next to ratings, ZERO overlap) */}
-          <div className="flex items-center gap-1.5 bg-[#070b14] border-2 border-slate-700 px-2.5 py-1 rounded-xl shadow-md">
-            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mr-1">VIEW:</span>
-            <button
-              onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.2))}
-              className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-xs font-bold text-cyan-400 transition-all active:scale-95"
-              title="Zoom In"
-            >
-              +
-            </button>
-            <button
-              onClick={() => setZoomLevel((z) => Math.max(0.6, z - 0.2))}
-              className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-xs font-bold text-cyan-400 transition-all active:scale-95"
-              title="Zoom Out"
-            >
-              -
-            </button>
-            <button
-              onClick={handleResetZoom}
-              className="px-2 py-0.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 rounded text-[10px] font-bold text-cyan-300 transition-all active:scale-95"
-              title="Reset View to Fit Screen"
-            >
-              FIT SCREEN
-            </button>
-          </div>
-        </div>
-
-        {/* COMPACT SIMULATION PLAYBACK & SPEED (hidden tall HUD by default to save 120px) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#070d18] border border-cyan-900/60 rounded-xl px-2.5 py-1.5 text-xs">
-          <div className="flex items-center gap-1.5">
+        {/* Row 2: Playback/Speed + Vector Mode + Relay 25 + Sub-Cycle Scope */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 bg-[#070d18] border border-cyan-900/50 rounded-lg px-2 py-1">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleToggleSimPause}
@@ -612,97 +555,56 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
             ))}
           </div>
 
-        {/* MECHANICAL INTERLOCK SAFETY WARNING BANNER */}
-        {q3Closed && (qaClosed || qbClosed) && (
-          <div className="flex items-center justify-between gap-2 bg-amber-950/90 border-2 border-amber-500/80 text-amber-200 px-3 py-1.5 rounded-xl font-mono text-[11px] animate-pulse shadow-lg">
-            <div className="flex items-center gap-2">
-              <span className="text-base">🔒</span>
-              <span className="font-extrabold text-amber-300">
-                MECHANICAL INTERLOCK WARNING (ANSI 11 / IEC 60947-2):
-              </span>
-              <span>52-Q3 Maintenance Bypass Breaker is CLOSED while SCR input breakers (52-QA/52-QB) remain closed! Open 52-QA & 52-QB to isolate SCR modules.</span>
-            </div>
-            <span className="px-2 py-0.5 bg-amber-900/80 border border-amber-400 rounded text-[10px] font-black text-amber-300 shrink-0">
-              MBB BYPASS PARALLEL FEED
-            </span>
-          </div>
-        )}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-extrabold text-cyan-400 flex items-center gap-1">
-              <span>⚡</span> STS TRANSFER:
-            </span>
-            <button
-              onClick={() => handleInitiateTransfer('B')}
-              disabled={fusesBlown}
-              className={`px-3 py-1 rounded-lg font-bold border transition-all ${
-                fusesBlown
-                  ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
-                  : 'bg-cyan-600 hover:bg-cyan-500 text-white border-cyan-400 shadow-md active:scale-95'
-              }`}
-            >
-              TRANSFER TO SRC B
-            </button>
-            <button
-              onClick={() => handleInitiateTransfer('A')}
-              disabled={fusesBlown}
-              className={`px-3 py-1 rounded-lg font-bold border transition-all ${
-                fusesBlown
-                  ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
-                  : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400 shadow-md active:scale-95'
-              }`}
-            >
-              TRANSFER TO SRC A
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Vector Direction Mode Toggle (Rec 1 & 4) */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setVectorMode(vectorMode === 'conventional' ? 'electron' : 'conventional')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${
-                vectorMode === 'electron'
-                  ? 'bg-cyan-950 text-cyan-300 border-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.35)]'
-                  : 'bg-emerald-950 text-emerald-300 border-emerald-600'
+              className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 cursor-pointer ${
+                vectorMode === 'electron' ? 'bg-cyan-950 text-cyan-300 border-cyan-500' : 'bg-emerald-950 text-emerald-300 border-emerald-600'
               }`}
-              title="Toggle between Conventional Current (High to Low) and True Electron Journey (Negative to Positive)"
             >
-              <Compass className="w-3.5 h-3.5" />
-              <span>{vectorMode === 'electron' ? 'e⁻ Electron Journey' : 'I Conventional Current'}</span>
+              <Compass className="w-3 h-3" />
+              <span>{vectorMode === 'electron' ? 'e⁻ Electron' : 'I Conventional'}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setRelay25Override(!relay25Override)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${
-                relay25Override
-                  ? 'bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_12px_rgba(239,68,68,0.4)] animate-pulse'
-                  : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
+              className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                relay25Override ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
               }`}
             >
-              <span>{relay25Override ? '⚠️ RELAY 25 OVERRIDDEN (DANGER)' : '🛡️ RELAY 25 ENFORCED (SAFE)'}</span>
+              {relay25Override ? '⚠️ 25 OVERRIDE' : '🛡️ 25 SAFE'}
             </button>
 
             <button
+              type="button"
               onClick={() => setShowTransferScope(!showTransferScope)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${
-                showTransferScope
-                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-md'
-                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+              className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                showTransferScope ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
               }`}
             >
-              <span>🔍 SUB-CYCLE TRANSFER SCOPE (&lt;4ms)</span>
+              🔍 SCOPE (&lt;4ms)
             </button>
 
             {fusesBlown && (
               <button
+                type="button"
                 onClick={handleResetFuses}
-                className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-extrabold transition-all active:scale-95 shadow-lg"
+                className="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-[10px] cursor-pointer"
               >
-                REPLACE FUSES & RESET STS
+                RESET FUSES
               </button>
             )}
           </div>
         </div>
+
+        {/* MECHANICAL INTERLOCK SAFETY WARNING BANNER */}
+        {q3Closed && (qaClosed || qbClosed) && (
+          <div className="flex items-center justify-between gap-2 bg-amber-950/90 border border-amber-500/80 text-amber-200 px-2.5 py-1 rounded-lg font-mono text-[10px] animate-pulse">
+            <span>🔒 <b>INTERLOCK WARNING:</b> 52-Q3 closed while 52-QA/QB closed! Open QA &amp; QB to isolate SCRs.</span>
+          </div>
+        )}
 
         {/* SUB-CYCLE TRANSFER WAVEFORM SPLICER SCOPE OVERLAY (<4ms) */}
         {showTransferScope && (() => {
@@ -1018,7 +920,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
 
         {/* [3] BREAKER 52-QA (SOURCE A) at (170, 105) */}
         <g transform="translate(170, 105)">
-          {renderIECBreaker(0, 0, 'QA', '52-QA Source A Breaker', '800A 35kA 2P (L+N) IEC 60617 [X]', qaClosed, sourceAOnline, onToggleQA, '52', bridgeAConducting && hasLoadCurrent)}
+          {renderIECBreaker(0, 0, 'QA', '52-QA Source A Breaker', '800A • 35kA • 2P (L+N)', qaClosed, sourceAOnline, onToggleQA, '52', bridgeAConducting && hasLoadCurrent)}
         </g>
 
         {/* Line from Breaker QA bottom (y=165) to SCR Bridge A top (y=215) */}
@@ -1035,7 +937,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
 
         {/* [4] BREAKER 52-QB (SOURCE B) at (810, 105) */}
         <g transform="translate(810, 105)">
-          {renderIECBreaker(0, 0, 'QB', '52-QB Source B Breaker', '800A 35kA 2P (L+N) IEC 60617 [X]', qbClosed, sourceBOnline, onToggleQB, '52', bridgeBConducting && hasLoadCurrent)}
+          {renderIECBreaker(0, 0, 'QB', '52-QB Source B Breaker', '800A • 35kA • 2P (L+N)', qbClosed, sourceBOnline, onToggleQB, '52', bridgeBConducting && hasLoadCurrent)}
         </g>
 
         {/* Line from Breaker QB bottom (y=165) to SCR Bridge B top (y=215) */}
@@ -1052,34 +954,25 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
 
         {/* [4.5] MECHANICAL INTERLOCK LINKAGE BAR BETWEEN 52-Q3 AND 52-QA / 52-QB */}
         <g id="mechanical-interlock-link">
-          {/* Linkage Line Left: 52-QA to 52-Q3 */}
-          <line x1={245} y1={195} x2={405} y2={195} stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 3" />
-          {/* Linkage Line Right: 52-Q3 to 52-QB */}
-          <line x1={575} y1={195} x2={735} y2={195} stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 3" />
+          <line x1={305} y1={195} x2={355} y2={195} stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 3" />
+          <line x1={625} y1={195} x2={695} y2={195} stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 3" />
 
-          <g transform="translate(325, 187)">
-            <rect x={-5} y={0} width={10} height={16} fill="#020617" stroke="#f59e0b" strokeWidth={1} rx={2} />
-            <text x={0} y={12} textAnchor="middle" fill="#f59e0b" fontSize="11.5" fontWeight="bold">🔒</text>
+          <g transform="translate(328, 195)">
+            <rect x={-34} y={-10} width={68} height={20} fill="#020617" stroke="#f59e0b" strokeWidth={1.2} rx={4} />
+            <text x={0} y={4} textAnchor="middle" fill="#f59e0b" fontSize="9.5" fontWeight="bold" fontFamily="monospace">🔒 ANSI 11</text>
           </g>
-          <g transform="translate(655, 187)">
-            <rect x={-5} y={0} width={10} height={16} fill="#020617" stroke="#f59e0b" strokeWidth={1} rx={2} />
-            <text x={0} y={12} textAnchor="middle" fill="#f59e0b" fontSize="11.5" fontWeight="bold">🔒</text>
+          <g transform="translate(662, 195)">
+            <rect x={-34} y={-10} width={68} height={20} fill="#020617" stroke="#f59e0b" strokeWidth={1.2} rx={4} />
+            <text x={0} y={4} textAnchor="middle" fill="#f59e0b" fontSize="9.5" fontWeight="bold" fontFamily="monospace">🔒 ANSI 11</text>
           </g>
-
-          <text x={325} y={210} textAnchor="middle" fill="#f59e0b" fontSize="11" fontWeight="black" fontFamily="monospace">
-            🔒 MECHANICAL INTERLOCK LINK (ANSI 11 / IEC 60947-2)
-          </text>
-          <text x={655} y={210} textAnchor="middle" fill="#f59e0b" fontSize="11" fontWeight="black" fontFamily="monospace">
-            🔒 52-Q3 CLOSED ➔ ISOLATES 52-QA & 52-QB
-          </text>
         </g>
 
-        {/* [5] SCR BRIDGE A (SOURCE A) BOX (COMPACTED RECTANGULAR BOX: height 140px, y=215..355) */}
+        {/* [5] SCR BRIDGE A (SOURCE A) BOX (width 220px, y=215..355) */}
         <g id="bridge-a" onMouseEnter={() => setHovered('SCR_A')} onMouseLeave={() => setHovered(null)}>
           <rect
-            x={70}
+            x={60}
             y={215}
-            width={200}
+            width={220}
             height={140}
             fill="#060c1a"
             stroke={bridgeAConducting ? '#00ff88' : sourceAThroughQA ? '#f59e0b' : '#1e293b'}
@@ -1090,8 +983,8 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <text x={170} y={232} textAnchor="middle" fill="#00ff88" fontSize="11" fontWeight="black">
             SCR STATIC SWITCH A (PREFERRED)
           </text>
-          <text x={170} y={246} textAnchor="middle" fill="#94a3b8" fontSize="11.5" fontWeight="bold">
-            IEC 60617 1Φ+N Anti-Parallel SCRs (&lt; 2ms)
+          <text x={170} y={246} textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">
+            Anti-Parallel SCRs (&lt; 2ms)
           </text>
 
           {/* Continuous Internal Conductor Line through Bridge A */}
@@ -1104,12 +997,12 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
             strokeWidth={3.5}
           />
 
-          {renderSCRPair(170, 275, 'Phase Line L (T1/T2)', true, bridgeAConducting, faults.scrShortBridgeAT2)}
+          {renderSCRPair(170, 275, 'Line L', true, bridgeAConducting, faults.scrShortBridgeAT2)}
           
           {/* Unswitched Common Neutral Path */}
           <g transform="translate(170, 332)">
             <line x1={-60} y1={0} x2={60} y2={0} stroke={bridgeAConducting ? '#00ff88' : '#64748b'} strokeWidth={2} strokeDasharray="4 2" />
-            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">Unswitched Common Neutral (Solid)</text>
+            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">Common Neutral (Solid)</text>
           </g>
         </g>
 
@@ -1125,12 +1018,12 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         />
         <circle cx={170} cy={390} r={5} fill={bridgeAConducting ? '#00ff88' : '#30363d'} stroke="#ffffff" strokeWidth={2} />
 
-        {/* [6] SCR BRIDGE B (SOURCE B) BOX (COMPACTED RECTANGULAR BOX: height 140px, y=215..355) */}
+        {/* [6] SCR BRIDGE B (SOURCE B) BOX (width 220px, y=215..355) */}
         <g id="bridge-b" onMouseEnter={() => setHovered('SCR_B')} onMouseLeave={() => setHovered(null)}>
           <rect
-            x={710}
+            x={700}
             y={215}
-            width={200}
+            width={220}
             height={140}
             fill="#060c1a"
             stroke={bridgeBConducting ? '#00f0ff' : sourceBThroughQB ? '#f59e0b' : '#1e293b'}
@@ -1141,8 +1034,8 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           <text x={810} y={232} textAnchor="middle" fill="#00f0ff" fontSize="11" fontWeight="black">
             SCR STATIC SWITCH B (ALTERNATE)
           </text>
-          <text x={810} y={246} textAnchor="middle" fill="#94a3b8" fontSize="11.5" fontWeight="bold">
-            IEC 60617 1Φ+N Anti-Parallel SCRs (&lt; 2ms)
+          <text x={810} y={246} textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">
+            Anti-Parallel SCRs (&lt; 2ms)
           </text>
 
           {/* Continuous Internal Conductor Line through Bridge B */}
@@ -1155,12 +1048,12 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
             strokeWidth={3.5}
           />
 
-          {renderSCRPair(810, 275, 'Phase Line L (T1/T2)', true, bridgeBConducting, false, phaseB)}
+          {renderSCRPair(810, 275, 'Line L', true, bridgeBConducting, false, phaseB)}
           
           {/* Unswitched Common Neutral Path */}
           <g transform="translate(810, 332)">
             <line x1={-60} y1={0} x2={60} y2={0} stroke={bridgeBConducting ? '#00f0ff' : '#64748b'} strokeWidth={2} strokeDasharray="4 2" />
-            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">Unswitched Common Neutral (Solid)</text>
+            <text x={0} y={-6} textAnchor="middle" fill="#94a3b8" fontSize="10" fontWeight="bold">Common Neutral (Solid)</text>
           </g>
         </g>
 
@@ -1180,7 +1073,7 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
         <g id="bypass-q3" onMouseEnter={() => setHovered('Q3')} onMouseLeave={() => setHovered(null)}>
           {/* Breaker 52-Q3 */}
           <g transform="translate(490, 165)">
-            {renderIECBreaker(0, 0, 'Q3', '52-Q3 Maint Bypass Breaker', '800A Mechanical Interlocked 2P [X]', q3Closed, bypassSourceEnergized, onToggleQ3, '52')}
+            {renderIECBreaker(0, 0, 'Q3', '52-Q3 Maint Bypass Breaker', '800A • Interlocked 2P', q3Closed, bypassSourceEnergized, onToggleQ3, '52', bypassConducting && hasLoadCurrent)}
           </g>
 
           {/* Vertical below Q3 (y=215) down to Busbar (y=390) */}
@@ -1301,24 +1194,24 @@ export const StaticSwitchSLD: React.FC<StaticSwitchSLDProps> = ({
           </g>
         </g>
 
-        {/* TITLE BLOCK (COMPACTED AT BOTTOM RIGHT, x=640, y=440) */}
-        <g transform="translate(640, 440)">
-          <rect x={0} y={0} width={310} height={70} fill="#090d16" stroke="#1e293b" strokeWidth={1.5} rx={4} />
-          <line x1={0} y1={18} x2={310} y2={18} stroke="#1e293b" strokeWidth={1} />
-          <line x1={0} y1={36} x2={310} y2={36} stroke="#1e293b" strokeWidth={1} />
-          <line x1={0} y1={52} x2={310} y2={52} stroke="#1e293b" strokeWidth={1} />
-          <line x1={155} y1={0} x2={155} y2={70} stroke="#1e293b" strokeWidth={1} />
+        {/* TITLE BLOCK (COMPACTED AT BOTTOM RIGHT, x=645, y=440) */}
+        <g transform="translate(645, 440)">
+          <rect x={0} y={0} width={335} height={70} fill="#090d16" stroke="#1e293b" strokeWidth={1.5} rx={4} />
+          <line x1={0} y1={18} x2={335} y2={18} stroke="#1e293b" strokeWidth={1} />
+          <line x1={0} y1={36} x2={335} y2={36} stroke="#1e293b" strokeWidth={1} />
+          <line x1={0} y1={52} x2={335} y2={52} stroke="#1e293b" strokeWidth={1} />
+          <line x1={168} y1={0} x2={168} y2={70} stroke="#1e293b" strokeWidth={1} />
 
-          <text x={6} y={13} fill="#64748b" fontSize="11.5">DWG NO: PE-SIM-STS-001</text>
-          <text x={161} y={13} fill="#64748b" fontSize="11.5">REV: F (SINGLE-PHASE 230V)</text>
+          <text x={8} y={13} fill="#64748b" fontSize="9.5">DWG: PE-SIM-STS-001</text>
+          <text x={175} y={13} fill="#64748b" fontSize="9.5">REV: F ({nominalVoltageRating} 1Φ+N)</text>
 
-          <text x={6} y={29} fill="#ffffff" fontSize="11.5" fontWeight="bold">TITLE: Single-Phase Static Switch SLD</text>
+          <text x={8} y={30} fill="#ffffff" fontSize="10" fontWeight="bold">TITLE: Single-Phase Static Switch SLD</text>
 
-          <text x={6} y={46} fill="#64748b" fontSize="11.5">SCALE: NTS</text>
-          <text x={161} y={46} fill="#64748b" fontSize="11.5">DATE: 2026-08-16</text>
+          <text x={8} y={47} fill="#64748b" fontSize="9.5">SCALE: NTS</text>
+          <text x={175} y={47} fill="#64748b" fontSize="9.5">DATE: 2026-08-16</text>
 
-          <text x={6} y={64} fill="#64748b" fontSize="11.5">STD: IEC 62040-3 / IEC 60617</text>
-          <text x={161} y={64} fill="#00f0ff" fontSize="11.5" fontWeight="bold">DRAWN BY: PE Training LAB</text>
+          <text x={8} y={64} fill="#64748b" fontSize="9.5">STD: IEC 62040-3 / 60617</text>
+          <text x={175} y={64} fill="#00f0ff" fontSize="9.5" fontWeight="bold">BY: PE Training LAB</text>
         </g>
       </svg>
     </div>

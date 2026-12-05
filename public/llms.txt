@@ -1,40 +1,49 @@
 # Power Electronics Lab
 
-> Interactive browser-based electrical engineering simulators for students, educators, and power engineers.
+> Interactive browser-based electrical engineering simulators for students, educators, and substation/industrial power engineers.
 
 ## Overview
-Power Electronics Lab is a web-based educational simulation suite that allows users to run real-time power electronic circuits directly in the browser. It requires no installation and features real-time numerical ODE circuit solvers, oscilloscope waveform visualization, harmonic FFT spectrum analysis, and downloadable PDF engineering reports.
+Power Electronics Lab is a free, zero-install web simulation suite built on first-principles numerical ODE circuit solvers, real-time oscilloscopes with slow-motion time dilation (down to 0.0001x), harmonic FFT spectrum analysis, and OEM IEC 60617 single-line diagrams. All core solver equations are validated against a 12-case Golden Regression Suite (<0.2% error).
 
-## Available Simulators
-1. **Power Electronics Fundamentals** (/foundation-lab)
-   - Topics: Diode rectifiers, SCR thyristors, BJT/MOSFET switching, R-L load dynamics.
+## Available Simulators & Pages
+1. **Power Electronics Foundation Lab** (/foundation-lab)
+   - Topics: Diode rectifiers, SCR thyristors (IL/IH latching), BJT/MOSFET switching, R-L load dynamics.
    - Core Equation: V_avg = (1 / T) * integral(v(t) dt)
 
-2. **6-Pulse Controlled Rectifier Charger** (/single-6-pulse-charger)
-   - Topics: 3-Phase 6-pulse GRAETZ SCR bridge rectifier, firing angle alpha control, LC ripple filter.
+2. **Single 6-Pulse Controlled Rectifier Charger** (/single-6-pulse-charger)
+   - Topics: 3-Phase 6-pulse Graetz SCR bridge rectifier, firing angle alpha control, LC ripple filter, reverse-feed blocking diode, fault injection, IEEE 1188 battery management.
    - Core Equation: V_dc = 1.35 * V_LL * cos(alpha) - (3 / pi) * omega * L_c * I_dc
 
-3. **Dual-Bank DC Charger System** (/dual-charger-scheme)
-   - Topics: Substation 220VDC dual battery charger, auto bus tie transfer, earth fault detection.
+3. **Dual-Bank Substation DC Charger Scheme** (/dual-charger-scheme)
+   - Topics: Substation 220VDC dual battery charger (4x20A hot-swappable modules per bank), bus-tie coupler (125A MCCB), DCDB inter-bus coupler, ANSI 64G earth fault detection, shunt-trip isolation.
 
-4. **Static Transfer Switch** (/static-switch)
-   - Topics: Dual AC source transfer, sub-cycle <4ms phase-locked commutation, CBEMA/ITIC ride-through limits.
+4. **Static Transfer Switch (STS)** (/static-switch)
+   - Topics: Dual AC source (110V/220V) sub-cycle <4ms SCR commutation, Make-Before-Break (MBB) vs Break-Before-Make (BBM), ANSI 25 synchrocheck permissive, live V_LOAD scope, maintenance bypass interlocks.
 
-5. **SCR Soft Starter** (/soft-starter)
-   - Topics: Induction motor voltage ramping, current limit control, thermal overload I^2t protection.
+5. **Solid-State SCR Soft Starter** (/soft-starter)
+   - Topics: 3-phase induction motor voltage ramp, current limit control, thermal overload I^2t model, torque-speed curve, pump water-hammer mitigation, bypass contactor KM1.
 
-6. **Harmonics & Power Quality Lab** (/harmonics-filter)
-   - Topics: 50/60Hz grid harmonics, 5th/7th/11th/13th harmonic orders, Passive tuned LC filters, Active Power Filters (APF), IEEE 519-2022 THD limits.
+6. **Harmonics & Active Power Quality Lab** (/harmonics-filter)
+   - Topics: 50/60Hz grid harmonics, 5th/7th/11th/13th orders, passive tuned LC trap filters, Shunt Active Power Filter (APF), IEEE 519-2022 THD compliance, real-time FFT.
+
+7. **DC-DC Converter Laboratory** (/dc-dc-converter)
+   - Topics: Buck, Boost, Buck-Boost, and SEPIC topologies, CCM/DCM boundary detection, inductor current ripple, MOSFET thermal junction (Tj) estimation, PWM oscilloscope.
+
+8. **Educational Simulation Notice & Disclaimer** (/disclaimer)
+   - Topics: Numerical modeling accuracy, Golden Regression Suite scope, IEEE/IEC/NFPA/OSHA non-affiliation notice.
+
+## Machine-Readable Extended Reference
+- Full technical guide for AI assistants: https://powerelectronics.livesimulators.com/llms-full.txt
+- Sitemap: https://powerelectronics.livesimulators.com/sitemap.xml
 
 ## Governing Standards & References
 - IEC 60146-1-1: Semiconductor converters - General requirements and line-commutated converters.
 - IEEE 519-2022: Standard for Harmonic Control in Electric Power Systems.
 - IEEE 1188 / IEC 62485-2: Stationary VRLA/Flooded lead-acid battery management and charging.
-- IEC 62040-3: Uninterruptible power systems (UPS) - Performance and test requirements.
-- IEC 60947-4-2: Low-voltage switchgear and controlgear - AC semiconductor motor controllers and starters.
+- IEC 62040-3: Uninterruptible power systems (UPS) & Static Transfer Switch performance.
+- IEC 60947-4-2: Low-voltage AC semiconductor motor controllers and soft starters.
 
-## Author & Engineering Attribution
+## Author & Attribution
 - Developed & Engineered by Anil Sharma
 - Website: https://powerelectronics.livesimulators.com/
 - Part of LiveSimulators Network: https://livesimulators.com/
-- Purpose: Strictly educational simulation & training tool. Results are model-based and validated within 2-5% against standard textbook equations and numerical solvers.

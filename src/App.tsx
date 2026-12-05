@@ -22,7 +22,7 @@ import CommandPaletteModal from './components/CommandPaletteModal';
 import PersonaShowcase from './components/PersonaShowcase';
 import EngineeringMatrixTable from './components/EngineeringMatrixTable';
 import { HeroLiveOscilloscope } from './components/HeroLiveOscilloscope';
-import { PowerSimFoundationLab } from './components/PowerSimFoundationLab';
+const PowerSimFoundationLab = React.lazy(() => import('./components/PowerSimFoundationLab').then((m) => ({ default: m.PowerSimFoundationLab })));
 import { BatteryChargerSLD } from './components/BatteryChargerSLD';
 import { BatteryChargerWaveforms } from './components/BatteryChargerWaveforms';
 import { BatteryChargerControlsAndSOP } from './components/BatteryChargerControlsAndSOP';
@@ -30,17 +30,17 @@ import { BatteryChargerFaultPanel } from './components/BatteryChargerFaultPanel'
 import { BatteryChargerAlarmBanner } from './components/BatteryChargerAlarmBanner';
 import { AlarmsAndAlertsModal } from './components/AlarmsAndAlertsModal';
 import { BatteryChargerOperatorView } from './components/BatteryChargerOperatorView';
-import { BatteryChargerReliabilityView } from './components/BatteryChargerReliabilityView';
-import { DualBatteryChargerContainer } from './components/DualBatteryChargerContainer';
-import { SingleChargerSimulatorHMI } from './components/SingleChargerSimulatorHMI';
+const BatteryChargerReliabilityView = React.lazy(() => import('./components/BatteryChargerReliabilityView').then((m) => ({ default: m.BatteryChargerReliabilityView })));
+const DualBatteryChargerContainer = React.lazy(() => import('./components/DualBatteryChargerContainer').then((m) => ({ default: m.DualBatteryChargerContainer })));
+const SingleChargerSimulatorHMI = React.lazy(() => import('./components/SingleChargerSimulatorHMI').then((m) => ({ default: m.SingleChargerSimulatorHMI })));
 import { useWorkbenchFullscreen } from './utils/useWorkbenchFullscreen';
 import { ActiveFaults, AlarmEntry, AlarmLevel, ProtectionRelay } from './types/batteryCharger';
 
-import { StaticSwitchSLD } from './components/StaticSwitchSLD';
+const StaticSwitchSLD = React.lazy(() => import('./components/StaticSwitchSLD').then((m) => ({ default: m.StaticSwitchSLD })));
 import { StaticSwitchSynchroscope } from './components/StaticSwitchSynchroscope';
 import { StaticSwitchControlsAndSOP } from './components/StaticSwitchControlsAndSOP';
 import { StaticSwitchFaultPanel } from './components/StaticSwitchFaultPanel';
-import { BumplessTransferMatrix } from './components/BumplessTransferMatrix';
+const BumplessTransferMatrix = React.lazy(() => import('./components/BumplessTransferMatrix').then((m) => ({ default: m.BumplessTransferMatrix })));
 import { ActiveSource, STSFaults, STSTransferMode, BumplessMatrixState } from './types/staticSwitch';
 
 
@@ -62,15 +62,15 @@ import { ThermalGauge } from './components/ThermalGauge';
 import { ThyristorScope } from './components/ThyristorScope';
 import { generateStartReportPDF } from './utils/pdfReportGenerator';
 import { SoftStarterFaults, SoftStarterParams, SoftStarterReadouts } from './types/softStarter';
-import { SoftStarter } from './pages/SoftStarter';
-import { DCDCConverter } from './pages/DCDCConverter';
-import { SinglePhaseInverter } from './pages/SinglePhaseInverter';
+const SoftStarter = React.lazy(() => import('./pages/SoftStarter').then((m) => ({ default: m.SoftStarter })));
+const DCDCConverter = React.lazy(() => import('./pages/DCDCConverter').then((m) => ({ default: m.DCDCConverter })));
+const SinglePhaseInverter = React.lazy(() => import('./pages/SinglePhaseInverter').then((m) => ({ default: m.SinglePhaseInverter })));
 
 
 import { HarmonicsFFTChart } from './components/HarmonicsFFTChart';
 import { HarmonicsFilterAndIEEE } from './components/HarmonicsFilterAndIEEE';
 import { HarmonicsRightPanel } from './components/HarmonicsRightPanel';
-import { CyberIndustrialPowerLab } from './components/CyberIndustrialPowerLab';
+const CyberIndustrialPowerLab = React.lazy(() => import('./components/CyberIndustrialPowerLab').then((m) => ({ default: m.CyberIndustrialPowerLab })));
 import {
   ActiveFilterConfig,
   HarmonicBarData,
@@ -756,7 +756,7 @@ export default function App() {
   const [stsBypassSource, setStsBypassSource] = useState<'A' | 'B'>('A');
   const [stsActiveBridge, setStsActiveBridge] = useState<ActiveSource>('A');
   const [stsTransferMode, setStsTransferMode] = useState<STSTransferMode>('MAKE_BEFORE_BREAK');
-  const [stsLeftTab, setStsLeftTab] = useState<'operate' | 'sync' | 'faults'>('operate');
+  const [stsLeftTab, setStsLeftTab] = useState<'operate' | 'sync' | 'faults' | 'sop'>('operate');
   const [stsIsPaused, setStsIsPaused] = useState<boolean>(false);
   const [stsTimeDilation, setStsTimeDilation] = useState<number>(1);
 
@@ -3416,7 +3416,7 @@ export default function App() {
                 onChangeSimSpeed={setSimSpeed}
                 onBack={() => setActiveTab(null)}
                 onOpenHelp={() => setShowHelp(true)}
-                showEngineControls={activeTab !== 'dc-dc-converter' && activeTab !== 'single-phase-inverter'}
+                showEngineControls={activeTab !== 'dc-dc-converter' && activeTab !== 'single-phase-inverter' && activeTab !== 'static-switch'}
               />
             )}
 
@@ -3431,12 +3431,13 @@ export default function App() {
 
                   {activeTab === 'static-switch' ? (
                     <>
-                      {/* Compact Left Tabs: Operate | Sync/Disturb | Faults/Relays */}
-                      <div className="grid grid-cols-3 gap-1 bg-[#0d1117] p-1 rounded-lg border border-[#21262d] shrink-0">
+                      {/* Compact Left Tabs: Operate | Sync | Faults | SOP */}
+                      <div className="grid grid-cols-4 gap-1 bg-[#0d1117] p-1 rounded-lg border border-[#21262d] shrink-0">
                         {([
                           { id: 'operate', label: 'Operate' },
-                          { id: 'sync', label: 'Sync/Disturb' },
-                          { id: 'faults', label: 'Faults/Relays' },
+                          { id: 'sync', label: 'Sync' },
+                          { id: 'faults', label: 'Faults' },
+                          { id: 'sop', label: 'SOP' },
                         ] as const).map((t) => (
                           <button
                             key={t.id}
@@ -3814,6 +3815,30 @@ export default function App() {
                           />
                         </div>
                       )}
+
+                      {stsLeftTab === 'sop' && (
+                        <div className="bg-[#0d1117] p-2.5 rounded-lg border border-[#21262d] flex flex-col gap-2 text-[11px]">
+                          <div className="flex items-center justify-between border-b border-slate-800 pb-1">
+                            <span className="font-bold text-emerald-400">SOP-STS-001: Planned Transfer &amp; Bypass</span>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">IEC 62040-3</span>
+                          </div>
+                          {[
+                            { step: '1. Verify Source A & B Healthy', ok: stsVoltageAUpstream >= stsTargetAvailableThreshold && stsVoltageBUpstream >= stsTargetAvailableThreshold },
+                            { step: '2. Confirm 52-QA & 52-QB Closed', ok: stsQAClosed && stsQBClosed },
+                            { step: '3. Check Relay 25 Sync Permissive', ok: isStsSyncOk },
+                            { step: '4. Select MBB Mode (<4ms Bumpless)', ok: stsTransferMode === 'MAKE_BEFORE_BREAK' },
+                            { step: '5. Execute Planned Transfer (A ↔ B)', ok: stsActiveBridge === 'B' || stsQ3BypassClosed },
+                            { step: '6. Select Bypass Source & Close 52-Q3', ok: stsQ3BypassClosed },
+                            { step: '7. Open 52-QA & 52-QB for SCR Isolation', ok: stsQ3BypassClosed && !stsQAClosed && !stsQBClosed },
+                            { step: '8. Restore Normal: Close QA/QB → Open Q3', ok: stsQAClosed && stsQBClosed && !stsQ3BypassClosed && stsActiveBridge === 'A' },
+                          ].map((item) => (
+                            <div key={item.step} className={`flex items-center justify-between px-2 py-1.5 rounded border ${item.ok ? 'bg-emerald-950/30 border-emerald-600/40 text-emerald-200' : 'bg-[#161b22] border-[#21262d] text-slate-300'}`}>
+                              <span>{item.step}</span>
+                              <span className={`font-bold text-[10px] ${item.ok ? 'text-emerald-400' : 'text-slate-500'}`}>{item.ok ? '✓ DONE' : 'PENDING'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </>
                   ) : (
                     <>
@@ -3858,6 +3883,7 @@ export default function App() {
 
               {/* Output / Waveform Visualizer & SLD Diagram */}
               <div className={activeTab === 'static-switch' ? "output-panel flex-1 min-w-0 lg:h-full flex flex-col lg:overflow-hidden" : "output-panel w-full max-w-full"} style={{ overflow: activeTab === 'static-switch' ? undefined : 'visible' }}>
+                <React.Suspense fallback={<div className="w-full h-64 flex items-center justify-center font-mono text-xs text-cyan-400">Loading Simulator Engine...</div>}>
                 {activeTab === 'foundation-lab' ? (
                   <PowerSimFoundationLab
                     onNavigateToOverview={() => setActiveTab(null)}
@@ -4104,51 +4130,51 @@ export default function App() {
                   </div>
                 ) : activeTab === 'static-switch' ? (
                   <div className="flex flex-col gap-2.5 w-full lg:h-full lg:overflow-hidden items-stretch">
-                    {/* SUB-TAB NAVIGATION BAR */}
-                    <div className="w-full flex flex-col md:flex-row items-center justify-between bg-[#161b22] border border-[#30363d] rounded-xl px-3 py-2 gap-2 shadow-md shrink-0">
-                      <div className="flex flex-wrap items-center gap-2">
+                    {/* SUB-TAB NAVIGATION BAR (Single Compact Row) */}
+                    <div className="w-full flex flex-wrap items-center justify-between bg-[#161b22] border border-[#30363d] rounded-xl px-2.5 py-1.5 gap-2 shadow-md shrink-0">
+                      <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => setStsSubTab('sld')}
-                          className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
+                          className={`px-3 py-1 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
                             stsSubTab === 'sld'
                               ? 'bg-[#238636] text-white shadow-lg'
                               : 'bg-[#21262d] text-[#8b949e] hover:bg-[#30363d] hover:text-[#c9d1d9]'
                           }`}
                         >
-                          <span>âš¡ Primary SLD & Operations</span>
+                          <span>⚡ Primary SLD</span>
                         </button>
 
                         <button
                           onClick={() => setStsSubTab('matrix')}
-                          className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
+                          className={`px-3 py-1 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
                             stsSubTab === 'matrix'
                               ? 'bg-[#1f6beb] text-white shadow-lg'
                               : 'bg-[#21262d] text-[#8b949e] hover:bg-[#30363d] hover:text-[#c9d1d9]'
                           }`}
                         >
-                          <span>ðŸ“Š Transfer Matrix & Synchroscope</span>
+                          <span>📊 Transfer Matrix</span>
                         </button>
 
                         <button
                           onClick={() => setStsSubTab('relays')}
-                          className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
+                          className={`px-3 py-1 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
                             stsSubTab === 'relays'
                               ? 'bg-[#d29922] text-black shadow-lg font-extrabold'
                               : 'bg-[#21262d] text-[#8b949e] hover:bg-[#30363d] hover:text-[#c9d1d9]'
                           }`}
                         >
-                          <span>ðŸ›¡ï¸ Protection Relays & Fault Panel</span>
+                          <span>🛡️ Relays &amp; Faults</span>
                         </button>
                       </div>
 
                       {/* QUICK STATUS PILLS & ALARMS BUTTON */}
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs font-mono bg-[#0d1117] px-3 py-2 rounded-lg border border-[#30363d] justify-center md:justify-start">
-                          <span className="text-[#8b949e]">Path: <strong className="text-[#3fb950]">{stsActiveBridge === 'A' ? 'SRC A (SCR)' : stsActiveBridge === 'B' ? 'SRC B (SCR)' : 'BYPASS Q3'}</strong></span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2 text-[11px] font-mono bg-[#0d1117] px-2.5 py-1 rounded-lg border border-[#30363d]">
+                          <span className="text-[#8b949e]">Path: <strong className="text-[#3fb950]">{stsActiveBridge === 'A' ? 'SRC A' : stsActiveBridge === 'B' ? 'SRC B' : 'BYPASS Q3'}</strong></span>
                           <span className="text-[#30363d]">|</span>
-                          <span className="text-[#8b949e]">Sync Relay 25: <strong className={isStsSyncOk ? 'text-[#3fb950]' : 'text-[#f85149]'}>{isStsSyncOk ? 'PERMISSIVE' : 'BLOCKED'}</strong></span>
+                          <span className="text-[#8b949e]">25: <strong className={isStsSyncOk ? 'text-[#3fb950]' : 'text-[#f85149]'}>{isStsSyncOk ? 'OK' : 'BLK'}</strong></span>
                           <span className="text-[#30363d]">|</span>
-                          <span className="text-[#8b949e]">Load: <strong className="text-[#38bdf8]">{stsLoadCurrent.toFixed(0)}A ({stsOutputVoltage.toFixed(0)}V)</strong></span>
+                          <span className="text-[#8b949e]"><strong className="text-[#38bdf8]">{stsLoadCurrent.toFixed(0)}A ({stsOutputVoltage.toFixed(0)}V)</strong></span>
                         </div>
                         {renderViewAlarmsButton(stsAlarmLog)}
                         <button
@@ -4364,13 +4390,23 @@ export default function App() {
                             <StaticSwitchSynchroscope
                               voltageA={stsVoltageAUpstream}
                               freqA={stsFreqACalculated}
+                              phaseA={stsPhase1}
                               voltageB={stsVoltageBUpstream}
                               freqB={stsFreqBCalculated}
+                              phaseB={stsPhase2}
                               phaseBOffset={stsPhaseBOffset}
                               isSyncOk={isStsSyncOk}
                               deltaTheta={stsDeltaTheta}
                               deltaFreq={stsDeltaFreq}
                               deltaVoltPct={stsDeltaVoltPct}
+                              nominalVoltage={stsNominalVoltage}
+                              phaseTolerance={stsPhaseTolerance}
+                              isPaused={stsIsPaused}
+                              timeDilation={stsTimeDilation}
+                              activeBridge={stsActiveBridge}
+                              outputVoltage={stsOutputVoltage}
+                              q3Closed={stsQ3BypassClosed}
+                              bypassSource={stsBypassSource}
                             />
                           </div>
 
@@ -4568,6 +4604,7 @@ export default function App() {
                     </div>
                   </>
                 )}
+                </React.Suspense>
               </div>
             </div>
           </div>
